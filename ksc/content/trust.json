@@ -43,7 +43,8 @@
    "untested": {
     "ko": "JavaScript(app.js)와 Jinja 템플릿은 Bandit 대상이 아닙니다. 이 부분은 직접 검토(innerHTML 사용처 이스케이프, 자동 이스케이프 유지)와 DAST로 대신했습니다.",
     "en": "JavaScript (app.js) and Jinja templates are outside Bandit. They were covered by manual review (escaping at innerHTML sinks, autoescape on) and by DAST instead."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "sca",
@@ -79,7 +80,8 @@
    "untested": {
     "ko": "Kali가 제공하는 외부 보안 도구(nmap, nikto 등)와 운영체제 패키지는 이 검사의 범위가 아닙니다. 검사일 이후 공개된 취약점은 반영되지 않습니다.",
     "en": "Kali's external security tools (nmap, nikto, ...) and OS packages are outside this check. Vulnerabilities published after the scan date are not reflected."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "secret",
@@ -115,7 +117,8 @@
    "untested": {
     "ko": "사용자 PC의 데이터 디렉터리(DB, 증거 파일)는 저장소 밖이라 검사 대상이 아닙니다.",
     "en": "The user's data directory (database, evidence files) lives outside the repository and was not scanned."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "dast",
@@ -151,7 +154,8 @@
    "untested": {
     "ko": "수정 후 로그인 전 ZAP 전체 재스캔은 메모리 부족(1.9GB VM, 스왑 소진)으로 실행하지 못했습니다(해당 경고는 curl·테스트로 재확인). 액티브 스캔은 시간 제한 안에서만 돌렸고, 브라우저를 띄우는 DOM XSS 규칙은 같은 이유로 수정 후 재스캔에서 제외했습니다. 실제 도구 결과 화면을 대상으로 한 액티브 스캔은 하지 않았습니다.",
     "en": "A full unauthenticated ZAP re-scan after the fixes could not run for lack of memory (1.9 GB VM, swap exhausted); those alerts were re-checked with curl and tests. Active scans ran only within their time limits, and the browser-based DOM XSS rule was left out of the re-scan for the same reason. Pages showing real tool results were not actively scanned."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "malware",
@@ -187,7 +191,8 @@
    "untested": {
     "ko": "시그니처 기반 검사이므로 알려지지 않은 악성코드는 탐지하지 못합니다. 설치 때 내려받는 Python 패키지는 SCA·해시 고정으로만 다룹니다.",
     "en": "Signature-based, so unknown malware is not detected. Python packages downloaded at install time are covered only by SCA and pinned versions."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "network",
@@ -228,7 +233,8 @@
    "untested": {
     "ko": "원격 실습 VM을 대상으로 한 진단 중의 트래픽은 측정하지 않았습니다. 외부 도구(nuclei 템플릿 업데이트 등) 자체의 통신은 각 도구의 동작입니다.",
     "en": "Traffic while assessing a remote lab VM was not measured. Network activity of the external tools themselves (e.g. nuclei template updates) belongs to those tools."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "behavior",
@@ -264,7 +270,8 @@
    "untested": {
     "ko": "모든 도구를 추적하지는 않았습니다(nmap·curl·sslscan·whatweb·tshark 등 대표 도구). 서버가 강제 종료(SIGKILL·전원 차단)될 때 남는 자식 프로세스는 정리할 수 없습니다.",
     "en": "Not every tool was traced (representative ones: nmap, curl, sslscan, whatweb, tshark). Child processes cannot be cleaned up if the server is killed hard (SIGKILL, power loss)."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "integrity",
@@ -300,7 +307,8 @@
    "untested": {
     "ko": "SHA256SUMS에 서명이 없어 손상은 찾지만, 같은 저장소의 SHA256SUMS까지 고칠 수 있는 공격자의 변조는 막지 못합니다.",
     "en": "SHA256SUMS is unsigned: it detects corruption but not tampering by someone who can also edit SHA256SUMS in the same repository."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "input",
@@ -336,7 +344,8 @@
    "untested": {
     "ko": "퍼징(무작위 입력 대량 생성)은 하지 않았습니다. 실제 DNS 재바인딩 공격은 재현하지 않았습니다(실행 직전 재확인 코드는 테스트로만 확인).",
     "en": "No fuzzing. A real DNS-rebinding attack was not reproduced (the pre-execution re-check is covered by tests only)."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "access",
@@ -377,7 +386,8 @@
    "untested": {
     "ko": "단일 관리자 계정 구조라 사용자 간 권한 분리(역할)는 해당 없음. 로그인 시도 제한의 남는 위험은 아래 제품 특화 항목 참고.",
     "en": "Single admin account, so per-user roles do not apply. For the residual risk of login attempt limiting, see the product-specific checks."
-   }
+   },
+   "commit": "a8357b0"
   }
  ],
  "product_checks": [
@@ -415,7 +425,8 @@
    "untested": {
     "ko": "실제 DNS 재바인딩 공격은 재현하지 않았습니다.",
     "en": "A real DNS-rebinding attack was not reproduced."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "exec-argv",
@@ -456,7 +467,8 @@
    "untested": {
     "ko": "외부 도구 자체의 취약점은 이 제품의 검증 범위가 아닙니다.",
     "en": "Vulnerabilities inside the external tools are outside this product's verification."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "no-root",
@@ -492,7 +504,8 @@
    "untested": {
     "ko": "Kali 외 배포판, 컨테이너 안 실행 환경의 권한 구성은 확인하지 않았습니다.",
     "en": "Privilege setups on distributions other than Kali or inside containers were not checked."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "evidence-data",
@@ -533,7 +546,8 @@
    "untested": {
     "ko": "데이터베이스와 증거 파일은 암호화하지 않고 사용자 홈의 파일 권한에 의존합니다.",
     "en": "The database and evidence files are not encrypted; they rely on file permissions in the user's home."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "login-limit",
@@ -574,7 +588,8 @@
    "untested": {
     "ko": "LAN 공개 상태에서 실제 대입 공격 속도는 측정하지 않았습니다.",
     "en": "Real guessing speed with LAN exposure was not measured."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "lan-tls",
@@ -610,7 +625,8 @@
    "untested": {
     "ko": "TLS 리버스 프록시 구성은 이 제품의 검증 범위 밖입니다.",
     "en": "TLS reverse-proxy setups are outside this product's verification."
-   }
+   },
+   "commit": "a8357b0"
   },
   {
    "id": "remote-lab",
@@ -640,7 +656,8 @@
    "untested": {
     "ko": "이 항목 전체.",
     "en": "This whole item."
-   }
+   },
+   "commit": ""
   }
  ],
  "findings": [
@@ -901,5 +918,10 @@
    "ko": "원격 실습 VM 대상 진단은 검증하지 않았습니다(제품 특화 항목 참고).",
    "en": "Scanning a remote lab VM was not verified (see the product-specific checks)."
   }
- ]
+ ],
+ "ai_checks": [],
+ "env": {
+  "ko": "-",
+  "en": "-"
+ }
 }

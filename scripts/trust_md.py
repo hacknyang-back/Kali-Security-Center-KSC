@@ -26,15 +26,16 @@ def render() -> str:
         f"- 검증 빌드 지문(SHA-256, `ksc/` 소스 + `requirements.txt` + `VERSION`): `{d['fingerprint']}`",
         f"- 실제 실행한 검사 **{d['executed']} / {d['total']}** (미검사·해당 없음·불가·연기 제외) · 상태별: {counts}",
         f"- 미해결 중대(높음 이상) 위험: **{len(d['open_serious'])}건**",
+        f"- 검사 환경: {ko(d['env'])}",
         f"- 배포 적합성 범위: {ko(d['deploy'])}",
         "",
         "직접 확인: 실행 중인 KSC의 지문은 `.venv/bin/python -c \"from ksc import trust; print(trust.fingerprint())\"`로 계산합니다. "
         "위 지문과 다르면 이 기록은 그 빌드에 그대로 적용되지 않습니다(앱 화면에도 경고가 표시됩니다).",
         "",
     ]
-    for title, items in (("공통 보안 검사 10개 분야", d["checks"]), ("Scout(KSC) 특화 검증", d["product_checks"])):
-        out += [f"## {title}", "", "| 검사 | 도구 | 결과 | 검증일 |", "| --- | --- | --- | --- |"]
-        out += [f"| {ko(c['name'])} | {tools(c)} | **{c['status']}** | {c['date'] or '—'} |" for c in items]
+    for title, items in (("공통 보안 검사 10개 분야", d["checks"]), ("Scout(KSC) 특화 검증", d["product_checks"]), ("AI 탑승 보안 검증", d["ai_checks"])):
+        out += [f"## {title}", "", "| 검사 | 도구 | 결과 | 검증일 | 대상 커밋 |", "| --- | --- | --- | --- | --- |"]
+        out += [f"| {ko(c['name'])} | {tools(c)} | **{c['status']}** | {c['date'] or '—'} | {c['commit'][:7] or '—'} |" for c in items]
         out.append("")
         for c in items:
             out += [f"### {ko(c['name'])} — {c['status']}", "",

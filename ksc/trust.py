@@ -29,7 +29,7 @@ def fingerprint() -> str:
 
 def load() -> dict:
     d = json.loads(DATA.read_text("utf-8"))
-    checks = d["checks"] + d["product_checks"]
+    checks = d["checks"] + d["product_checks"] + d["ai_checks"]
     d["counts"] = {s: sum(1 for c in checks if c["status"] == s) for s in STATUSES}
     d["executed"] = sum(1 for c in checks if c["status"] not in NOT_RUN)
     d["total"] = len(checks)

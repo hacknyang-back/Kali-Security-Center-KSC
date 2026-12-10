@@ -7,24 +7,25 @@
 - 검증 빌드 지문(SHA-256, `ksc/` 소스 + `requirements.txt` + `VERSION`): `04504c2942fce95a78224402ad6c94a8bb5ffcb14a006e8321f63b454962b806`
 - 실제 실행한 검사 **16 / 17** (미검사·해당 없음·불가·연기 제외) · 상태별: PASS 14 · NOT TESTED 1 · ACCEPTED RISK 2
 - 미해결 중대(높음 이상) 위험: **0건**
+- 검사 환경: -
 - 배포 적합성 범위: 1인 사용자가 자기 PC(127.0.0.1 바인딩)에서 소유하거나 허가받은 실습 대상을 진단·학습하는 용도로 검증했습니다. 인터넷에 공개하는 서버, 여러 사용자가 함께 쓰는 운영 서비스, 운영망 대상 진단 용도로는 검증하지 않았습니다. 높음 이상의 미해결 위험은 없습니다.
 
 직접 확인: 실행 중인 KSC의 지문은 `.venv/bin/python -c "from ksc import trust; print(trust.fingerprint())"`로 계산합니다. 위 지문과 다르면 이 기록은 그 빌드에 그대로 적용되지 않습니다(앱 화면에도 경고가 표시됩니다).
 
 ## 공통 보안 검사 10개 분야
 
-| 검사 | 도구 | 결과 | 검증일 |
-| --- | --- | --- | --- |
-| SAST · 정적 소스 보안 검사 | Bandit 1.9.4 | **PASS** | 2026-12-09 |
-| SCA · 의존성 취약점 검사 | pip-audit 2.10.1 | **PASS** | 2026-12-09 |
-| Secret Scanning · 인증정보 노출 | Gitleaks 8.30.1 | **PASS** | 2026-12-09 |
-| DAST · 실행 중인 웹/API 검사 | OWASP ZAP 2.17.0 | **PASS** | 2026-12-09 |
-| Malware Scanning · 배포 파일 검사 | ClamAV 1.4.7 | **PASS** | 2026-12-09 |
-| Network Analysis · 외부 통신 분석 | TShark 4.6.10, strace 7.3 | **PASS** | 2026-12-09 |
-| Behavior Analysis · 프로세스·파일 행위 | strace 7.3 | **PASS** | 2026-12-09 |
-| Integrity Check · 무결성 검사 | sha256sum GNU coreutils 9.12 | **PASS** | 2026-12-09 |
-| Input Validation · 입력·명령·경로 검증 | pytest 9.2.0 | **PASS** | 2026-12-09 |
-| Access Control · 인증·인가·권한 통제 | pytest 9.2.0, curl 8.23.0 | **PASS** | 2026-12-09 |
+| 검사 | 도구 | 결과 | 검증일 | 대상 커밋 |
+| --- | --- | --- | --- | --- |
+| SAST · 정적 소스 보안 검사 | Bandit 1.9.4 | **PASS** | 2026-12-09 | a8357b0 |
+| SCA · 의존성 취약점 검사 | pip-audit 2.10.1 | **PASS** | 2026-12-09 | a8357b0 |
+| Secret Scanning · 인증정보 노출 | Gitleaks 8.30.1 | **PASS** | 2026-12-09 | a8357b0 |
+| DAST · 실행 중인 웹/API 검사 | OWASP ZAP 2.17.0 | **PASS** | 2026-12-09 | a8357b0 |
+| Malware Scanning · 배포 파일 검사 | ClamAV 1.4.7 | **PASS** | 2026-12-09 | a8357b0 |
+| Network Analysis · 외부 통신 분석 | TShark 4.6.10, strace 7.3 | **PASS** | 2026-12-09 | a8357b0 |
+| Behavior Analysis · 프로세스·파일 행위 | strace 7.3 | **PASS** | 2026-12-09 | a8357b0 |
+| Integrity Check · 무결성 검사 | sha256sum GNU coreutils 9.12 | **PASS** | 2026-12-09 | a8357b0 |
+| Input Validation · 입력·명령·경로 검증 | pytest 9.2.0 | **PASS** | 2026-12-09 | a8357b0 |
+| Access Control · 인증·인가·권한 통제 | pytest 9.2.0, curl 8.23.0 | **PASS** | 2026-12-09 | a8357b0 |
 
 ### SAST · 정적 소스 보안 검사 — PASS
 
@@ -118,15 +119,15 @@
 
 ## Scout(KSC) 특화 검증
 
-| 검사 | 도구 | 결과 | 검증일 |
-| --- | --- | --- | --- |
-| 스캔 범위 강제 | pytest 9.2.0 | **PASS** | 2026-12-09 |
-| 도구 실행 방식(셸 없음·옵션 허용 목록) | strace 7.3, Bandit 1.9.4 | **PASS** | 2026-12-09 |
-| root 없이 실행 | strace 7.3 | **PASS** | 2026-12-09 |
-| 결과·증거 데이터 보호 | pytest 9.2.0, sha256sum GNU coreutils 9.12 | **PASS** | 2026-12-09 |
-| 로그인 시도 제한 | pytest 9.2.0, 직접 검토 · manual review 1.4.2 | **ACCEPTED RISK** | 2026-12-10 |
-| LAN 공개 시 전송 암호화 | 직접 검토 · manual review 1.4.2 | **ACCEPTED RISK** | 2026-12-09 |
-| 원격 실습 VM 대상 진단 | — | **NOT TESTED** | — |
+| 검사 | 도구 | 결과 | 검증일 | 대상 커밋 |
+| --- | --- | --- | --- | --- |
+| 스캔 범위 강제 | pytest 9.2.0 | **PASS** | 2026-12-09 | a8357b0 |
+| 도구 실행 방식(셸 없음·옵션 허용 목록) | strace 7.3, Bandit 1.9.4 | **PASS** | 2026-12-09 | a8357b0 |
+| root 없이 실행 | strace 7.3 | **PASS** | 2026-12-09 | a8357b0 |
+| 결과·증거 데이터 보호 | pytest 9.2.0, sha256sum GNU coreutils 9.12 | **PASS** | 2026-12-09 | a8357b0 |
+| 로그인 시도 제한 | pytest 9.2.0, 직접 검토 · manual review 1.4.2 | **ACCEPTED RISK** | 2026-12-10 | a8357b0 |
+| LAN 공개 시 전송 암호화 | 직접 검토 · manual review 1.4.2 | **ACCEPTED RISK** | 2026-12-09 | a8357b0 |
+| 원격 실습 VM 대상 진단 | — | **NOT TESTED** | — | — |
 
 ### 스캔 범위 강제 — PASS
 
@@ -184,6 +185,11 @@
 - 발견한 문제: 없음
 - 수정과 재검사: 없음
 - 아직 검증하지 못한 것: 이 항목 전체.
+
+## AI 탑승 보안 검증
+
+| 검사 | 도구 | 결과 | 검증일 | 대상 커밋 |
+| --- | --- | --- | --- | --- |
 
 ## 발견 사항과 보완 이력
 

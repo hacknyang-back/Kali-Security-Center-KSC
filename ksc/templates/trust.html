@@ -3,7 +3,7 @@
 {% macro st(s) %}<span class="badge {{ {'PASS':'ok','FAIL':'sev-critical','RETEST REQUIRED':'warn','MITIGATED':'sev-low','ACCEPTED RISK':'warn'}.get(s, 'sev-info') }}">{{ t('trust.st.' ~ s) }}</span>{% endmacro %}
 {% macro check(c) %}
 <details class="card trust-check" id="chk-{{ c.id }}">
-  <summary><span class="trust-name">{{ L(c.name) }}</span><span class="help trust-tool">{% for x in c.tools %}{{ x.name }}{% if x.version %} {{ x.version }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</span><span class="spacer"></span>{{ st(c.status) }}<span class="help">{{ c.date or '—' }}</span></summary>
+  <summary><span class="trust-name">{{ L(c.name) }}</span><span class="help trust-tool">{% for x in c.tools %}{{ x.name }}{% if x.version %} {{ x.version }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</span><span class="spacer"></span>{{ st(c.status) }}<span class="help">{{ c.date or '—' }}{% if c.commit %} · <span class="mono">{{ c.commit[:7] }}</span>{% endif %}</span></summary>
   <dl class="trust-dl">
     <dt>{{ t('trust.q.what') }}</dt><dd>{{ L(c.scope) }}</dd>
     <dt>{{ t('trust.q.result') }}</dt><dd>{{ L(c.result) }}</dd>
@@ -35,6 +35,7 @@
   <div class="row" style="gap:.45rem;flex-wrap:wrap">{% for s in statuses %}<span class="chip">{{ st(s) }} <b class="mono">{{ d.counts[s] }}</b></span>{% endfor %}</div>
   <p class="help" style="margin-top:.6rem">{{ t('trust.counts.help') }}</p>
   <div class="alert" style="margin:.8rem 0 0">{{ m.icon('info') }}<span><b>{{ t('trust.scope') }}</b> {{ L(d.deploy) }}</span></div>
+  <p class="help" style="margin-top:.6rem"><b>{{ t('trust.env') }}</b> {{ L(d.env) }} {{ t('trust.percommit') }}</p>
 </section>
 
 <h2 class="section-title">{{ t('trust.common') }}</h2>
@@ -44,6 +45,10 @@
 <h2 class="section-title">{{ t('trust.product') }}</h2>
 <p class="help">{{ t('trust.product.help') }}</p>
 {% for c in d.product_checks %}{{ check(c) }}{% endfor %}
+
+<h2 class="section-title" id="ai">{{ t('trust.ai') }}</h2>
+<p class="help">{{ t('trust.ai.help') }}</p>
+{% for c in d.ai_checks %}{{ check(c) }}{% endfor %}
 
 <section class="card">
   <div class="card-head">{{ m.icon('wrench') }}<h2>{{ t('trust.history') }}</h2></div>

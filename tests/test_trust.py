@@ -7,7 +7,7 @@ import pytest
 from ksc import trust
 
 D = json.loads(trust.DATA.read_text("utf-8"))
-CHECKS = D["checks"] + D["product_checks"]
+CHECKS = D["checks"] + D["product_checks"] + D["ai_checks"]
 
 
 def test_common_checks_cover_all_ten_areas_once():
@@ -21,6 +21,7 @@ def test_every_check_is_complete_and_uses_a_standard_status(c):
         assert c[k]["ko"] and c[k]["en"], (c["id"], k)
     if c["status"] not in trust.NOT_RUN:  # anything claimed as run names a tool with a version and a date
         assert c["date"] and c["tools"] and all(t["version"] for t in c["tools"]), c["id"]
+        assert re.fullmatch(r"[0-9a-f]{7,40}", c["commit"]), c["id"]  # a result belongs to the commit it was run on
 
 
 def test_not_run_checks_are_not_counted_as_executed():
