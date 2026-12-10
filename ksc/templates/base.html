@@ -39,6 +39,7 @@
         {% else %}<a href="/projects">{{ t('project.create_first') }}</a>{% endif %}
       </div>
       <div class="spacer"></div>
+      <a class="mode-chip{% if ai %} on{% endif %}" href="/ai" title="{{ t('ai.mode.title') }}">{{ m.icon('bot' if ai else 'target', 'sm') }}<span>{{ t('ai.mode.ai' if ai else 'ai.mode.user') }}</span></a>
       <div class="seg" role="group" aria-label="{{ t('language') }}">
         <button data-pref="lang" data-value="ko" aria-pressed="{{ 'true' if lang == 'ko' else 'false' }}" lang="ko">KO</button>
         <button data-pref="lang" data-value="en" aria-pressed="{{ 'true' if lang == 'en' else 'false' }}" lang="en">EN</button>

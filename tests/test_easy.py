@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 import ksc.app as appmod
+from conftest import use_project
 from ksc import content, db, easy, scope, tools
 
 TPL = Path(appmod.__file__).parent / "templates"
@@ -49,7 +50,7 @@ def test_every_step_renders_without_project(client, monkeypatch, lang):
 
 
 def test_flow_with_project(client, project):
-    client.cookies.set("project", str(project))
+    use_project(client, str(project))
     scope.add_entry(project, "192.0.2.0/24")
     # choices must be in scope
     r = client.post("/easy/network/go", data={"step": 2, "key": "node", "value": "198.51.100.7"}, follow_redirects=False)
@@ -110,6 +111,6 @@ def test_pick_lists_only_nodes_in_chosen_network():
 
 
 def test_lynis_endpoint_is_not_shadowed_by_generic_tool_route(client, project, monkeypatch):
-    client.cookies.set("project", str(project))
+    use_project(client, str(project))
     monkeypatch.setattr(tools, "installed", lambda tid: False)  # don't start a real audit in tests
     assert client.post("/api/local/lynis", json={}).json()["error"] == "tool_missing"

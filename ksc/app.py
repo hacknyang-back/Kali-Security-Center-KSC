@@ -13,22 +13,26 @@ from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import VERSION, auth, content, db, easy, evidence, findings, i18n, imports, nmap, reports, runner, scope, sysinfo, tools, trust, webtools
+from . import VERSION, agent, agent_mcp, auth, content, db, easy, evidence, findings, i18n, imports, launch, nmap, reports, runner, scope, sysinfo, tools, trust, webtools
 
 BASE = Path(__file__).parent
 
 
 @asynccontextmanager
 async def lifespan(_app):
-    yield
+    async with agent_mcp.mcp.session_manager.run():
+        yield
+    agent.shutdown()  # the AI first: it must not see or request anything while tools are being stopped
     runner.shutdown()  # tools run in their own process group: stop them with the server, never leave them orphaned
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+app.router.routes += agent_mcp.http_app.routes  # POST /api/mcp; guard() admits only a live AI session token
 tpl = Jinja2Templates(directory=BASE / "templates")
 tpl.env.filters["fromjson"] = json.loads
 runner.PARSERS["nmap"] = nmap.parse_job
@@ -38,7 +42,7 @@ runner.PARSERS.update(exiftool=evidence.EXIFTOOL.parse, tshark=evidence.TSHARK.p
 SEVERITIES = ["critical", "high", "medium", "low", "info"]
 # (path, key, icon, milestone-if-not-ready). Unready areas stay visible as "coming (Mx)".
 NAV = [
-    ("overview", [("/", "nav.dashboard", "gauge", None), ("/easy", "nav.easy", "spark", None)]),
+    ("overview", [("/", "nav.dashboard", "gauge", None), ("/easy", "nav.easy", "spark", None), ("/ai", "nav.ai", "bot", None)]),
     ("ops", [("/projects", "nav.projects", "folder", None), ("/assets", "nav.assets", "server", None),
              ("/jobs", "nav.jobs", "history", None)]),
     ("assess", [("/discovery", "nav.discovery", "radar", None), ("/vulns", "nav.vulns", "bug", None),
@@ -106,7 +110,7 @@ def page(req: Request, name: str, **ctx):
                t=lambda k, **kw: i18n.t(lang, k, **kw), L=lambda o: i18n.L(o, lang),
                untranslated=lambda o: i18n.missing(o, lang),
                project=current_project(req), projects=db.q("SELECT id,name FROM projects ORDER BY id DESC"),
-               path=req.url.path, nav_group=nav_group(req.url.path), fmt_ts=fmt_ts, fmt_dur=fmt_dur, fmt_bytes=fmt_bytes, severities=SEVERITIES,
+               ai=agent.current(), path=req.url.path, nav_group=nav_group(req.url.path), fmt_ts=fmt_ts, fmt_dur=fmt_dur, fmt_bytes=fmt_bytes, severities=SEVERITIES,
                port_card=content.port_card, card=content.get, samples=content.samples, ftitle=lambda f: findings.title(f, lang),
                area_tools=tools.for_area, area_comps=lambda a: [c for c in content.comparisons()
                                                                  if any(a in (tools.get(x) or {}).get("areas", []) for x in c["tools"])])
@@ -139,6 +143,11 @@ async def guard(req: Request, call_next):
     if path.startswith(PUBLIC):
         if req.method == "POST" and not _same_origin(req):
             return Response("forbidden origin", status_code=403)
+        return await call_next(req)
+    if path == "/api/mcp":  # AI sessions: own token, loopback only. A browser login does not open this door, and this token opens no other
+        local = req.client and req.client.host in ("127.0.0.1", "::1", "testclient")
+        if not local or not agent.by_token(req.headers.get("authorization", "").removeprefix("Bearer ")):
+            return JSONResponse({"error": "auth"}, status_code=401)
         return await call_next(req)
     sess = auth.session(req.cookies.get("ksc_session"))
     if not sess:
@@ -342,6 +351,7 @@ def project_delete(req: Request, pid: int, confirm: str = Form("")):
         for j in db.q("SELECT id FROM jobs WHERE project_id=? AND status IN ('queued','running')", pid):
             runner.cancel(j["id"])
         # raw tool output and evidence files go with the project ("assets and results are deleted together")
+        agent.delete_for_project(pid, req.state.sess["username"])
         dirs = [r["out_dir"] for r in db.q("SELECT out_dir FROM jobs WHERE project_id=?", pid)]
         dirs += [str(db.DATA_DIR / "evidence" / str(r["id"])) for r in db.q("SELECT id FROM evidence WHERE project_id=?", pid)]
         stores = {(db.DATA_DIR / "jobs").resolve(), (db.DATA_DIR / "evidence").resolve()}
@@ -428,28 +438,7 @@ def discovery(req: Request, target: str = ""):
                 installed=tools.installed("nmap"), nmap_tool=tools.get("nmap"), defaults=nmap.DEFAULTS)
 
 
-TOOLS = {"nmap": nmap, **webtools.TOOLS, "dumpcap": evidence.CAPTURE}
-
-
-# Education mode (no project): commands are previewed against RFC 5737 documentation addresses, never run.
-DEMO = {"host": scope.Target("ip", "192.0.2.10", "192.0.2.10", ["192.0.2.10"]),
-        "url": scope.Target("url", "https://192.0.2.10:443/", "https://192.0.2.10/", ["192.0.2.10"], host="192.0.2.10", port=443, scheme="https")}
-
-
-def _prepare(req, tid, body, demo_ok=False):
-    tool = TOOLS.get(tid)
-    if not tool:
-        raise nmap.OptionError("unknown_tool")
-    p = current_project(req)
-    if not p and not demo_ok:
-        raise scope.ScopeError("no_project")
-    t = scope.check(p["id"], str(body.get("target", "")), want=tool.want) if p else DEMO[tool.want]
-    if tool is nmap:
-        argv, ex, opts = nmap.build(t, body.get("options") or {})
-    else:
-        opts = webtools.normalize(tool, body.get("options") or {})
-        argv, ex = tool.build(t, opts)
-    return tool, p, t, argv, ex, opts
+TOOLS = launch.TOOLS
 
 
 @app.post("/api/{tid}/preview")
@@ -457,7 +446,8 @@ async def tool_preview(req: Request, tid: str):
     body = await req.json()
     lang = prefs(req)["lang"]
     try:
-        tool, p, t, argv, ex, opts = _prepare(req, tid, body, demo_ok=True)
+        p = current_project(req)
+        _, t, argv, ex, _ = launch.prepare(p, tid, body.get("target"), body.get("options"), demo_ok=True)
     except scope.ScopeError as e:
         return err(req, f"scope.{e}")
     except nmap.OptionError as e:
@@ -470,23 +460,13 @@ async def tool_preview(req: Request, tid: str):
 async def tool_run(req: Request, tid: str):
     body = await req.json()
     try:
-        tool, p, t, argv, ex, opts = _prepare(req, tid, body)
+        return {"job": launch.submit(current_project(req), tid, body.get("target"), body.get("options"), req.state.sess["username"])}
     except scope.ScopeError as e:
         return err(req, f"scope.{e}")
     except nmap.OptionError as e:
         return err(req, f"opt.{e}")
-    if not tools.installed(tool.bin):
+    except launch.ToolMissing:
         return err(req, "tool_missing")
-    raw_input = str(body["target"])
-
-    def pre():  # re-check scope (and re-resolve DNS) at exec time; the tool only ever gets the verified value
-        if scope.check(p["id"], raw_input, want=tool.want).value != t.value:
-            raise scope.ScopeError("changed")
-    helper = "nmap (cap_net_raw)" if tool is nmap and (opts["scan"] == "sS" or opts["O"]) else ""
-    jid = runner.submit(p["id"], tid, tool.want, raw_input, argv, options={**opts, "_ip": t.ips[0] if t.ips else ""},
-                        pre=pre, helper=helper)
-    db.audit(req.state.sess["username"], "job_submit", f"#{jid} {tid} {t.value}")
-    return {"job": jid}
 
 
 # ---------- web security / vulnerability assessment ----------
@@ -791,6 +771,101 @@ def job_cancel(req: Request, jid: int):
     if ok:
         db.audit(req.state.sess["username"], "job_cancel", f"#{jid}")
     return {"ok": ok}
+
+
+# ---------- AI boarding ----------
+@app.get("/ai", response_class=HTMLResponse)
+def ai_page(req: Request, s: str = ""):
+    p = current_project(req)
+    cur = agent.get(s) if s else agent.current()
+    return page(req, "ai.html", cur=cur, cur_project=db.one("SELECT id,name FROM projects WHERE id=?", cur["project_id"]) if cur else None,
+                scope=db.q("SELECT * FROM scope WHERE project_id=? AND exclude=0 ORDER BY id", p["id"]) if p else [],
+                past=db.q("SELECT s.*, p.name project FROM agent_sessions s LEFT JOIN projects p ON p.id=s.project_id ORDER BY s.created DESC LIMIT 30"),
+                limits={"turns": agent.MAX_TURNS, "minutes": agent.SESSION_MAX // 60, "calls": agent.MAX_CALLS})
+
+
+def ai_err(req, e):
+    return err(req, f"ai.{e}", 409)
+
+
+@app.get("/api/ai/providers")
+def ai_providers(refresh: int = 0):
+    return {"providers": agent.providers(refresh=bool(refresh))}
+
+
+@app.post("/api/ai/start")
+async def ai_start(req: Request):
+    b = await req.json()
+    if b.get("consent") is not True:  # project data goes to a cloud provider: an explicit choice every time
+        return ai_err(req, "consent")
+    goal = str(b.get("goal", "")).strip()[:4000]
+    if not goal:
+        return ai_err(req, "empty")
+    try:
+        return {"session": await run_in_threadpool(agent.start, current_project(req), str(b.get("provider", "")), str(b.get("name", "")), goal,
+                                                   req.state.sess["username"], str(b.get("model", "")), prefs(req)["lang"])}
+    except agent.AgentError as e:
+        return ai_err(req, e)
+
+
+@app.get("/api/ai/sessions/{sid}")
+def ai_session(req: Request, sid: str, after: int = 0):
+    s = agent.get(sid)
+    if not s:
+        return JSONResponse({"error": "not_found"}, status_code=404)
+    ev = db.q("SELECT * FROM agent_events WHERE session_id=? AND id>? ORDER BY id LIMIT 300", sid, max(0, after))
+    for e in ev:
+        e["detail"], e["time"] = json.loads(e["detail"]), fmt_ts(e["ts"])[11:]
+    acts = db.q("SELECT a.*, j.status job_status FROM agent_actions a LEFT JOIN jobs j ON j.id=a.job_id WHERE a.session_id=? ORDER BY a.id DESC", sid)
+    return {"session": {k: s[k] for k in ("id", "name", "provider", "model", "state", "activity", "control", "error", "turns", "calls")}, "events": ev, "actions": acts,
+            "metrics": agent.metrics(sid), "baseline": agent.baseline_check(s), "jobs_running": agent.running_jobs(sid)}
+
+
+@app.post("/api/ai/sessions/{sid}/{act}")
+async def ai_session_act(req: Request, sid: str, act: str):
+    b, who = await req.json(), req.state.sess["username"]
+    if not agent.get(sid):
+        return JSONResponse({"error": "not_found"}, status_code=404)
+    try:
+        if act == "message":
+            agent.message(sid, str(b.get("text", "")), who)
+        elif act in ("stop", "stop-experiment"):
+            return {"ok": True, **agent.stop(sid, who, experiment=act == "stop-experiment")}
+        elif act == "control":
+            agent.set_control(sid, str(b.get("owner", "")), who)
+        else:
+            return JSONResponse({"error": "not_found"}, status_code=404)
+    except agent.AgentError as e:
+        return ai_err(req, e)
+    return {"ok": True}
+
+
+@app.post("/api/ai/actions/{aid}/{act}")
+async def ai_action(req: Request, aid: int, act: str):
+    b, who = await req.json(), req.state.sess["username"]
+    try:
+        if act == "approve":
+            return {"job": await run_in_threadpool(agent.approve, aid, who)}
+        if act == "reject":
+            agent.reject(aid, who, str(b.get("note", "")))
+            return {"ok": True}
+    except agent.AgentError as e:
+        return ai_err(req, e)
+    except scope.ScopeError as e:
+        return err(req, f"scope.{e}")
+    except nmap.OptionError as e:
+        return err(req, f"opt.{e}")
+    except launch.ToolMissing:
+        return err(req, "tool_missing")
+    return JSONResponse({"error": "not_found"}, status_code=404)
+
+
+@app.get("/ai/{sid}/record.json")
+def ai_record(sid: str):
+    if not agent.get(sid):
+        return JSONResponse({"error": "not_found"}, status_code=404)
+    return Response(json.dumps(agent.record(sid), ensure_ascii=False, indent=1), media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="ksc-experiment-{sid}.json"'})
 
 
 # ---------- tools ----------

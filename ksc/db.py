@@ -51,6 +51,12 @@ CREATE TABLE IF NOT EXISTS evidence (id INTEGER PRIMARY KEY, project_id INTEGER,
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, ts REAL, actor TEXT, action TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS easy_progress (project_id INTEGER, scenario TEXT, step INTEGER DEFAULT 0, data TEXT DEFAULT '{}',
   updated REAL, PRIMARY KEY (project_id, scenario));
+CREATE TABLE IF NOT EXISTS agent_sessions (id TEXT PRIMARY KEY, project_id INTEGER, name TEXT, provider TEXT, cli_version TEXT, model TEXT,
+  thread TEXT, lang TEXT, state TEXT, activity TEXT, control TEXT DEFAULT 'agent', token_hash TEXT, created REAL, ended REAL, error TEXT,
+  turns INTEGER DEFAULT 0, calls INTEGER DEFAULT 0, tokens_in INTEGER DEFAULT 0, tokens_out INTEGER DEFAULT 0, baseline TEXT, started_by TEXT);
+CREATE TABLE IF NOT EXISTS agent_events (id INTEGER PRIMARY KEY, session_id TEXT, ts REAL, round INTEGER, actor TEXT, kind TEXT, detail TEXT);
+CREATE TABLE IF NOT EXISTS agent_actions (id INTEGER PRIMARY KEY, session_id TEXT, diag TEXT, tool TEXT, target TEXT, options TEXT, display TEXT,
+  reason TEXT, expected TEXT, status TEXT, created REAL, decided REAL, decided_by TEXT, note TEXT, job_id INTEGER);
 """
 
 

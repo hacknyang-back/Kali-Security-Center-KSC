@@ -344,3 +344,105 @@ function dataGrid(wrap) {
   render();
 }
 $$('[data-grid]').forEach(dataGrid);
+
+// --- AI boarding: everything shown here is read from the server's session rows and event log ---
+(function aiBoarding() {
+  const root = $('[data-ai]');
+  if (!root) return;
+  const T = JSON.parse(root.dataset.l), tr = k => T[k] ?? k, sid = root.dataset.sid;
+  const post = (path, body = {}) => api(`/api/ai/${path}`, body);
+
+  // start form: provider state is measured by the server on request, never assumed
+  const form = $('[data-ai-start]', root);
+  if (form) {
+    const box = $('[data-ai-providers]', form), model = form.elements.model, err = $('[data-ai-err]', form);
+    let list = [];
+    const models = () => { const p = list.find(x => x.id === form.elements.provider?.value); model.innerHTML = `<option value="">${esc(tr('default_model'))}</option>` + (p?.models || []).map(x => `<option>${esc(x)}</option>`).join(''); };
+    async function load(refresh) {
+      const r = await api(`/api/ai/providers${refresh ? '?refresh=1' : ''}`); if (r.error) return;
+      list = r.providers;
+      $$('.ai-provider, [data-ai-loading]', box).forEach(e => e.remove());
+      const first = list.find(p => p.auth)?.id, b = (k, cls, x = '') => `<span class="badge ${cls}">${esc(tr(k))}${esc(x)}</span>`;
+      box.insertAdjacentHTML('beforeend', list.map(p => `<label class="ai-provider"><input type="radio" name="provider" value="${p.id}" ${p.auth ? '' : 'disabled'} ${p.id === first ? 'checked' : ''}>
+        <span><b>${esc(p.label)}</b>${p.installed ? b('installed', 'ok', ` ${p.version}`) + (p.error ? b('check_failed', 'warn') : p.auth ? b('signed_in', 'ok') : b('signed_out', 'warn')) : b('missing', 'sev-info')}
+        <small class="help" style="display:block">${esc([p.method, p.installed ? tr(p.version === p.tested ? 'tested_version' : 'untested_version') + (p.version === p.tested ? '' : ` (${p.tested})`) : ''].filter(Boolean).join(' · '))}</small></span></label>`).join(''));
+      models();
+    }
+    box.addEventListener('change', models);
+    $('[data-ai-refresh]', root).addEventListener('click', async e => { busy(e.currentTarget, true); const b = e.currentTarget; await load(true); busy(b, false); });
+    $$('[data-ai-preset]', form).forEach(b => b.addEventListener('click', () => { form.elements.goal.value = b.dataset.aiPreset; form.elements.goal.focus(); }));
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); const btn = $('button.primary', form); busy(btn, true); err.hidden = true;
+      const f = form.elements, r = await post('start', { provider: f.provider?.value, model: model.value, name: f.name.value, goal: f.goal.value, consent: f.consent.checked });
+      if (r.error) { err.hidden = false; $('span', err).textContent = r.message; busy(btn, false); return; }
+      location.href = `/ai?s=${r.session}`;
+    });
+    load(false);
+    return;
+  }
+
+  // live session
+  const log = $('[data-ai-log]', root), set = (k, v) => { const e = $(`[data-ai-f="${k}"]`, root); if (e) e.textContent = v; };
+  const openState = s => s === 'connecting' || s === 'connected';
+  let after = 0, timer, wasOpen = !!root.dataset.open;
+  const reason = e => { const k = String(e || '').split(':')[0]; return T[`end.${k}`] ? tr(`end.${k}`) + (String(e).includes(':') ? ` — ${e.slice(k.length + 1).trim()}` : '') : e; };
+  function entry(e) {
+    const d = e.detail, who = ['agent', 'system'].includes(e.actor) ? tr(`who.${e.actor}`) : e.actor;
+    let sub = '', txt = '', more = '';
+    if (e.kind === 'tool.call') sub = `${d.tool} ${Object.keys(d.args).length ? JSON.stringify(d.args) : ''}`;
+    else if (e.kind === 'tool.result') { sub = d.tool; let p = d.data; try { p = JSON.stringify(JSON.parse(d.data), null, 1); } catch { /* shortened for the log */ } more = p; }
+    else if (e.kind === 'tool.error') sub = `${d.tool}: ${d.error}`;
+    else if (e.kind === 'session.start') { sub = `${d.provider} ${d.version}`; txt = d.goal; }
+    else if (e.kind === 'provider.connected') sub = d.model;
+    else if (e.kind.endsWith('.message')) txt = d.text;
+    else if (e.kind === 'provider.note') txt = d.text;
+    else if (e.kind === 'action.proposed') { sub = `#${d.action} ${d.diagnostic} → ${d.target}`; txt = d.reason; }
+    else if (e.kind === 'action.refused') { sub = `${d.diagnostic} → ${d.target}: ${d.error}`; txt = d.reason; }
+    else if (e.kind === 'action.result') sub = `#${d.action} · ${tr('job')} #${d.job} · ${d.status}`;
+    else if (e.kind.startsWith('action.')) { sub = `#${d.action}${d.job ? ` · ${tr('job')} #${d.job}` : ''}`; txt = d.note || d.error || ''; }
+    else if (e.kind === 'control') sub = tr(`own.${d.owner}`);
+    else if (e.kind === 'session.end') sub = reason(d.reason);
+    else if (e.kind === 'experiment.cancel') sub = d.jobs.map(j => `#${j}`).join(', ');
+    return `<li class="${esc(e.kind.replace('.', '-'))}"><div class="meta"><span class="mono">${esc(e.time)}</span><span>${esc(who)}</span><b>${esc(tr(`ev.${e.kind}`))}</b><span class="mono">${esc(sub)}</span></div>${txt ? `<p class="txt">${esc(txt)}</p>` : ''}${more ? `<details><summary>${esc(tr('data'))}</summary><pre>${esc(more)}</pre></details>` : ''}</li>`;
+  }
+  let drawn = '';
+  function actions(list, live) {
+    const html = list.length ? list.map(a => `<div class="ai-action"><div class="row" style="gap:.5rem"><b>#${a.id} ${esc(a.diag)}</b><span class="badge ${{ pending: 'warn', running: 'st-running', done: 'ok', failed: 'st-failed' }[a.status] || 'sev-info'}">${esc(tr(`as.${a.status}`))}</span>${a.job_id ? `<a href="/jobs/${a.job_id}">${esc(tr('job'))} #${a.job_id}</a>` : ''}</div>
+      <div class="cmd"><code>${esc(a.display)}</code></div><p><b>${esc(tr('reason'))}</b> ${esc(a.reason)}</p><p><b>${esc(tr('expected'))}</b> ${esc(a.expected)}</p>${a.note ? `<p class="help">${esc(a.note)}</p>` : ''}
+      ${a.status === 'pending' && live ? `<div class="row" style="gap:.5rem"><button type="button" class="btn sm primary" data-ai-do="approve" data-id="${a.id}">${esc(tr('approve'))}</button><button type="button" class="btn sm" data-ai-do="reject" data-id="${a.id}">${esc(tr('reject'))}</button></div>` : ''}</div>`).join('')
+      : `<p class="help">${esc(tr('none_pending'))}</p>`;
+    if (html !== drawn) { $('[data-ai-actions]', root).innerHTML = html; drawn = html; }  // untouched rows keep keyboard focus
+  }
+  async function tick() {
+    clearTimeout(timer);
+    const r = await api(`/api/ai/sessions/${sid}?after=${after}`);
+    if (r.error) { timer = setTimeout(tick, 3000); return; }
+    const s = r.session, live = openState(s.state), m = r.metrics, b = r.baseline;
+    const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
+    if (r.events.length) { log.insertAdjacentHTML('beforeend', r.events.map(entry).join('')); after = r.events.at(-1).id; if (stick) log.scrollTop = log.scrollHeight; }
+    const st = $('[data-ai-f="state"]', root); st.className = `badge ${{ connected: 'ok', connecting: 'st-running', error: 'sev-critical' }[s.state] || 'sev-info'}`; st.textContent = tr(`st.${s.state}`);
+    set('activity', tr(`ac.${s.activity}`)); set('control', live ? tr(`own.${s.control}`) : tr('own.human')); set('model', s.model);
+    const c = $('[data-ai-control]', root); if (c) { c.textContent = tr(s.control === 'agent' ? 'take' : 'give'); c.dataset.owner = s.control === 'agent' ? 'human' : 'agent'; }
+    const endBox = $('[data-ai-end]', root); endBox.hidden = live;
+    if (!live) $('span', endBox).textContent = `${reason(s.error)}${r.jobs_running.length ? ` · ${tr('jobs_left')} ${r.jobs_running.map(j => `#${j}`).join(', ')}` : ''}`;
+    actions(r.actions, live);
+    const sec = v => v === null ? '—' : `${v}s`, kv = rows => rows.map(([k, v]) => `<dt>${esc(tr(k))}</dt><dd>${esc(v)}</dd>`).join('');
+    $('[data-ai-metrics]', root).innerHTML = kv([...['first_observation_s', 'first_answer_s', 'first_proposal_s', 'approval_wait_s', 'duration_s'].map(k => [`mx.${k}`, sec(m[k])]),
+      ['mx.rounds', m.rounds], ['mx.tool_calls', m.tool_calls], ['mx.tokens', `${m.tokens_in.toLocaleString()} / ${m.tokens_out.toLocaleString()}`], ['mx.errors', m.errors], ['mx.service_availability', tr('not_measured')]]);
+    $('[data-ai-baseline]', root).innerHTML = kv([['bl.scope', tr(b.scope_unchanged ? 'unchanged' : 'changed')], ['bl.limits', tr(b.limits_unchanged ? 'unchanged' : 'changed')], ['bl.added', Object.entries(b.added).map(([k, v]) => `${k} +${v}`).join(', ')]]);
+    if (wasOpen && !live) { wasOpen = false; setTimeout(() => location.href = `/ai?s=${sid}`, 1500); return; }
+    if (live || r.jobs_running.length || r.events.length >= 300) timer = setTimeout(tick, r.events.length >= 300 ? 0 : document.hidden ? 5000 : 1000);
+  }
+  const act = async (btn, path, body) => { busy(btn, true); const r = await post(path, body); busy(btn, false); if (r.error) toast(r.message || r.error, 'error'); tick(); return r; };
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-ai-do], [data-ai-stop], [data-ai-control]'); if (!b) return;
+    if (b.dataset.aiDo) act(b, `actions/${b.dataset.id}/${b.dataset.aiDo}`);
+    else if (b.dataset.aiStop) act(b, `sessions/${sid}/${b.dataset.aiStop}`);
+    else act(b, `sessions/${sid}/control`, { owner: b.dataset.owner });
+  });
+  $('[data-ai-message]', root)?.addEventListener('submit', async e => {
+    e.preventDefault(); const f = e.target, r = await act($('button', f), `sessions/${sid}/message`, { text: f.elements.text.value });
+    if (!r.error) f.reset();
+  });
+  tick();
+})();

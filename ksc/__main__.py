@@ -6,7 +6,7 @@ import sys
 
 import uvicorn
 
-from . import VERSION, auth, db, runner
+from . import VERSION, agent, auth, db, runner
 
 
 def free_port(host, start):
@@ -46,6 +46,7 @@ def main():
     os.environ["KSC_PORT"] = str(port)
     db.init()
     runner.recover()
+    agent.recover()
     pw = auth.ensure_admin()
     bar = "=" * 62
     print(f"\n{bar}\n Kali Security Center {VERSION}  —  http://{'127.0.0.1' if host == '127.0.0.1' else host}:{port}")

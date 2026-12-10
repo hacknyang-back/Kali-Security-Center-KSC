@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from conftest import use_project
 from ksc import db, evidence, i18n, imports, runner, scope
 
 FIX = Path(__file__).parent / "fixtures"
@@ -76,7 +77,7 @@ def test_capture_is_scope_limited(project):
 def test_imports(client, kind, fname, expect):
     pid = client.post("/projects", data={"name": f"imp-{kind}", "purpose": "", "description": ""}, follow_redirects=False)
     p = db.one("SELECT id FROM projects WHERE name=?", f"imp-{kind}")["id"]
-    client.cookies.set("project", str(p))
+    use_project(client, str(p))
     r = client.post("/api/evidence", data={"kind": kind}, files={"f": (fname, (FIX / "import" / fname).read_bytes())}).json()
     j = db.one("SELECT * FROM jobs WHERE id=?", r["job"])
     assert j["status"] == "success", j["error"]

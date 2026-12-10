@@ -30,3 +30,10 @@ def client():
     html = c.get("/").text
     c.headers["X-CSRF-Token"] = re.search(r'name="csrf" content="([^"]+)"', html).group(1)
     return c
+
+
+def use_project(c, pid):
+    """Select a project like the UI does. A cookie the server set earlier has another domain in the jar: drop it first."""
+    for k in [k for k in c.cookies.jar if k.name == "project"]:
+        c.cookies.jar.clear(k.domain, k.path, k.name)
+    c.cookies.set("project", str(pid))

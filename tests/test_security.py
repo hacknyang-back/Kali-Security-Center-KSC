@@ -17,7 +17,7 @@ def _routes():
         if not isinstance(r, Route) or r.path.startswith(PUBLIC):
             continue
         path = re.sub(r"\{[^}]+\}", "1", r.path)
-        for m in sorted(r.methods - {"HEAD"}):
+        for m in sorted((r.methods or {"GET", "POST", "DELETE"}) - {"HEAD"}):
             out.append((m, path))
     return out
 
@@ -39,7 +39,7 @@ def test_every_route_requires_login(method, path):
         assert r.status_code == 303 and r.headers["location"] == "/login", (method, path, r.status_code)
 
 
-@pytest.mark.parametrize("method,path", [x for x in ROUTES if x[0] != "GET"])
+@pytest.mark.parametrize("method,path", [x for x in ROUTES if x[0] != "GET" and x[1] != "/api/mcp"])
 def test_every_state_change_requires_csrf_and_same_origin(client, method, path):
     tok = client.headers["X-CSRF-Token"]
     no_token = TestClient(app, base_url="http://127.0.0.1:8000", cookies={c.name: c.value for c in client.cookies.jar})  # jar: other tests may leave same-name cookies
