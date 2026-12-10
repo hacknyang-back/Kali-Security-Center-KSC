@@ -352,3 +352,10 @@ def test_a_running_turn_never_outlives_the_session_limit(ai, monkeypatch):
             break
         time.sleep(0.02)
     assert seen[0] == agent.TURN_TIMEOUT and 1 <= seen[1] <= 60
+
+
+def test_nmap_service_fingerprints_never_leave():
+    fp = "8080/tcp open  http\nSF-Port8080-TCP:V=7.98%I=7%D=12/10%r(GetRequest,1A,\"HTTP/1\\.0\\x20200\\r\\nSet-Cookie\nSF::\\x20sid=LEAK1;\\x20Path=/\\r\\nX-Api-Key:\\x20a,t\nSF:wo;LEAK2\\r\\n\");\nService Info: OS: Linux"
+    out = agent.redact({"output": fp})["output"]
+    assert "LEAK" not in out and "8080/tcp open" in out and "Service Info: OS: Linux" in out
+    assert "LEAK" not in agent.redact(fp[fp.index("SF::"):])  # output cut in the middle of a fingerprint

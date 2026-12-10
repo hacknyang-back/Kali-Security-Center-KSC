@@ -650,7 +650,8 @@ Rules
 SECRET_TAIL = r"(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w-]{0,40}"
 SECRET_NAME = r"[\w-]{0,40}" + SECRET_TAIL  # only where the whole name matters; searching with the open prefix is ~40x slower
 HEADER_NAME = r"(?:set-)?cookie|(?:proxy-)?authorization|x-[\w-]{0,40}(?:key|token|secret|auth)[\w-]{0,20}"
-SECRETS = [(re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S), "[redacted private key]"),
+SECRETS = [(re.compile(r"(?m)^SF(?:-Port|:).*(?:\nSF:.*)*"), "[service fingerprint omitted]"),  # nmap: raw responses, escaped and wrapped, so no rule below can read them
+           (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S), "[redacted private key]"),
            (re.compile(rf"""(?i)\b({HEADER_NAME})(\\?["']?\s*[:=]\s*).+"""), r"\1\2[redacted]"),
            # quoted value: up to its own closing quote, whatever is inside
            (re.compile(rf"""(?i)({SECRET_TAIL}\\?["']?\s*[:=]\s*)(["'])(?:(?!\2)(?:\\.|.))*"""), r"\1\2[redacted]"),
