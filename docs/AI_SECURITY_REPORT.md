@@ -5,6 +5,7 @@
 - 환경: Kali VM 1대(메모리 1.9GB), Python 3.14, Claude Code 2.1.341, Codex CLI 0.174.0, bubblewrap 0.13.1
 - 대상: 별도 데이터 폴더의 임시 인스턴스, 합성 데이터, 같은 PC의 실습 서버(127.0.0.5·127.0.0.6). 운영 인스턴스(8000번)와 다른 제품에는 시험하지 않았다.
 - 항목별 공개 기록: 앱 **관리 → 보안 검증**(`/trust`), [SECURITY_AND_TRUST.md](SECURITY_AND_TRUST.md). 1.4.2 기록: [SECURITY_ASSURANCE_REPORT.md](SECURITY_ASSURANCE_REPORT.md)
+- 로컬 설치본 확인과 보존 기록: [LOCAL_RELEASE.md](LOCAL_RELEASE.md)
 - 원본 증거는 저장소 밖에 보관하며 공개하지 않는다.
 
 ## 결론
@@ -57,6 +58,11 @@
 | SEC-19 | 중간 | nmap 서비스 지문 속 비밀값이 가려지지 않음 | — |
 
 모두 수정하고 재검사했다. SEC-12와 500 응답은 사용자 결정에 따라 1.4.3을 내지 않고 다음 정식 버전에 포함한다.
+
+## 설치본 확인 (2026-12-11)
+
+실행 중인 로컬 설치본의 소스 지문이 검증 빌드와 같고, 설치된 패키지 41개가 검사받은 버전과 모두 같다. 새로 내려받은 사본도 지문과 해시가 일치한다.
+기록 정정: 이전 기록(1.4.2 포함)은 의존성 버전이 고정돼 있다고 적었지만 `requirements.txt`는 최소 버전만 정한다. 검사한 정확한 버전은 [INSTALLED_PACKAGES.txt](INSTALLED_PACKAGES.txt)에 남겼다.
 
 ## 검증하지 못한 것과 남은 위험
 

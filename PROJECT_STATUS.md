@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` · Updated: 2026-12-10
+Version: see `VERSION` · Updated: 2026-12-11
 
 ## 개발 진행도 (Roadmap)
 
@@ -16,7 +16,8 @@ Version: see `VERSION` · Updated: 2026-12-10
 | 09-A | Standalone AI Security & Regression | Completed (1.5.0-dev, 로컬 브랜치, 미공개) — docs/AI_SECURITY_REPORT.md |
 | 08 | Red Team / Blue Team Integration Validation (FAC Aegis 연동) | Postponed — 두 제품을 단독으로 약 한 달 사용한 뒤 시작 |
 | 09 | Final Security & Regression (통합 이후) | Planned |
-| 10 | AI-Integrated Product Release | Planned |
+| 10-A | Local AI Research Release | Completed (로컬 태그 `v1.5.0-local.1`, 개인 연구·교육 준비용, 미공개) — docs/LOCAL_RELEASE.md |
+| 10 | AI-Integrated Product Release (공개) | On hold — AI 제공사 이용 조건 검토 후 |
 
 AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 1.4.2에는 AI 기능이 없다.
 
@@ -108,7 +109,9 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 **v1.4.2의 알려진 결함(미수정, 다음 정식 버전에 포함):** 실행 직전 범위 재검증 중에 작업을 취소하면 도구가 끝까지 실행되면서 "취소됨"으로 기록될 수 있다.
 실행되는 것은 범위 검증을 통과한 명령뿐이다. 사용자 결정에 따라 v1.4.3은 내지 않으며 v1.4.2 태그와 master는 그대로 둔다. 개발 브랜치에서는 `d6415b5`에서 수정.
 
-STEP 07 이후:
+**개발 종료(2026-12-11):** 로컬 연구 버전으로 보존하고 단독 사용 기간에 들어간다. 사용 경험과 개선 후보는 `docs/USER_FEEDBACK.md`에 모은다. Python 보안 업데이트는 별도 작업이다.
+
+다음에 이어서 할 때:
 - STEP 08: 실험 기록 형식(`hacknyang.experiment/1`)을 FAC Aegis와 합의, 실험 ID 공유·시계 동기화, Mission 01 네트워크(현재 Kali 트래픽은 Aegis를 거치지 않음), 정상 서비스 유지율 측정기
 - 공개 전 필수: AI 제공사 약관 확인(배포 적합성 BLOCKED), 세션 중 로그인 토큰 갱신·실제 사용 한도·로그인 만료 확인
 - 작은 개선 후보: 대상이 연결을 거부해도 whatweb이 종료 코드 0을 내어 작업이 "성공"으로 표시됨(1.4.2와 동일)

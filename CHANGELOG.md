@@ -1,6 +1,7 @@
 # Changelog
 
-## 1.5.0-dev — 개발 중, 미공개 (STEP 07 AI Agent Boarding, STEP 09-A 보안 검증)
+## 1.5.0-dev — 로컬 연구 버전 `v1.5.0-local.1`, 2026-12-11, 미공개 (STEP 07 AI Agent Boarding, STEP 09-A 보안 검증, STEP 10-A 로컬 보존)
+- STEP 10-A: 설치본과 검증 코드 일치 확인, 설치 패키지 목록 기록, 의존성 '버전 고정' 기록 정정. 제품 코드 변경 없음
 - **AI 탑승 센터(`/ai`)**: 설치된 Claude Code·Codex CLI를 분석가로 연결. 실제 프로젝트 데이터를 읽고 진단을 제안하며, 사람이 승인해야 실행됨. 제어 회수·AI 중지·실험 중지, 활동 기록, 측정값, 실험 기록(JSON)
 - `ksc-mcp`(`/api/mcp`): 공식 MCP SDK, 세션별 토큰, 프로젝트 고정, 읽기 8 + 제안 1
 - 실행 경로를 `ksc/launch.py`로 모아 화면 실행과 승인된 제안이 같은 검증을 거침(동작 변화 없음)

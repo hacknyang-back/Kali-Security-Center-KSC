@@ -62,24 +62,24 @@
     }
    ],
    "scope": {
-    "ko": "requirements.txt의 고정 버전 39개와 실제 설치된 가상환경 패키지 41개.",
-    "en": "The 39 pinned packages in requirements.txt and the 41 packages installed in the virtual environment."
+    "ko": "requirements.txt 기준으로 설치되는 패키지 39개와 실제 설치된 가상환경 패키지 41개.",
+    "en": "The 39 packages that requirements.txt resolves to and the 41 packages installed in the virtual environment."
    },
    "result": {
     "ko": "알려진 취약점 0건(PyPI 권고 데이터베이스 기준, 검사 당일).",
     "en": "0 known vulnerabilities (PyPI advisory database, on the day of the scan)."
    },
    "issues": {
-    "ko": "",
-    "en": ""
+    "ko": "기록 정정(2026-12-11): 이전 기록은 requirements.txt가 버전을 고정한다고 잘못 적었습니다. 실제로는 최소 버전 범위입니다.",
+    "en": "Record corrected (2026-12-11): earlier records wrongly said requirements.txt pins versions. It sets minimum versions."
    },
    "fix": {
-    "ko": "",
-    "en": ""
+    "ko": "검사한 정확한 버전 목록을 docs/INSTALLED_PACKAGES.txt에 남겼고, 설치본과 일치함을 확인했습니다.",
+    "en": "The exact versions that were scanned are listed in docs/INSTALLED_PACKAGES.txt and match the installed copy."
    },
    "untested": {
-    "ko": "Kali가 제공하는 외부 보안 도구, 운영체제 패키지, 사용자가 설치한 AI CLI(Claude Code·Codex) 자체는 이 검사의 범위가 아닙니다. 검사일 이후 공개된 취약점은 반영되지 않습니다.",
-    "en": "Outside this check: external security tools and OS packages from Kali, and the AI CLIs (Claude Code, Codex) the user installs. Vulnerabilities published after the scan date are not reflected."
+    "ko": "Kali가 제공하는 외부 보안 도구, 운영체제 패키지, 사용자가 설치한 AI CLI(Claude Code·Codex) 자체는 이 검사의 범위가 아닙니다. 검사일 이후 공개된 취약점은 반영되지 않습니다. 나중에 새로 설치하면 더 새로운 버전이 설치될 수 있으며, 그 버전은 이 결과에 포함되지 않습니다.",
+    "en": "Outside this check: external security tools and OS packages from Kali, and the AI CLIs (Claude Code, Codex) the user installs. Vulnerabilities published after the scan date are not reflected. A later fresh install may pull newer versions, which this result does not cover."
    },
    "commit": "8d2cdd8"
   },
@@ -189,8 +189,8 @@
     "en": ""
    },
    "untested": {
-    "ko": "시그니처 기반 검사이므로 알려지지 않은 악성코드는 탐지하지 못합니다. 설치 때 내려받는 Python 패키지는 SCA·해시 고정으로만 다룹니다.",
-    "en": "Signature-based, so unknown malware is not detected. Python packages downloaded at install time are covered only by SCA and pinned versions."
+    "ko": "시그니처 기반 검사이므로 알려지지 않은 악성코드는 탐지하지 못합니다. 설치 때 내려받는 Python 패키지는 알려진 취약점 검사(SCA)로만 다루며, 해시로 고정하지 않습니다.",
+    "en": "Signature-based, so unknown malware is not detected. Python packages downloaded at install time are covered only by the vulnerability scan (SCA); they are not pinned by hash."
    },
    "commit": "8d2cdd8"
   },
@@ -293,8 +293,8 @@
     "en": "Every tracked file against SHA256SUMS, bundled fonts against their upstream hashes, and evidence files re-checked against the SHA-256 recorded when they were stored."
    },
    "result": {
-    "ko": "불일치 0건.",
-    "en": "0 mismatches."
+    "ko": "불일치 0건. 로컬 설치본(실행 중인 서버)의 소스 지문이 검증 빌드와 같고, 커밋을 새로 내려받은 사본도 같은 지문과 해시를 냅니다(2026-12-11).",
+    "en": "0 mismatches. The local installation (the running server) has the same source fingerprint as the verified build, and a fresh checkout of the commit gives the same fingerprint and hashes (2026-12-11)."
    },
    "issues": {
     "ko": "",

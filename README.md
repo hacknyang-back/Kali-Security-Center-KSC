@@ -329,7 +329,8 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 | 09-A | Standalone AI Security & Regression | Completed (개발 버전 1.5.0-dev, 미공개) |
 | 08 | Red Team / Blue Team Integration Validation | Postponed (두 제품을 단독으로 충분히 사용한 뒤 시작) |
 | 09 | Final Security & Regression (통합 이후) | Planned |
-| 10 | AI-Integrated Product Release | Planned |
+| 10-A | Local AI Research Release | Completed (로컬 전용, 미공개) |
+| 10 | AI-Integrated Product Release (공개) | On hold (AI 제공사 이용 조건 검토 후) |
 
 - **STEP 07:** Claude Code·Codex를 분석가로 연결합니다. AI는 관측과 제안만 하고 실행은 사람이 승인합니다. 공개 버전 v1.4.2에는 AI 기능이 없습니다. → [AI 탑승 문서](docs/AI_BOARDING.md)
 - **STEP 09-A:** AI 탑승 기능과 영향받은 기존 기능의 보안·회귀 검증입니다. AI 제공사 약관상 배포 가능 여부가 확인되지 않아 공개 배포 가능 상태로 선언하지 않습니다. → [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md)
@@ -345,6 +346,7 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 | [검증 기록](VERIFICATION.md) · [콘텐츠 검증](docs/CONTENT_VERIFICATION.md) | 자동 테스트, 브라우저 점검, 도구 출력 및 교육 자료 검증 |
 | [보안 검증 현황 (Security & Trust)](docs/SECURITY_AND_TRUST.md) | 이 프로그램 자체의 보안 검사 결과·수정 이력·미검증 항목. 앱의 관리 → 보안 검증 화면과 같은 기록 |
 | [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md) | AI 탑승 기능(1.5.0-dev)의 보안·회귀 검증, 고친 문제, 미검증 항목 |
+| [로컬 연구 릴리스](docs/LOCAL_RELEASE.md) · [사용 경험과 개선 요구](docs/USER_FEEDBACK.md) | 로컬 보존 버전의 설치본 확인, 사용 기록과 개선 후보 |
 | [선택 도구 안내](docs/USER_ACTIONS.md) · [문제 해결](TROUBLESHOOTING.md) | 실습 환경 준비, 선택 의존성, 설치·로그인 문제 |
 | [요구사항](docs/REQUIREMENTS.md) | 제품 요구와 개발 목표 |
 
