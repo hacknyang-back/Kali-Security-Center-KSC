@@ -212,6 +212,36 @@ def test_secrets_do_not_leave(text):
     assert "[redacted]" in out and not any(x in out for x in ("abc123def", "s3cr3t", "pw1", "AbCd", "YWJj"))
 
 
+@pytest.mark.parametrize("text,kept", [('password="a1&b2, c3; d4" port=80', "port=80"), (r'{"password": "a1\"b2 c3", "port": 80}', '"port": 80'),
+                                       ("X-Api-Key: a1,b2;c3 d4", "X-Api-Key"), ("password: a1 b2, c3", "password"), ("DB_PASSWORD=a1&b2;c3,d4 next", "next"),
+                                       ("GET /x?token=a1b2&page=3", "page=3"), ('{"token": 1234, "port": 80}', '"port": 80')])
+def test_whole_secret_value_goes_and_the_rest_stays(text, kept):
+    out = agent.redact(text)
+    assert kept in out and not any(x in out for x in ("a1", "b2", "c3", "d4", "1234")), out
+
+
+def test_redaction_is_linear_on_long_output():
+    t0 = time.time()
+    agent.redact("a" * 60000 + " token" * 5000 + "password" * 3000)
+    assert time.time() - t0 < 2
+
+
+def test_cancel_during_the_last_check_never_starts_the_tool(project, tmp_path):
+    marker, box = tmp_path / "ran", []
+
+    def pre():
+        while not box:
+            time.sleep(0.01)
+        runner.cancel(box[0])
+    box.append(runner.submit(project, "t", "t", "x", ["touch", str(marker)], pre=pre))
+    for _ in range(100):
+        j = db.one("SELECT status FROM jobs WHERE id=?", box[0])
+        if j["status"] not in ("queued", "running"):
+            break
+        time.sleep(0.05)
+    assert j["status"] == "cancelled" and not marker.exists()
+
+
 def test_secret_names_in_structured_data():
     assert agent.redact([["X-Auth-Token", "v1"], ["Server", "nginx"]]) == [["X-Auth-Token", "[redacted]"], ["Server", "nginx"]]
     assert agent.redact({"refresh_token": "v1", "port": 80, "note": "ok"}) == {"refresh_token": "[redacted]", "port": 80, "note": "ok"}

@@ -79,23 +79,24 @@ def _run_slot(jid, argv, out: Path, pre):
     try:
         if pre:
             pre()  # last-moment re-validation (e.g. DNS re-resolution) right before exec
-        with open(log, "wb") as fh:
-            p = subprocess.Popen(argv, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                 cwd=out, start_new_session=True, env=_env())
-            with _lock:  # registration and the shutdown flag share the lock: no process can slip past shutdown()
-                _procs[jid] = p
-                stop = _stopping
-            if stop:
-                _kill(p)
-            while p.poll() is None:
-                time.sleep(0.5)
-                if time.time() - start > lim["timeout_min"] * 60:
-                    err = "timeout"
+        if not _stopping and jid not in _cancelled:  # cancelled during pre(): never start the tool
+            with open(log, "wb") as fh:
+                p = subprocess.Popen(argv, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                     cwd=out, start_new_session=True, env=_env())
+                with _lock:  # registration and the shutdown flag share the lock: no process can slip past shutdown() or cancel()
+                    _procs[jid] = p
+                    stop = _stopping or jid in _cancelled
+                if stop:
                     _kill(p)
-                elif log.stat().st_size > lim["max_output_mb"] * 1024 * 1024:
-                    err = "output_limit"
-                    _kill(p)
-            code = p.returncode
+                while p.poll() is None:
+                    time.sleep(0.5)
+                    if time.time() - start > lim["timeout_min"] * 60:
+                        err = "timeout"
+                        _kill(p)
+                    elif log.stat().st_size > lim["max_output_mb"] * 1024 * 1024:
+                        err = "output_limit"
+                        _kill(p)
+                code = p.returncode
         if _stopping:
             status = "interrupted"
         elif jid in _cancelled:

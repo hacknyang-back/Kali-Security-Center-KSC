@@ -573,10 +573,15 @@ Rules
 
 
 SECRET_NAME = r"[\w-]{0,40}(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w-]{0,40}"
-HEADER_NAME = r"(?:set-)?cookie|(?:proxy-)?authorization"
+HEADER_NAME = r"(?:set-)?cookie|(?:proxy-)?authorization|x-[\w-]{0,40}(?:key|token|secret|auth)[\w-]{0,20}"
 SECRETS = [(re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S), "[redacted private key]"),
            (re.compile(rf"""(?i)\b({HEADER_NAME})(\\?["']?\s*[:=]\s*).+"""), r"\1\2[redacted]"),
-           (re.compile(rf"""(?i)({SECRET_NAME})(\\?["']?\s*[:=]\s*\\?["']?)[^\s"',;&]+"""), r"\1\2[redacted]"),
+           # quoted value: up to its own closing quote, whatever is inside
+           (re.compile(rf"""(?i)({SECRET_NAME}\\?["']?\s*[:=]\s*)(\\?["'])(?:(?!\2)(?:\\.|.))*"""), r"\1\2[redacted]"),
+           (re.compile(rf"(?i)([?&]{SECRET_NAME}=)[^&\s\"'<>#]+"), r"\1[redacted]"),
+           (re.compile(rf"""(?i)({SECRET_NAME}\\?["']\s*:\s*)(?!\\?["'])[^\s,}}\]]+"""), r"\1[redacted]"),
+           (re.compile(rf"(?i)({SECRET_NAME}\s*:\s*)(?!\\?[\"']).+"), r"\1[redacted]"),
+           (re.compile(rf"(?i)({SECRET_NAME}\s*=\s*)(?!\\?[\"']|\[redacted\])\S+"), r"\1[redacted]"),
            (re.compile(r"\b(AKIA[0-9A-Z]{16}|gh[pousr]_\w{20,}|sk-[\w-]{20,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+)"), "[redacted]")]
 SENSITIVE = re.compile(rf"(?i){HEADER_NAME}|{SECRET_NAME}")
 
