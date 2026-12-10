@@ -37,12 +37,19 @@ def ai(project, tmp_path, monkeypatch):
     monkeypatch.setattr(agent, "free_mb", lambda: 9999)
     monkeypatch.setattr(agent, "providers", lambda refresh=False: [{"id": "claude", "installed": True, "auth": True, "version": "0"}])
 
+    workers = []
+
     def start(mode="ok"):
         (tmp_path / "mode").write_text(mode)
-        return agent.start({"id": project}, "claude", "t", "goal", "admin")
+        sid = agent.start({"id": project}, "claude", "t", "goal", "admin")
+        workers.extend(x.worker for x in [agent._live.get(sid)] if x)
+        return sid
     yield SimpleNamespace(start=start, pid=project, dir=tmp_path)
     if s := agent.current():
         agent.stop(s["id"], "admin", experiment=True)
+    for w in workers:  # cleanup runs the CLI: it must finish while the stand-in is still in place, never with the real one
+        w.join(15)
+        assert not w.is_alive()
 
 
 def wait(sid, want, t=10):
@@ -194,6 +201,10 @@ def test_restart_marks_open_sessions_interrupted(ai):
     agent.recover()
     s = agent.get(sid)
     assert (s["state"], s["error"]) == ("interrupted", "server_restart") and agent.by_token(token) is None and "session.end" in kinds(sid)
+    for _ in range(200):
+        if not (db.DATA_DIR / "agent" / sid).exists():
+            break
+        time.sleep(0.05)
 
 
 def test_closed_session_leaves_no_transcript_or_folder(ai):
