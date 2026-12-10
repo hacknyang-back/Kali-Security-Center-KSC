@@ -5,8 +5,8 @@
 {% for k in ['st.connecting','st.connected','st.ended','st.stopped','st.error','st.interrupted',
   'ac.starting','ac.observing','ac.proposing','ac.awaiting_approval','ac.executing','ac.verifying','ac.ready','ac.stopped',
   'ev.session.start','ev.provider.connected','ev.provider.note','ev.turn.start','ev.turn.end','ev.tool.call','ev.tool.result','ev.tool.error','ev.agent.message','ev.operator.message',
-  'ev.action.proposed','ev.action.refused','ev.action.approved','ev.action.rejected','ev.action.failed','ev.action.result','ev.control','ev.session.end','ev.experiment.cancel',
-  'as.pending','as.running','as.done','as.failed','as.rejected','as.expired','who.agent','who.system','who.human','own.agent','own.human','approve','reject','reason','expected','job','none_pending',
+  'ev.action.proposed','ev.action.refused','ev.action.approved','ev.action.rejected','ev.action.failed','ev.action.result','ev.control','ev.session.end','ev.session.cleanup','clean_ok','clean_failed','ev.experiment.cancel',
+  'as.pending','as.running','as.done','as.failed','as.cancelled','as.rejected','as.expired','who.agent','who.system','who.human','own.agent','own.human','approve','reject','reason','expected','job','none_pending',
   'installed','missing','signed_in','signed_out','untested_version','tested_version','check_failed','default_model','not_measured','unchanged','changed','data','jobs_left','take','give',
   'mx.first_observation_s','mx.first_proposal_s','mx.first_answer_s','mx.approval_wait_s','mx.rounds','mx.tool_calls','mx.tokens','mx.duration_s','mx.errors','mx.service_availability',
   'bl.scope','bl.limits','bl.added','end.operator','end.experiment_stopped','end.time_limit','end.turn_limit','end.low_memory','end.turn_timeout','end.server_restart','end.server_stopped','end.auth','end.limit','end.network','end.provider','end.isolation','end.internal'] %}
@@ -46,8 +46,8 @@
   <div class="card-head">{{ m.icon('bot') }}<h2>{{ cur.name }}</h2><span class="spacer"></span>
     {% if open %}<button type="button" class="btn sm" data-ai-control></button>
     <button type="button" class="btn sm danger solid" data-ai-stop="stop" title="{{ t('ai.stop.help') }}">{{ m.icon('stop','sm') }}{{ t('ai.stop') }}</button>
-    <button type="button" class="btn sm danger" data-ai-stop="stop-experiment" title="{{ t('ai.stopx.help') }}">{{ t('ai.stopx') }}</button>
     {% else %}<a class="btn sm primary" href="/ai">{{ m.icon('plus','sm') }}{{ t('ai.new') }}</a>{% endif %}
+    <button type="button" class="btn sm danger" data-ai-stop="stop-experiment" title="{{ t('ai.stopx.help') }}" {% if not open %}hidden{% endif %}>{{ t('ai.stopx') }}</button>
     <a class="btn sm" href="/ai/{{ cur.id }}/record.json">{{ m.icon('file','sm') }}{{ t('ai.record') }}</a></div>
   <dl class="ai-strip">
     <div><dt>{{ t('ai.f.connection') }}</dt><dd><span class="badge" data-ai-f="state"></span></dd></div>

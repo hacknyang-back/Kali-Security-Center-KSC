@@ -5,6 +5,8 @@ cd "$(dirname "$0")"
 [ "$(id -u)" -eq 0 ] && { echo "Do not run KSC as root. Run ./run.sh as a normal user."; exit 1; }
 [ -x .venv/bin/python ] || { echo "Run ./install.sh first."; exit 1; }
 compgen -G ".venv/lib/python*/site-packages/mcp" >/dev/null || { echo "New dependencies since your last install. Run ./install.sh again."; exit 1; }
+# A development build never opens (or restarts) the installed release by accident: own data folder, own port.
+case "$(cat VERSION)" in *-dev) export KSC_DATA="${KSC_DATA:-$HOME/.local/share/ksc-dev}" KSC_PORT="${KSC_PORT:-8010}" ;; esac
 DATA="${KSC_DATA:-$HOME/.local/share/ksc}"; mkdir -p "$DATA"; PID="$DATA/ksc.pid"
 running() { [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; }
 case "${1:-}" in

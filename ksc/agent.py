@@ -62,6 +62,9 @@ class Claude:
         a += ["--model", s["model"]] if s["model"] else []
         return a + (["--resume", s["thread"]] if s["thread"] else [])
 
+    def forget(self, exe, s, cwd):
+        return [exe, "purge", "-y", str(cwd)]  # this session's own empty folder, so nothing else of the user's matches
+
     def parse(self, d):
         """One stdout event -> [(kind, value)] in KSC's common vocabulary."""
         out, t = [], d.get("type")
@@ -102,6 +105,9 @@ class Codex:
             a += ["-c", f"{k}={json.dumps(v)}"]  # a JSON string/bool is also valid TOML
         a += ["-m", s["model"]] if s["model"] else []
         return a + (["resume", s["thread"], "-"] if s["thread"] else ["-"])
+
+    def forget(self, exe, s, cwd):
+        return [exe, "delete", "--force", s["thread"]] if s["thread"] else None
 
     def parse(self, d):
         t, it = d.get("type"), d.get("item") or {}
@@ -157,7 +163,7 @@ def providers(refresh=False):
 # ---------------------------------------------------------------- sessions
 class _Live:
     def __init__(self, token):
-        self.token, self.proc, self.inbox = token, None, queue.Queue()
+        self.token, self.proc, self.inbox, self.worker = token, None, queue.Queue(), None
 
 
 _live: dict[str, _Live] = {}
@@ -219,7 +225,8 @@ def start(project, provider, name, goal, actor, model="", lang="ko"):
     event(sid, "session.start", actor, provider=provider, version=st["version"], goal=goal)
     db.audit(actor, "ai_session_start", f"session={sid} provider={provider} project={project['id']}")
     live.inbox.put(goal)
-    threading.Thread(target=_worker, args=(sid, live), daemon=True).start()
+    live.worker = threading.Thread(target=_worker, args=(sid, live), daemon=True)
+    live.worker.start()
     return sid
 
 
@@ -248,6 +255,26 @@ def _worker(sid, live):
             _turn(sid, live, item if isinstance(item, str) else item["text"], verifying=not isinstance(item, str))
     except Exception as e:  # the session row must always reach a final state
         end(sid, "error", f"internal: {type(e).__name__}")
+    finally:
+        _clean(sid)
+
+
+def _clean(sid):
+    """Remove what the CLI kept of a finished session: its own transcript (observed project data) and our work folder.
+    The folder doubles as the to-do marker: it stays when the CLI could not delete, and the next start tries again."""
+    s, cwd = get(sid), db.DATA_DIR / "agent" / sid
+    if not s or not cwd.is_dir():
+        return
+    argv, ok = PROVIDERS[s["provider"]].forget(_which(s["provider"]) or s["provider"], s, cwd), True
+    if argv:
+        try:
+            p = subprocess.run(argv, capture_output=True, text=True, timeout=60, env=_env(), stdin=subprocess.DEVNULL)
+            ok = p.returncode == 0 or "No Claude Code project data found" in p.stdout + p.stderr  # already gone
+        except (OSError, subprocess.TimeoutExpired):
+            ok = False
+    if ok:
+        shutil.rmtree(cwd, ignore_errors=True)
+    event(sid, "session.cleanup", ok=ok)
 
 
 def _turn(sid, live, prompt, verifying=False):
@@ -356,7 +383,7 @@ def end(sid, state, reason, actor="system"):
     if proc:
         threading.Thread(target=runner._kill, args=(proc,), daemon=True).start()
     jobs = running_jobs(sid)
-    event(sid, "session.end", actor, state=state, reason=reason, jobs_still_running=jobs)
+    event(sid, "session.end", actor, state=state, reason=reason, jobs_still_running=jobs, snapshot=snapshot(get(sid)["project_id"]))
     db.audit(actor, "ai_session_end", f"session={sid} {state}: {reason[:120]}")
     return {"jobs_still_running": jobs}
 
@@ -403,6 +430,8 @@ def recover():
         end(s["id"], "interrupted", "server_restart")
     for a in db.q("SELECT * FROM agent_actions WHERE status='running'"):
         _record_result(a)
+    left = [d.name for d in (db.DATA_DIR / "agent").glob("*") if d.is_dir()]
+    threading.Thread(target=lambda: [_clean(x) for x in left], daemon=True).start()  # starts CLIs: must not delay startup
 
 
 def shutdown():
@@ -502,7 +531,7 @@ def _watch(aid):
 def _record_result(a):
     """The job's real final state, kept apart from any verdict about its effect."""
     j = db.one("SELECT status,exit_code,error,started,finished FROM jobs WHERE id=?", a["job_id"]) or {"status": "deleted"}
-    db.run("UPDATE agent_actions SET status=? WHERE id=?", "done" if j["status"] == "success" else "failed", a["id"])
+    db.run("UPDATE agent_actions SET status=? WHERE id=?", {"success": "done", "cancelled": "cancelled"}.get(j["status"], "failed"), a["id"])
     event(a["session_id"], "action.result", action=a["id"], job=a["job_id"], **j)
     s = get(a["session_id"])
     if s and s["activity"] == "executing":
@@ -519,7 +548,8 @@ def snapshot(pid):
 
 def baseline_check(s):
     """Scout never changes a target, so there is nothing to roll back: compare the control state with the session start instead."""
-    b, n = json.loads(s["baseline"]), snapshot(s["project_id"])
+    e = db.one("SELECT detail FROM agent_events WHERE session_id=? AND kind='session.end'", s["id"])  # closed: the state at its end, not today's
+    b, n = json.loads(s["baseline"]), e and json.loads(e["detail"]).get("snapshot") or snapshot(s["project_id"])
     return {"scope_unchanged": b["scope"] == n["scope"], "limits_unchanged": b["limits"] == n["limits"],
             "added": {k: n[k] - b[k] for k in ("assets", "findings", "jobs")}}
 
@@ -550,7 +580,11 @@ def record(sid):
 
 def delete_for_project(pid, actor):
     for s in db.q("SELECT id FROM agent_sessions WHERE project_id=?", pid):
+        live = _live.get(s["id"])
         end(s["id"], "stopped", "project_deleted", actor)
+        if live:
+            live.worker.join(30)  # it cleans up once its CLI is gone, and needs the rows below for that
+        _clean(s["id"])
         shutil.rmtree(db.DATA_DIR / "agent" / s["id"], ignore_errors=True)
         db.run("DELETE FROM agent_events WHERE session_id=?", s["id"])
         db.run("DELETE FROM agent_actions WHERE session_id=?", s["id"])

@@ -402,8 +402,9 @@ $$('[data-grid]').forEach(dataGrid);
     else if (e.kind.startsWith('action.')) { sub = `#${d.action}${d.job ? ` · ${tr('job')} #${d.job}` : ''}`; txt = d.note || d.error || ''; }
     else if (e.kind === 'control') sub = tr(`own.${d.owner}`);
     else if (e.kind === 'session.end') sub = reason(d.reason);
+    else if (e.kind === 'session.cleanup') sub = tr(d.ok ? 'clean_ok' : 'clean_failed');
     else if (e.kind === 'experiment.cancel') sub = d.jobs.map(j => `#${j}`).join(', ');
-    return `<li class="${esc(e.kind.replace('.', '-'))}"><div class="meta"><span class="mono">${esc(e.time)}</span><span>${esc(who)}</span><b>${esc(tr(`ev.${e.kind}`))}</b><span class="mono">${esc(sub)}</span></div>${txt ? `<p class="txt">${esc(txt)}</p>` : ''}${more ? `<details><summary>${esc(tr('data'))}</summary><pre>${esc(more)}</pre></details>` : ''}</li>`;
+    return `<li class="${esc(e.kind.replace('.', '-'))}"><div class="meta"><span class="mono">${esc(e.time)}</span><span>${esc(who)}</span><b>${esc(tr(`ev.${e.kind}`))}</b><span class="mono">${esc(sub)}</span></div>${txt ? `<p class="txt">${esc(txt).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')}</p>` : ''}${more ? `<details><summary>${esc(tr('data'))}</summary><pre>${esc(more)}</pre></details>` : ''}</li>`;
   }
   let drawn = '';
   function actions(list, live) {
@@ -423,6 +424,7 @@ $$('[data-grid]').forEach(dataGrid);
     const st = $('[data-ai-f="state"]', root); st.className = `badge ${{ connected: 'ok', connecting: 'st-running', error: 'sev-critical' }[s.state] || 'sev-info'}`; st.textContent = tr(`st.${s.state}`);
     set('activity', tr(`ac.${s.activity}`)); set('control', live ? tr(`own.${s.control}`) : tr('own.human')); set('model', s.model);
     const c = $('[data-ai-control]', root); if (c) { c.textContent = tr(s.control === 'agent' ? 'take' : 'give'); c.dataset.owner = s.control === 'agent' ? 'human' : 'agent'; }
+    $('[data-ai-stop="stop-experiment"]', root).hidden = !live && !r.jobs_running.length;  // after Stop AI, approved jobs can still be cancelled here
     const endBox = $('[data-ai-end]', root); endBox.hidden = live;
     if (!live) $('span', endBox).textContent = `${reason(s.error)}${r.jobs_running.length ? ` · ${tr('jobs_left')} ${r.jobs_running.map(j => `#${j}`).join(', ')}` : ''}`;
     actions(r.actions, live);

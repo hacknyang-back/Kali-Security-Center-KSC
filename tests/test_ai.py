@@ -12,6 +12,8 @@ from ksc import agent, agent_mcp, db, launch, runner, scope
 
 FAKE = f"""#!{sys.executable}
 import json, os, sys, time
+if "purge" in sys.argv:
+    open(os.path.join(os.path.dirname(__file__), "purged"), "a").write(sys.argv[-1]); sys.exit(0)
 mode = open(os.path.join(os.path.dirname(__file__), "mode")).read()
 p = lambda d: print(json.dumps(d), flush=True)
 open(os.path.join(os.path.dirname(__file__), "seen"), "a").write(sys.stdin.read() + "\\n====\\n")
@@ -191,7 +193,19 @@ def test_restart_marks_open_sessions_interrupted(ai):
     token = agent._live[sid].token
     agent.recover()
     s = agent.get(sid)
-    assert (s["state"], s["error"]) == ("interrupted", "server_restart") and agent.by_token(token) is None and kinds(sid)[-1] == "session.end"
+    assert (s["state"], s["error"]) == ("interrupted", "server_restart") and agent.by_token(token) is None and "session.end" in kinds(sid)
+
+
+def test_closed_session_leaves_no_transcript_or_folder(ai):
+    sid = ai.start()
+    wait(sid, "ready")
+    cwd, worker = db.DATA_DIR / "agent" / sid, agent._live[sid].worker
+    assert cwd.is_dir()
+    agent.stop(sid, "admin")
+    worker.join(10)
+    db.run("INSERT INTO jobs(project_id,tool,target,argv,status,created) VALUES(?,'nmap','x','[]','success',0)", ai.pid)
+    assert agent.baseline_check(agent.get(sid))["added"]["jobs"] == 0  # later work is not this session's
+    assert not cwd.exists() and (ai.dir / "purged").read_text() == str(cwd) and kinds(sid)[-1] == "session.cleanup"
 
 
 def test_start_needs_consent_for_the_project_on_screen(client, project):
