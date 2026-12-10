@@ -214,7 +214,8 @@ def test_secrets_do_not_leave(text):
 
 @pytest.mark.parametrize("text,kept", [('password="a1&b2, c3; d4" port=80', "port=80"), (r'{"password": "a1\"b2 c3", "port": 80}', '"port": 80'),
                                        ("X-Api-Key: a1,b2;c3 d4", "X-Api-Key"), ("password: a1 b2, c3", "password"), ("DB_PASSWORD=a1&b2;c3,d4 next", "next"),
-                                       ("GET /x?token=a1b2&page=3", "page=3"), ('{"token": 1234, "port": 80}', '"port": 80')])
+                                       ("GET /x?token=a1b2&page=3", "page=3"), ("/x?token=a1#b2<c3'd4&page=3", "page=3"), ('"password"=a1b2 next', "next"), ("'token'=a1 next", "next"),
+                                       (r'{\"password\": \"a1\\\"b2 c3\"}', "password"), (r'{\\\"token\\\": \\\"a1 b2\\\"}', "token"), ('{"token": 1234, "port": 80}', '"port": 80')])
 def test_whole_secret_value_goes_and_the_rest_stays(text, kept):
     out = agent.redact(text)
     assert kept in out and not any(x in out for x in ("a1", "b2", "c3", "d4", "1234")), out
