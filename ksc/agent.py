@@ -378,13 +378,13 @@ def end(sid, state, reason, actor="system"):
     if not n:
         return None
     _expire(sid, "session closed")
-    if live:
-        live.inbox.put(None)
     if proc:
         threading.Thread(target=runner._kill, args=(proc,), daemon=True).start()
     jobs = running_jobs(sid)
     event(sid, "session.end", actor, state=state, reason=reason, jobs_still_running=jobs, snapshot=snapshot(get(sid)["project_id"]))
     db.audit(actor, "ai_session_end", f"session={sid} {state}: {reason[:120]}")
+    if live:
+        live.inbox.put(None)  # last: the worker cleans up, and that belongs after session.end in the record
     return {"jobs_still_running": jobs}
 
 
