@@ -337,3 +337,18 @@ def test_adapters_read_the_real_event_shapes_and_fail_closed():
     for p, s in ((c, {"model": "", "thread": "T"}), (x, {"model": "", "thread": "T"})):
         a = p.argv(s, "sys")
         assert "T" in a and "KSC_AGENT_TOKEN" in json.dumps(a) and not any("dangerously" in y for y in a)
+
+
+def test_a_running_turn_never_outlives_the_session_limit(ai, monkeypatch):
+    seen = []
+    real = agent.threading.Timer
+    monkeypatch.setattr(agent.threading, "Timer", lambda t, f: (seen.append(t), real(t, f))[1])
+    sid = ai.start()
+    wait(sid, "ready")
+    db.run("UPDATE agent_sessions SET created=? WHERE id=?", time.time() - agent.SESSION_MAX + 60, sid)
+    agent.message(sid, "more", "admin")
+    for _ in range(200):
+        if len(seen) == 2:
+            break
+        time.sleep(0.02)
+    assert seen[0] == agent.TURN_TIMEOUT and 1 <= seen[1] <= 60

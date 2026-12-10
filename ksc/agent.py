@@ -330,7 +330,8 @@ def _turn(sid, live, prompt, verifying=False):
             dead = get(sid)["state"] not in OPEN
         if dead:
             runner._kill(proc)
-        timer = threading.Timer(TURN_TIMEOUT, lambda: (timed_out.set(), runner._kill(proc)))
+        left = max(1, s["created"] + SESSION_MAX - time.time())  # a turn never outlives its session
+        timer = threading.Timer(min(TURN_TIMEOUT, left), lambda: (timed_out.set(), runner._kill(proc)))
         timer.start()
         try:
             try:
@@ -374,10 +375,10 @@ def _turn(sid, live, prompt, verifying=False):
                 live.proc = None
     if get(sid)["state"] not in OPEN:
         return
+    if time.time() - get(sid)["created"] >= SESSION_MAX - 1:  # its token expired mid-turn: whatever the CLI made of that, this is the reason
+        return end(sid, "ended", "time_limit")
     if timed_out.is_set():
         return end(sid, "error", "turn_timeout")
-    if time.time() - get(sid)["created"] >= SESSION_MAX:  # its token expired mid-turn: whatever the CLI made of that, this is the reason
-        return end(sid, "ended", "time_limit")
     if failed or not finished:
         text = failed or errlog.read_text("utf-8", "replace")[-600:]
         code = next((c for c, rx in ERRORS if re.search(rx, text, re.I)), "provider")
