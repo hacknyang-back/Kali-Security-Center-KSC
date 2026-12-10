@@ -128,6 +128,7 @@ def test_proposals_are_checked_approved_once_and_verified(ai, monkeypatch):
     prop = lambda d="host_discovery", t="192.0.2.5": agent_mcp.propose_diagnostic(c, d, t, "why", "what")  # noqa: E731
     assert prop(t="198.51.100.7")["error"] == "out_of_scope"
     assert prop(t="192.0.2.5 --script=x")["accepted"] is False
+    assert prop(t="192.0.2.5" + " " * 400 + "x")["error"] == "invalid"
     assert prop("nuclei")["error"] == "unknown_diagnostic"
     assert db.one("SELECT COUNT(*) n FROM jobs WHERE project_id=?", ai.pid)["n"] == 0
     aid = prop()["proposal_id"]
@@ -192,6 +193,32 @@ def test_stop_during_approval_cancels_the_job(ai, monkeypatch):
     monkeypatch.setattr(runner, "cancel", cancelled.append)
     jid = agent.approve(aid, "admin")
     assert cancelled == [jid]
+
+
+def test_only_target_diagnostics_share_content_and_operator_notes_stay_here(ai):
+    sid = ai.start()
+    wait(sid, "ready")
+    c, out = ctx(sid), {}
+    db.run("UPDATE projects SET description='PRIVATE' WHERE id=?", ai.pid)
+    db.run("UPDATE scope SET note='PRIVATE' WHERE project_id=?", ai.pid)
+    for tool in ("nmap", "webcheck", "tshark", "exiftool", "lynis", "dumpcap", "openvas"):
+        j = db.run("INSERT INTO jobs(project_id,tool,target,argv,display_cmd,status,summary,created) VALUES(?,?,'x','[]','CMD','success','{\"k\": \"CONTENT\"}',0)", ai.pid, tool)
+        f = db.run("INSERT INTO findings(project_id,title,severity,source_tool,evidence,note,job_id) VALUES(?,?,'low',?,'CONTENT','PRIVATE',?)", ai.pid, tool, tool, j)
+        db.run("INSERT INTO finding_events(finding_id,ts,kind,job_id,detail) VALUES(?,0,'status',?,'PRIVATE')", f, j)
+        seen = json.dumps([agent_mcp.get_job(c, j), agent_mcp.get_finding(c, f)])
+        assert "PRIVATE" not in seen
+        out[tool] = "CONTENT" in seen
+    assert out == {"nmap": True, "webcheck": True, "tshark": False, "exiftool": False, "lynis": False, "dumpcap": False, "openvas": False}
+    assert "PRIVATE" not in json.dumps([agent_mcp.get_overview(c), agent_mcp.list_findings(c), agent_mcp.list_jobs(c), agent_mcp.list_evidence(c)])
+
+
+def test_cli_process_cannot_reach_the_database_or_write_the_source(tmp_path):
+    box = agent._sandbox(tmp_path)
+    if not box:
+        pytest.skip("bubblewrap is not usable here")
+    src = db.Path(agent.__file__)
+    r = runner.subprocess.run([*box, "sh", "-c", f"cat {db.DATA_DIR}/ksc.db; echo x >> {src}; echo ok > mine; ls /proc | grep -c '^[0-9]'"], capture_output=True, text=True)
+    assert (db.DATA_DIR / "ksc.db").exists() and "SQLite" not in r.stdout and r.stderr.count("\n") == 2 and int(r.stdout) < 6 and (tmp_path / "mine").exists()
 
 
 def test_restart_marks_open_sessions_interrupted(ai):

@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from fastapi import FastAPI, Form, Request, UploadFile
+from fastapi import HTTPException, FastAPI, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
@@ -117,6 +117,16 @@ def page(req: Request, name: str, **ctx):
     ctx.setdefault("area_icon", AREA_ICON)
     ctx.setdefault("rel_area", req.url.path.strip("/") if req.url.path.strip("/") in AREA_KEYS else None)
     return tpl.TemplateResponse(req, name, ctx)
+
+
+async def json_body(req) -> dict:
+    try:
+        b = await req.json()
+    except ValueError:
+        b = None
+    if not isinstance(b, dict):
+        raise HTTPException(400, "JSON object expected")
+    return b
 
 
 def err(req, key, code=400):
@@ -392,7 +402,7 @@ def scope_del(req: Request, pid: int, sid: int):
 
 @app.post("/api/scope/check")
 async def scope_check(req: Request):
-    body = await req.json()
+    body = await json_body(req)
     p = current_project(req)
     if not p:
         return err(req, "no_project")
@@ -443,7 +453,7 @@ TOOLS = launch.TOOLS
 
 @app.post("/api/{tid}/preview")
 async def tool_preview(req: Request, tid: str):
-    body = await req.json()
+    body = await json_body(req)
     lang = prefs(req)["lang"]
     try:
         p = current_project(req)
@@ -458,7 +468,7 @@ async def tool_preview(req: Request, tid: str):
 
 @app.post("/api/{tid}/run")
 async def tool_run(req: Request, tid: str):
-    body = await req.json()
+    body = await json_body(req)
     try:
         return {"job": launch.submit(current_project(req), tid, body.get("target"), body.get("options"), req.state.sess["username"])}
     except scope.ScopeError as e:
@@ -795,7 +805,7 @@ def ai_providers(refresh: int = 0):
 
 @app.post("/api/ai/start")
 async def ai_start(req: Request):
-    b = await req.json()
+    b = await json_body(req)
     if b.get("consent") is not True:  # project data goes to a cloud provider: an explicit choice every time
         return ai_err(req, "consent")
     p = current_project(req)
@@ -826,7 +836,7 @@ def ai_session(req: Request, sid: str, after: int = 0):
 
 @app.post("/api/ai/sessions/{sid}/{act}")
 async def ai_session_act(req: Request, sid: str, act: str):
-    b, who = await req.json(), req.state.sess["username"]
+    b, who = await json_body(req), req.state.sess["username"]
     if not agent.get(sid):
         return JSONResponse({"error": "not_found"}, status_code=404)
     try:
@@ -845,7 +855,7 @@ async def ai_session_act(req: Request, sid: str, act: str):
 
 @app.post("/api/ai/actions/{aid}/{act}")
 async def ai_action(req: Request, aid: int, act: str):
-    b, who = await req.json(), req.state.sess["username"]
+    b, who = await json_body(req), req.state.sess["username"]
     try:
         if act == "approve":
             return {"job": await run_in_threadpool(agent.approve, aid, who)}
@@ -968,7 +978,7 @@ def _local_tool(argv, data: bytes) -> str:
 
 @app.post("/api/crypto/hash")
 async def crypto_hash(req: Request):
-    text = str((await req.json()).get("text", ""))[:1000]
+    text = str((await json_body(req)).get("text", ""))[:1000]
     b = text.encode()
     salt1, salt2 = os.urandom(8), os.urandom(8)
     scr = lambda salt: hashlib.scrypt(b, salt=salt, n=2**14, r=8, p=1, dklen=32).hex()
@@ -995,7 +1005,7 @@ async def crypto_file(req: Request, f: UploadFile):
 
 @app.post("/api/crypto/cert")
 async def crypto_cert(req: Request):
-    pem = str((await req.json()).get("pem", ""))[:20000]
+    pem = str((await json_body(req)).get("pem", ""))[:20000]
     if "-----BEGIN CERTIFICATE-----" not in pem:
         return err(req, "cert.not_pem")
     argv = ["openssl", "x509", "-noout", "-subject", "-issuer", "-dates", "-serial", "-fingerprint", "-sha256", "-ext", "subjectAltName,basicConstraints,keyUsage"]

@@ -2,11 +2,15 @@
 
 - One CLI process per turn (resumed by thread id), so nothing stays in memory while a person is deciding.
 - The CLI gets no shell, no file tools, no user settings; its only way in is a per-session token that dies with the session.
+- Where bubblewrap works, the CLI process itself cannot see KSC's database, SSH/GPG keys or other processes, cannot write the
+  product source, and dies with the server.
 - The agent observes and proposes. A person approves; launch.submit() then runs the same checks as a click on Run.
 - Stop never waits for the model: the token is revoked in the DB first, then the process group is killed.
 """
 import hashlib
 import json
+from functools import cache
+from pathlib import Path
 import os
 import queue
 import re
@@ -31,7 +35,7 @@ DIAGNOSTICS = {
     "web_tech": ("whatweb", {}),
 }
 ERRORS = [("auth", r"log ?in|unauthori|401|credential|api key|expired"), ("limit", r"rate.?limit|usage limit|quota|429|overloaded|limit reached"),
-          ("network", r"ENOTFOUND|ECONN|connection|network|timed? ?out|dns")]
+          ("network", r"ENOTFOUND|ECONN|connection|network|routing discovery|timed? ?out|dns")]
 
 
 class AgentError(Exception):
@@ -142,6 +146,26 @@ def _env(**extra):
     return {**runner._env(), **keep, **extra}
 
 
+def _sandbox(cwd):
+    """bubblewrap prefix for the CLI, or [] where user namespaces are unavailable (the session log says which)."""
+    bw = shutil.which("bwrap")
+    if not bw or not _userns(bw):
+        return []
+    home, cwd = Path.home(), Path(cwd).resolve()
+    hide = [p for p in {db.DATA_DIR.resolve(), home / ".local/share/ksc", home / ".ssh", home / ".gnupg"} if p.is_dir()]
+    app = str(Path(__file__).resolve().parent.parent)
+    return [bw, "--bind", "/", "/", "--dev-bind", "/dev", "/dev", "--proc", "/proc", "--unshare-pid", "--die-with-parent",
+            *[x for p in hide for x in ("--tmpfs", str(p))], "--ro-bind", app, app, "--bind", str(cwd), str(cwd), "--chdir", str(cwd), "--"]
+
+
+@cache
+def _userns(bw):
+    try:
+        return subprocess.run([bw, "--bind", "/", "/", "--proc", "/proc", "--unshare-pid", "true"], capture_output=True, timeout=10, stdin=subprocess.DEVNULL).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def providers(refresh=False):
     """Measured state of each CLI: installed, version, signed in. Never guesses: a failed check is reported as such."""
     if refresh or not _status:
@@ -222,8 +246,9 @@ def start(project, provider, name, goal, actor, model="", lang="ko"):
                   VALUES(?,?,?,?,?,?,?,'connecting','starting',?,?,?,?)""", sid, project["id"], name.strip()[:100] or f"AI {sid}", provider, st["version"], model,
                lang, _hash(token), time.time(), json.dumps(snapshot(project["id"])), actor)
         _live[sid] = live = _Live(token)
-    event(sid, "session.start", actor, provider=provider, version=st["version"], goal=goal)
-    db.audit(actor, "ai_session_start", f"session={sid} provider={provider} project={project['id']}")
+    boxed = bool(_sandbox(db.DATA_DIR))
+    event(sid, "session.start", actor, provider=provider, version=st["version"], goal=goal, os_sandbox=boxed)
+    db.audit(actor, "ai_session_start", f"session={sid} provider={provider} project={project['id']} cloud_consent=yes os_sandbox={'yes' if boxed else 'no'}")
     live.inbox.put(goal)
     live.worker = threading.Thread(target=_worker, args=(sid, live), daemon=True)
     live.worker.start()
@@ -289,7 +314,7 @@ def _turn(sid, live, prompt, verifying=False):
     cwd.mkdir(parents=True, exist_ok=True, mode=0o700)
     errlog, failed, finished, timed_out = cwd / "stderr.log", None, False, threading.Event()
     with open(errlog, "wb") as eh:
-        proc = subprocess.Popen(prov.argv(_which(s["provider"]), s, system_prompt(s)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=eh,
+        proc = subprocess.Popen(_sandbox(cwd) + prov.argv(_which(s["provider"]), s, system_prompt(s)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=eh,
                                 text=True, encoding="utf-8", errors="replace", cwd=cwd, start_new_session=True, env=_env(KSC_AGENT_TOKEN=live.token))
         with _lock:  # same rule as runner: registering the process and checking for a stop share the lock
             live.proc = proc
@@ -342,6 +367,8 @@ def _turn(sid, live, prompt, verifying=False):
         return
     if timed_out.is_set():
         return end(sid, "error", "turn_timeout")
+    if time.time() - s["created"] >= SESSION_MAX:  # its token expired mid-turn: whatever the CLI made of that, this is the reason
+        return end(sid, "ended", "time_limit")
     if failed or not finished:
         text = failed or errlog.read_text("utf-8", "replace")[-600:]
         code = next((c for c, rx in ERRORS if re.search(rx, text, re.I)), "provider")
@@ -447,6 +474,7 @@ def shutdown():
 # ---------------------------------------------------------------- proposals
 def propose(s, diag, target, reason, expected):
     """Validated exactly like a real run, then parked until a person decides. Never executes."""
+    reason, expected = redact(reason)[:2000], redact(expected)[:1000]
     def no(code):
         event(s["id"], "action.refused", "agent", diagnostic=diag, target=target[:300], error=code, reason=reason[:500])
         return {"accepted": False, "error": code}
@@ -454,6 +482,8 @@ def propose(s, diag, target, reason, expected):
         return no("operator_has_control")
     if diag not in DIAGNOSTICS:
         return no("unknown_diagnostic")
+    if len(target) > 300:  # refuse, never shorten: a cut target could be a different one
+        return no("invalid")
     if db.one("SELECT COUNT(*) n FROM agent_actions WHERE session_id=? AND status='pending'", s["id"])["n"] >= MAX_PENDING:
         return no("too_many_pending")
     if db.one("SELECT id FROM agent_actions WHERE session_id=? AND diag=? AND target=? AND status IN ('pending','running')", s["id"], diag, target):
@@ -464,9 +494,9 @@ def propose(s, diag, target, reason, expected):
     except (scope.ScopeError, nmap.OptionError) as e:
         return no(str(e))
     aid = db.run("""INSERT INTO agent_actions(session_id,diag,tool,target,options,display,reason,expected,status,created) VALUES(?,?,?,?,?,?,?,?,'pending',?)""",
-                 s["id"], diag, tid, target, json.dumps(opts), runner.display(argv), reason[:2000], expected[:1000], time.time())
+                 s["id"], diag, tid, target, json.dumps(opts), runner.display(argv), reason, expected, time.time())
     _set(s["id"], activity="proposing")
-    event(s["id"], "action.proposed", "agent", action=aid, diagnostic=diag, target=target, command=runner.display(argv), reason=reason[:2000], expected=expected[:1000])
+    event(s["id"], "action.proposed", "agent", action=aid, diagnostic=diag, target=target, command=runner.display(argv), reason=reason, expected=expected)
     db.audit(f"agent:{s['provider']}", "ai_propose", f"session={s['id']} action={aid} {tid} {t.value}")
     return {"accepted": True, "proposal_id": aid, "status": "awaiting_operator_approval", "command": runner.display(argv)}
 

@@ -115,3 +115,9 @@ def test_login_attempts_are_limited_per_ip(client, monkeypatch):
     # while limited even the right password is refused (no oracle for brute force)
     r = anon.post("/login", data={"username": "admin", "password": "a-much-better-password"}, follow_redirects=False)
     assert r.headers["location"] == "/login?e=rate"
+
+
+@pytest.mark.parametrize("path", ["/api/scope/check", "/api/nmap/preview", "/api/nmap/run", "/api/ai/start", "/api/ai/sessions/x/stop", "/api/ai/actions/1/approve"])
+@pytest.mark.parametrize("body", [b"", b"{bad", b"[]", b'"x"', b"\xff"])
+def test_malformed_json_is_a_client_error(client, path, body):
+    assert client.post(path, content=body, headers={"Content-Type": "application/json"}).status_code == 400
