@@ -99,7 +99,7 @@ class Codex:
         return out.startswith("Logged in"), out.removeprefix("Logged in using ")[:60] if out.startswith("Logged in using") else ""
 
     def argv(self, s, system):
-        cfg = {"approval_policy": "never", "web_search": "disabled", "developer_instructions": system, "mcp_servers.ksc.url": _mcp_url(),
+        cfg = {"approval_policy": "never", "analytics.enabled": False, "web_search": "disabled", "developer_instructions": system, "mcp_servers.ksc.url": _mcp_url(),
                "mcp_servers.ksc.bearer_token_env_var": "KSC_AGENT_TOKEN", "mcp_servers.ksc.default_tools_approval_mode": "approve", "mcp_servers.ksc.required": True}
         a = ["exec", "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "-s", "read-only"]
         for f in self.OFF:
@@ -142,7 +142,8 @@ def _run(argv):
 
 def _env(**extra):
     keep = {k: os.environ[k] for k in ("CLAUDE_CONFIG_DIR", "CODEX_HOME", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY") if k in os.environ}
-    return {**runner._env(), **keep, **extra}
+    quiet = {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"}  # no usage telemetry to third parties from a diagnostic session
+    return {**runner._env(), **keep, **quiet, **extra}
 
 
 def _sandbox(prov, exe, box):
