@@ -12,7 +12,7 @@ Version: see `VERSION` · Updated: 2026-12-10
 | 04 | Deep Functional Audit & Remediation | Completed (1.4.1) |
 | 05 | Security Assurance & Trust Center | Completed (1.4.2) |
 | 06 | Stable Baseline Release | Completed (v1.4.2, 2026-12-10 GitHub 공개) |
-| 07 | AI Agent Boarding (Claude Code·Codex) | Planned |
+| 07 | AI Agent Boarding (Claude Code·Codex) | Scout 측 구현·실연동 확인 (1.5.0-dev, 브랜치 `feature/ai-agent-boarding`, 미공개) — docs/AI_BOARDING.md |
 | 08 | Red Team / Blue Team Integration Validation (FAC Aegis 연동) | Planned |
 | 09 | Final Security & Regression | Planned |
 | 10 | AI-Integrated Product Release | Planned |
@@ -104,7 +104,12 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 - BloodHound·Kismet·MobSF 가져오기: 미구현(PingCastle·airodump로 대표), Netdiscover: ARP raw 권한 필요 → nmap ARP 탐색으로 대체
 
 ## 다음 작업
-STEP 07 AI Agent Boarding은 별도 작업. v1.4.2 기준선 이후 후보:
+STEP 07 이후:
+- STEP 08: 실험 기록 형식(`hacknyang.experiment/1`)을 FAC Aegis와 합의, 실험 ID 공유·시계 동기화, Mission 01 네트워크(현재 Kali 트래픽은 Aegis를 거치지 않음), 정상 서비스 유지율 측정기
+- STEP 09: AI 기능 포함 보안 재검사(새 의존성 pip-audit 포함) 후 `/trust` 갱신 — 1.5.0-dev는 검증된 빌드가 아니며 화면이 이를 경고함
+- CLI 업데이트 시 docs/AI_BOARDING.md의 격리 확인을 다시 하고 `agent.py`의 `tested` 갱신
+
+v1.4.2 기준선 이후 후보:
 1. 콘텐츠: KISA 상세가이드 최신 판을 공식 사이트에서 확인, 학습 카드 본문과 원문 내용 대조(링크 접속은 1.3에서 확인)
 2. 실제 출력 확인이 남은 가져오기: Suricata eve.json·PingCastle XML·Checkov·airodump-ng·OpenVAS(실 센서·도메인·장비 필요)
 3. Easy Center: HTTPS 실습 노드에서 sslscan 단계, Nuclei 재검증 단계, Trivy 직접 실행 시나리오

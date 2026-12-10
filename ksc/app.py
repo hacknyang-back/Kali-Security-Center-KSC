@@ -798,11 +798,14 @@ async def ai_start(req: Request):
     b = await req.json()
     if b.get("consent") is not True:  # project data goes to a cloud provider: an explicit choice every time
         return ai_err(req, "consent")
+    p = current_project(req)
+    if not p or b.get("project") != p["id"]:  # consent covers the project the page showed, not one selected since in another tab
+        return ai_err(req, "project")
     goal = str(b.get("goal", "")).strip()[:4000]
     if not goal:
         return ai_err(req, "empty")
     try:
-        return {"session": await run_in_threadpool(agent.start, current_project(req), str(b.get("provider", "")), str(b.get("name", "")), goal,
+        return {"session": await run_in_threadpool(agent.start, p, str(b.get("provider", "")), str(b.get("name", "")), goal,
                                                    req.state.sess["username"], str(b.get("model", "")), prefs(req)["lang"])}
     except agent.AgentError as e:
         return ai_err(req, e)

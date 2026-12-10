@@ -7,6 +7,9 @@ ksc/
   db.py         SQLite schema/helpers (data dir outside source tree)
   auth.py       scrypt hashes, DB sessions, per-session CSRF token, login rate limit
   scope.py      default-deny target validation (IP/CIDR/host/URL, excludes, DNS re-resolve, public ack); a URL entry authorizes only its scheme+host+port
+  launch.py     the one path that starts a diagnostic (UI run and approved AI proposals): scope check, option allow-list, argv, re-check before exec
+  agent.py      AI sessions: Claude Code / Codex adapters, proposals and approval, stop, recovery, experiment record (docs/AI_BOARDING.md)
+  agent_mcp.py  ksc-mcp at /api/mcp: read tools + propose_diagnostic, per-session token, bound to one project
   runner.py     job engine: argv exec, process groups, timeout, output cap, cancel, live concurrency limit, shutdown kills running tools, PARSERS registry
   nmap.py       allow-listed option builder (argv + explanations) and XML parser → assets/services
   tools.py      tool registry (content/tools.json) + dpkg/which detection

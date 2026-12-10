@@ -373,7 +373,7 @@ $$('[data-grid]').forEach(dataGrid);
     $$('[data-ai-preset]', form).forEach(b => b.addEventListener('click', () => { form.elements.goal.value = b.dataset.aiPreset; form.elements.goal.focus(); }));
     form.addEventListener('submit', async e => {
       e.preventDefault(); const btn = $('button.primary', form); busy(btn, true); err.hidden = true;
-      const f = form.elements, r = await post('start', { provider: f.provider?.value, model: model.value, name: f.name.value, goal: f.goal.value, consent: f.consent.checked });
+      const f = form.elements, r = await post('start', { project: Number(form.dataset.project), provider: f.provider?.value, model: model.value, name: f.name.value, goal: f.goal.value, consent: f.consent.checked });
       if (r.error) { err.hidden = false; $('span', err).textContent = r.message; busy(btn, false); return; }
       location.href = `/ai?s=${r.session}`;
     });

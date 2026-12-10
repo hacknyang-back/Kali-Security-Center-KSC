@@ -48,7 +48,7 @@ def _mcp_url():
 
 
 class Claude:
-    id, label, tested, models = "claude", "Claude Code", "2.1.340", ["sonnet", "opus", "haiku"]
+    id, label, tested, models = "claude", "Claude Code", "2.1.341", ["sonnet", "opus", "haiku"]
 
     def auth(self, exe):
         d = json.loads(_run([exe, "auth", "status"]))
@@ -255,6 +255,7 @@ def _turn(sid, live, prompt, verifying=False):
     prov = PROVIDERS[s["provider"]]
     if free_mb() < MIN_FREE_MB:
         return end(sid, "error", "low_memory")
+    prompt = _decisions(sid) + prompt
     _set(sid, turns=s["turns"] + 1, activity="verifying" if verifying else "observing")
     event(sid, "turn.start")
     cwd = db.DATA_DIR / "agent" / sid
@@ -320,6 +321,18 @@ def _turn(sid, live, prompt, verifying=False):
         return end(sid, "error", f"{code}: {redact(text).strip()[:300]}")
     event(sid, "turn.end")
     _settle(sid)
+
+
+def _decisions(sid):
+    """What the operator decided since the model's last turn; without it the model keeps believing in rejected proposals."""
+    rows = db.q("""SELECT kind, detail FROM agent_events WHERE session_id=? AND kind IN ('action.rejected','control')
+                   AND id > COALESCE((SELECT MAX(id) FROM agent_events WHERE session_id=? AND kind='turn.start'), 0) ORDER BY id""", sid, sid)
+    out = []
+    for r in rows:
+        d = json.loads(r["detail"])
+        out.append(f"the operator rejected proposal {d['action']}" + (f" ({d['note']})" if d["note"] else "") if r["kind"] == "action.rejected" else
+                   "the operator took control: open proposals expired and you cannot propose" if d["owner"] == "human" else "the operator lets you propose again")
+    return f"[KSC status since your last turn: {'; '.join(out)}.]\n\n" if out else ""
 
 
 def _settle(sid):
@@ -466,6 +479,8 @@ def approve(aid, actor):
         raise
     db.run("UPDATE agent_actions SET job_id=? WHERE id=?", jid, aid)
     event(s["id"], "action.approved", actor, action=aid, job=jid)
+    if get(s["id"])["state"] not in OPEN:  # a stop arrived while this was being launched and could not see the job yet
+        runner.cancel(jid)
     if s["activity"] in ("awaiting_approval", "ready"):
         _set(s["id"], activity="executing")
     threading.Thread(target=_watch, args=(aid,), daemon=True).start()
@@ -557,10 +572,13 @@ Rules
 - Answer in {'Korean' if s['lang'] == 'ko' else 'English'}, plain text without markdown, short: what you observed, what you judge, what you propose and why."""
 
 
-SECRETS = [(re.compile(r"(?im)^((?:set-)?cookie|authorization|proxy-authorization|x-api-key)(\s*[:=]\s*).+$"), r"\1\2[redacted]"),
-           (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S), "[redacted private key]"),
-           (re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)(\"?\s*[:=]\s*\"?)[^\s\"',;]{6,}"), r"\1\2[redacted]"),
+SECRET_NAME = r"[\w-]{0,40}(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w-]{0,40}"
+HEADER_NAME = r"(?:set-)?cookie|(?:proxy-)?authorization"
+SECRETS = [(re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S), "[redacted private key]"),
+           (re.compile(rf"""(?i)\b({HEADER_NAME})(\\?["']?\s*[:=]\s*).+"""), r"\1\2[redacted]"),
+           (re.compile(rf"""(?i)({SECRET_NAME})(\\?["']?\s*[:=]\s*\\?["']?)[^\s"',;&]+"""), r"\1\2[redacted]"),
            (re.compile(r"\b(AKIA[0-9A-Z]{16}|gh[pousr]_\w{20,}|sk-[\w-]{20,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+)"), "[redacted]")]
+SENSITIVE = re.compile(rf"(?i){HEADER_NAME}|{SECRET_NAME}")
 
 
 def redact(o):
@@ -569,8 +587,8 @@ def redact(o):
         for rx, sub in SECRETS:
             o = rx.sub(sub, o)
         return o
-    if isinstance(o, list):
-        if len(o) == 2 and isinstance(o[0], str) and o[0].lower() in ("set-cookie", "cookie", "authorization", "x-api-key"):
+    if isinstance(o, (list, tuple)):
+        if len(o) == 2 and isinstance(o[0], str) and SENSITIVE.fullmatch(o[0]):
             return [o[0], "[redacted]"]  # parsed header pairs
         return [redact(x) for x in o]
-    return {k: redact(v) for k, v in o.items()} if isinstance(o, dict) else o
+    return {k: "[redacted]" if v and SENSITIVE.fullmatch(str(k)) else redact(v) for k, v in o.items()} if isinstance(o, dict) else o

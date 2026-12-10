@@ -325,14 +325,14 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 | 04 | Deep Functional Audit & Remediation | Completed |
 | 05 | Security Assurance & Trust Center | Completed |
 | 06 | Stable Baseline Release (v1.4.2) | Completed |
-| 07 | AI Agent Boarding | Planned |
+| 07 | AI Agent Boarding | In development (브랜치 `feature/ai-agent-boarding`, 미공개) |
 | 08 | Red Team / Blue Team Integration Validation | Planned |
 | 09 | Final Security & Regression | Planned |
 | 10 | AI-Integrated Product Release | Planned |
 
-- **STEP 07 계획:** Claude Code·Codex 기반 AI 에이전트를 Scout에 연결합니다. 현재 버전에는 AI 기능이 없습니다.
+- **STEP 07:** Claude Code·Codex를 분석가로 연결합니다. AI는 관측과 제안만 하고 실행은 사람이 승인합니다. 공개 버전 v1.4.2에는 AI 기능이 없습니다. → [AI 탑승 문서](docs/AI_BOARDING.md)
 - **STEP 08 계획:** HackNyang FAC Aegis(방화벽)와 연동한 Red Team / Blue Team 통합 검증.
-- 모든 AI 진단과 통합 실증은 **허가된 격리 실습 환경**과 **등록된 진단 범위** 안에서만 수행합니다. 범위 기본 거부·실행 직전 재검증 구조는 AI 에이전트에도 그대로 적용할 계획입니다.
+- 모든 AI 진단과 통합 실증은 **허가된 격리 실습 환경**과 **등록된 진단 범위** 안에서만 수행합니다. 범위 기본 거부·실행 직전 재검증 구조는 AI 에이전트의 제안에도 똑같이 적용합니다.
 
 ## 문서
 

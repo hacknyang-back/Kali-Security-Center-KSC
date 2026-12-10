@@ -786,6 +786,10 @@ a.mtag:hover { text-decoration: none; filter: brightness(1.15); }
 @media (max-width: 640px) { .trust-dl { grid-template-columns: 1fr; } .trust-dl dd { margin-bottom: .4rem; } }
 
 /* --- AI boarding --- */
+[data-ai], [data-ai] + .card { margin-bottom: 1rem; }
+[data-ai] > * + *, .ai-layout > div > * + * { margin-top: 1rem; }
+.ai-mode.on { border-color: var(--primary); }
+.ai-mode p { margin: 0; color: var(--muted); font-size: .88rem; }
 .mode-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .6rem; border: 1px solid var(--border); border-radius: 999px; font-size: .78rem; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
 .mode-chip.on { color: var(--accent); border-color: var(--accent); }
 .ai-providers { border: 0; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .7rem; }

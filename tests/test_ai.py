@@ -1,0 +1,227 @@
+"""AI boarding: the access door, the approval path, stop and recovery. The CLI here is a stand-in; real providers are covered by the
+recorded live runs in docs/AI_BOARDING.md, not by these tests."""
+import json
+import sys
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from conftest import use_project
+from ksc import agent, agent_mcp, db, launch, runner, scope
+
+FAKE = f"""#!{sys.executable}
+import json, os, sys, time
+mode = open(os.path.join(os.path.dirname(__file__), "mode")).read()
+p = lambda d: print(json.dumps(d), flush=True)
+open(os.path.join(os.path.dirname(__file__), "seen"), "a").write(sys.stdin.read() + "\\n====\\n")
+if mode == "auth":
+    sys.exit("Please run /login")
+p({{"type": "system", "subtype": "init", "session_id": "th-1", "model": "m", "tools": ["mcp__ksc__get_overview"] + (["Bash"] if mode == "breach" else []), "mcp_servers": [{{"name": "ksc", "status": "connected"}}]}})
+if mode == "hang":
+    time.sleep(60)
+p({{"type": "assistant", "message": {{"content": [{{"type": "text", "text": "answer password=hunter22"}}]}}}})
+p({{"type": "result", "usage": {{"input_tokens": 5, "output_tokens": 2}}}})
+"""
+
+
+@pytest.fixture
+def ai(project, tmp_path, monkeypatch):
+    scope.add_entry(project, "192.0.2.0/24")
+    exe = tmp_path / "claude"
+    exe.write_text(FAKE)
+    exe.chmod(0o755)
+    monkeypatch.setattr(agent, "_which", lambda name: str(exe))
+    monkeypatch.setattr(agent, "free_mb", lambda: 9999)
+    monkeypatch.setattr(agent, "providers", lambda refresh=False: [{"id": "claude", "installed": True, "auth": True, "version": "0"}])
+
+    def start(mode="ok"):
+        (tmp_path / "mode").write_text(mode)
+        return agent.start({"id": project}, "claude", "t", "goal", "admin")
+    yield SimpleNamespace(start=start, pid=project, dir=tmp_path)
+    if s := agent.current():
+        agent.stop(s["id"], "admin", experiment=True)
+
+
+def wait(sid, want, t=10):
+    end = time.time() + t
+    while time.time() < end:
+        s = agent.get(sid)
+        if want in (s["state"], s["activity"]):
+            return s
+        time.sleep(0.05)
+    raise AssertionError((want, dict(s)))
+
+
+def kinds(sid):
+    return [e["kind"] for e in db.q("SELECT kind FROM agent_events WHERE session_id=? ORDER BY id", sid)]
+
+
+def ctx(sid):
+    return SimpleNamespace(headers={"authorization": f"Bearer {agent._live[sid].token}"})
+
+
+def test_turn_runs_and_output_is_redacted(ai):
+    sid = ai.start()
+    s = wait(sid, "ready")
+    assert (s["state"], s["thread"], s["turns"], s["tokens_in"]) == ("connected", "th-1", 1, 5)
+    msg = db.one("SELECT detail FROM agent_events WHERE session_id=? AND kind='agent.message'", sid)["detail"]
+    assert "hunter22" not in msg
+    with pytest.raises(agent.AgentError, match="busy"):
+        ai.start()
+
+
+@pytest.mark.parametrize("mode,reason", [("auth", "auth"), ("breach", "isolation")])
+def test_failures_close_the_session_and_revoke_access(ai, mode, reason):
+    sid = ai.start(mode)
+    s = wait(sid, "error")
+    assert s["error"].startswith(reason) and s["token_hash"] is None and agent.current() is None
+
+
+def test_stop_does_not_wait_for_a_hung_model(ai):
+    sid = ai.start("hang")
+    wait(sid, "connected")
+    live = agent._live[sid]
+    t0 = time.time()
+    agent.stop(sid, "admin")
+    assert time.time() - t0 < 1 and agent.by_token(live.token) is None
+    for _ in range(100):
+        if live.proc is None or live.proc.poll() is not None:
+            break
+        time.sleep(0.05)
+    else:
+        raise AssertionError("the CLI is still running")
+
+
+def test_mcp_is_bound_to_the_session_project_and_token(ai, client):
+    other = db.run("INSERT INTO projects(name,created) VALUES('other',0)")
+    fid = db.run("INSERT INTO findings(project_id,title,severity) VALUES(?,'secret finding','high')", other)
+    sid = ai.start()
+    wait(sid, "ready")
+    c = ctx(sid)
+    assert agent_mcp.get_overview(c)["project"]["name"] == "t"
+    assert agent_mcp.get_finding(c, fid) == {"error": "not_found"} and agent_mcp.list_findings(c)["total"] == 0
+    assert client.post("/api/mcp", json={}).status_code == 401  # an admin's browser login is not a key to this door
+    h = {"Authorization": c.headers["authorization"]}
+    client.cookies, jar = {}, client.cookies
+    try:
+        assert client.get("/api/ai/providers", headers=h).status_code == 401  # and the AI token opens nothing else
+    finally:
+        client.cookies = jar
+    agent.stop(sid, "admin")
+    assert agent_mcp.get_overview(c) == {"error": "session_closed"}
+
+
+def test_proposals_are_checked_approved_once_and_verified(ai, monkeypatch):
+    sid = ai.start()
+    wait(sid, "ready")
+    c = ctx(sid)
+    prop = lambda d="host_discovery", t="192.0.2.5": agent_mcp.propose_diagnostic(c, d, t, "why", "what")  # noqa: E731
+    assert prop(t="198.51.100.7")["error"] == "out_of_scope"
+    assert prop(t="192.0.2.5 --script=x")["accepted"] is False
+    assert prop("nuclei")["error"] == "unknown_diagnostic"
+    assert db.one("SELECT COUNT(*) n FROM jobs WHERE project_id=?", ai.pid)["n"] == 0
+    aid = prop()["proposal_id"]
+    assert prop()["error"] == "already_proposed"
+    agent.reject(aid, "admin", "not now")
+    agent.message(sid, "go on", "admin")
+    wait(sid, "ready")
+    for _ in range(100):
+        if "rejected proposal" in (ai.dir / "seen").read_text():
+            break
+        time.sleep(0.05)
+    assert f"rejected proposal {aid} (not now)" in (ai.dir / "seen").read_text()  # the model learns the decision
+    wait(sid, "ready")
+
+    aid = prop()["proposal_id"]
+    monkeypatch.setattr(launch, "submit", lambda p, tid, target, opts, actor, via="": db.run(
+        "INSERT INTO jobs(project_id,tool,target,argv,status,created) VALUES(?,?,?,'[]','success',0)", p["id"], tid, target))
+    jid = agent.approve(aid, "admin")
+    with pytest.raises(agent.AgentError, match="already_decided"):
+        agent.approve(aid, "admin")
+    for _ in range(200):
+        if f"job {jid} finished with status 'success'" in (ai.dir / "seen").read_text():
+            break
+        time.sleep(0.05)
+    else:
+        raise AssertionError("no verify turn")
+    rec = agent.record(sid)
+    assert [a["status"] for a in rec["actions"]] == ["rejected", "done"]
+    assert {e["actor"] for e in rec["events"]} == {"human", "agent", "system"} and rec["metrics"]["service_availability"] is None
+
+
+def test_scope_removed_after_the_proposal_blocks_approval(ai):
+    sid = ai.start()
+    wait(sid, "ready")
+    aid = agent_mcp.propose_diagnostic(ctx(sid), "host_discovery", "192.0.2.5", "why", "what")["proposal_id"]
+    db.run("DELETE FROM scope WHERE project_id=?", ai.pid)
+    with pytest.raises(scope.ScopeError):
+        agent.approve(aid, "admin")
+    assert db.one("SELECT status FROM agent_actions WHERE id=?", aid)["status"] == "pending"
+
+
+def test_taking_control_expires_proposals_but_keeps_the_session(ai):
+    sid = ai.start()
+    wait(sid, "ready")
+    aid = agent_mcp.propose_diagnostic(ctx(sid), "host_discovery", "192.0.2.5", "why", "what")["proposal_id"]
+    agent.set_control(sid, "human", "admin")
+    assert db.one("SELECT status FROM agent_actions WHERE id=?", aid)["status"] == "expired"
+    assert agent_mcp.propose_diagnostic(ctx(sid), "host_discovery", "192.0.2.6", "why", "what")["error"] == "operator_has_control"
+    assert agent.get(sid)["state"] == "connected" and "error" not in agent_mcp.get_overview(ctx(sid))
+
+
+def test_stop_during_approval_cancels_the_job(ai, monkeypatch):
+    sid = ai.start()
+    wait(sid, "ready")
+    aid = agent_mcp.propose_diagnostic(ctx(sid), "host_discovery", "192.0.2.5", "why", "what")["proposal_id"]
+    cancelled = []
+
+    def submit(p, *a, **k):
+        agent.stop(sid, "admin", experiment=True)  # lands after the claim, before the job id is stored
+        return db.run("INSERT INTO jobs(project_id,tool,target,argv,status,created) VALUES(?,'nmap','x','[]','success',0)", p["id"])
+    monkeypatch.setattr(launch, "submit", submit)
+    monkeypatch.setattr(runner, "cancel", cancelled.append)
+    jid = agent.approve(aid, "admin")
+    assert cancelled == [jid]
+
+
+def test_restart_marks_open_sessions_interrupted(ai):
+    sid = ai.start()
+    wait(sid, "ready")
+    token = agent._live[sid].token
+    agent.recover()
+    s = agent.get(sid)
+    assert (s["state"], s["error"]) == ("interrupted", "server_restart") and agent.by_token(token) is None and kinds(sid)[-1] == "session.end"
+
+
+def test_start_needs_consent_for_the_project_on_screen(client, project):
+    use_project(client, project)
+    b = {"provider": "claude", "goal": "x", "project": project}
+    assert client.post("/api/ai/start", json=b).json()["error"] == "ai.consent"
+    assert client.post("/api/ai/start", json={**b, "consent": True, "project": project + 999}).json()["error"] == "ai.project"
+    assert db.one("SELECT COUNT(*) n FROM agent_sessions WHERE project_id=?", project)["n"] == 0
+    for lang in ("ko", "en"):
+        client.cookies.set("lang", lang)
+        assert "ai." not in client.get("/ai").text.split("data-ai ")[0].split("<h1>")[1]
+
+
+@pytest.mark.parametrize("text", ["access_token=abc123def", "client_secret: s3cr3t-v", "DB_PASSWORD=pw1", "AWS_SECRET_ACCESS_KEY=AbCd/12+34",
+                                  "x Set-Cookie: sid=abc123def; Path=/", '{"password": "pw1-abc"}', r'{\"api_key\": \"pw1-abc\"}', "Authorization: Basic YWJjMTIzZGVm"])
+def test_secrets_do_not_leave(text):
+    out = agent.redact(text)
+    assert "[redacted]" in out and not any(x in out for x in ("abc123def", "s3cr3t", "pw1", "AbCd", "YWJj"))
+
+
+def test_secret_names_in_structured_data():
+    assert agent.redact([["X-Auth-Token", "v1"], ["Server", "nginx"]]) == [["X-Auth-Token", "[redacted]"], ["Server", "nginx"]]
+    assert agent.redact({"refresh_token": "v1", "port": 80, "note": "ok"}) == {"refresh_token": "[redacted]", "port": 80, "note": "ok"}
+
+
+def test_adapters_read_the_real_event_shapes_and_fail_closed():
+    c, x = agent.PROVIDERS["claude"], agent.PROVIDERS["codex"]
+    assert c.parse({"type": "system", "subtype": "init", "session_id": "s", "tools": [], "mcp_servers": [{"name": "ksc", "status": "failed"}]})[0][0] == "error"
+    assert x.parse({"type": "item.started", "item": {"type": "command_execution", "command": "id"}}) == [("breach", "command_execution")]
+    assert x.parse({"type": "item.completed", "item": {"type": "agent_message", "text": "hi"}}) == [("message", "hi")]
+    for p, s in ((c, {"model": "", "thread": "T"}), (x, {"model": "", "thread": "T"})):
+        a = p.argv("/bin/x", s, "sys")
+        assert "T" in a and "KSC_AGENT_TOKEN" in json.dumps(a) and not any("dangerously" in y for y in a)

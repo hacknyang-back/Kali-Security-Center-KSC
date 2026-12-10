@@ -16,16 +16,16 @@
 
 <div data-ai data-l="{{ labels.d | tojson | forceescape }}" data-sid="{{ cur.id if cur else '' }}" data-open="{{ '1' if open else '' }}">
 {% if not cur %}
-<div class="mode-cards">
-  <div class="mode-card on"><h3>{{ m.icon('target') }} {{ t('ai.mode.user') }}</h3><p>{{ t('ai.user.desc') }}</p></div>
-  <div class="mode-card"><h3>{{ m.icon('bot') }} {{ t('ai.mode.ai') }}</h3><p>{{ t('ai.ai.desc') }}</p></div>
+<div class="grid g2">
+  <section class="card ai-mode on" aria-current="true"><div class="card-head">{{ m.icon('target') }}<h2>{{ t('ai.mode.user') }}</h2></div><p>{{ t('ai.user.desc') }}</p></section>
+  <section class="card ai-mode"><div class="card-head">{{ m.icon('bot') }}<h2>{{ t('ai.mode.ai') }}</h2></div><p>{{ t('ai.ai.desc') }}</p></section>
 </div>
 <section class="card">
   <div class="card-head">{{ m.icon('play') }}<h2>{{ t('ai.start.title') }}</h2><span class="spacer"></span><button type="button" class="btn sm" data-ai-refresh>{{ m.icon('refresh','sm') }}{{ t('ai.recheck') }}</button></div>
   {% if not project or not scope %}
   <div class="alert warn">{{ m.icon('alert') }}<span>{{ t('ai.need_scope') }} <a href="{{ '/projects/%s#scope' % project.id if project else '/projects' }}">{{ t('ai.go_scope') }}</a></span></div>
   {% endif %}
-  <form data-ai-start>
+  <form data-ai-start data-project="{{ project.id if project else '' }}">
     <fieldset class="ai-providers" data-ai-providers><legend>{{ t('ai.provider') }}</legend><p class="help" data-ai-loading>{{ t('ai.checking') }}</p></fieldset>
     <div class="grid g2">
       <div class="field"><label for="ai-name">{{ t('ai.name') }}</label><input id="ai-name" name="name" maxlength="100" placeholder="{{ t('ai.name.ph') }}"></div>
