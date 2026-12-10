@@ -57,20 +57,16 @@ class Claude:
         d = json.loads(_run([exe, "auth", "status"]))
         return bool(d.get("loggedIn")), " · ".join(x for x in (d.get("authMethod"), d.get("subscriptionType")) if x)
 
-    def argv(self, exe, s, system):
+    def argv(self, s, system):
         mcp = {"mcpServers": {"ksc": {"type": "http", "url": _mcp_url(), "headers": {"Authorization": "Bearer ${KSC_AGENT_TOKEN}"}}}}
-        a = [exe, "-p", "--output-format", "stream-json", "--verbose", "--restricted", "--strict-mcp-config", "--tools", "",
+        a = ["-p", "--output-format", "stream-json", "--verbose", "--restricted", "--strict-mcp-config", "--tools", "",
              "--mcp-config", json.dumps(mcp), "--allowedTools", "mcp__ksc__*", "--permission-mode", "dontAsk", "--permission-prompts", "none",
              "--disable-slash-commands", "--system-prompt", system]
         a += ["--model", s["model"]] if s["model"] else []
         return a + (["--resume", s["thread"]] if s["thread"] else [])
 
     def state(self, home):
-        d = os.environ.get("CLAUDE_CONFIG_DIR")
-        return [Path(d)] if d else [home / ".claude", home / ".claude.json"]
-
-    def forget(self, exe, s):
-        return None  # its transcript only ever existed in the session folder
+        return Path(os.environ.get("CLAUDE_CONFIG_DIR") or home / ".claude"), ".credentials.json"
 
     def parse(self, d):
         """One stdout event -> [(kind, value)] in KSC's common vocabulary."""
@@ -102,10 +98,10 @@ class Codex:
         out = _run([exe, "login", "status"]).strip()
         return out.startswith("Logged in"), out.removeprefix("Logged in using ")[:60] if out.startswith("Logged in using") else ""
 
-    def argv(self, exe, s, system):
+    def argv(self, s, system):
         cfg = {"approval_policy": "never", "web_search": "disabled", "developer_instructions": system, "mcp_servers.ksc.url": _mcp_url(),
                "mcp_servers.ksc.bearer_token_env_var": "KSC_AGENT_TOKEN", "mcp_servers.ksc.default_tools_approval_mode": "approve", "mcp_servers.ksc.required": True}
-        a = [exe, "exec", "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "-s", "read-only"]
+        a = ["exec", "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check", "-s", "read-only"]
         for f in self.OFF:
             a += ["--disable", f]
         for k, v in cfg.items():
@@ -114,10 +110,7 @@ class Codex:
         return a + (["resume", s["thread"], "-"] if s["thread"] else ["-"])
 
     def state(self, home):
-        return [Path(os.environ.get("CODEX_HOME") or home / ".codex")]
-
-    def forget(self, exe, s):
-        return [exe, "delete", "--force", s["thread"]] if s["thread"] else None
+        return Path(os.environ.get("CODEX_HOME") or home / ".codex"), "auth.json"
 
     def parse(self, d):
         t, it = d.get("type"), d.get("item") or {}
@@ -152,34 +145,30 @@ def _env(**extra):
     return {**runner._env(), **keep, **extra}
 
 
-def _sandbox(prov, exe, cwd):
-    """bubblewrap prefix for one CLI. No sandbox, no AI session: a missing one is an error, never a silent fallback.
-    Allow-list: system read-only, home and /tmp empty, then only the CLI's program, its login state and this session's folder.
-    Inside the login state every folder (transcripts, plugins, hooks of the user) is replaced by a private one and the settings are
-    read-only, so a misbehaving CLI can neither read other conversations nor plant something that runs later outside."""
+def _sandbox(prov, exe, box):
+    """bubblewrap prefix for one CLI, ending in the program itself. No sandbox, no AI session: never a silent fallback.
+    Allow-list: system read-only, home and /tmp empty, then the CLI's program, its login file and two private folders of this
+    session: `work` (its cwd) and `state` (transcripts, caches), which stands in for the user's own ~/.claude or ~/.codex.
+    Their parent is never mounted, so the CLI cannot swap a folder KSC mounts in a later turn for a link."""
     bw = shutil.which("bwrap")
     if not bw:
         raise AgentError("no_sandbox")
-    home, cwd, exe = Path.home(), Path(cwd).resolve(), Path(exe).resolve()
-    box = [bw, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--unshare-pid", "--die-with-parent"]
-    box += [x for p in ("/tmp", "/run/user", home, db.DATA_DIR.resolve()) if Path(p).is_dir() for x in ("--tmpfs", str(p))]
-    for st in (p for p in prov.state(home) if p.exists()):
-        box += ["--ro-bind" if st.is_file() else "--bind", str(st), str(st)]
-        for p in sorted(st.iterdir()) if st.is_dir() else []:
-            if p.is_symlink():
-                continue
-            if p.is_dir():
-                own = cwd / ".cli" / p.name
-                own.mkdir(parents=True, exist_ok=True, mode=0o700)
-                box += ["--bind", str(own), str(p)]
-            elif p.name == "history.jsonl":
-                box += ["--ro-bind", "/dev/null", str(p)]
-            elif p.name.startswith("settings") or p.suffix in (".md", ".toml", ".sh"):
-                box += ["--ro-bind", str(p), str(p)]
-    box += ["--ro-bind", str(exe.parent), str(exe.parent), "--bind", str(cwd), str(cwd), "--chdir", str(cwd), "--"]
+    home, box, exe = Path.home(), Path(box).resolve(), Path(exe).resolve()
+    real, login = prov.state(home)
+    work, state = box / "work", box / "state"
+    for d in (work, state):
+        d.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if (state / login).is_symlink():
+        raise AgentError("no_sandbox")
+    argv = [bw, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--unshare-pid", "--die-with-parent"]
+    argv += [x for p in ("/tmp", "/run/user", home, db.DATA_DIR.resolve()) if Path(p).is_dir() for x in ("--tmpfs", str(p))]
+    argv += ["--ro-bind", str(exe.parent), "/tmp/cli", "--bind", str(state), str(real)]
+    if (real / login).is_file():  # writable: a login the CLI refreshes must stay valid for the user's own CLI
+        argv += ["--bind", str((real / login).resolve()), str(real / login)]
+    argv += ["--bind", str(work), str(work), "--chdir", str(work), "--", f"/tmp/cli/{exe.name}"]
     try:
-        if subprocess.run([*box, str(exe), "--version"], capture_output=True, timeout=20, env=_env(), stdin=subprocess.DEVNULL).returncode == 0:
-            return box
+        if subprocess.run([*argv, "--version"], capture_output=True, timeout=20, env=_env(), stdin=subprocess.DEVNULL).returncode == 0:
+            return argv
     except (OSError, subprocess.TimeoutExpired):
         pass
     raise AgentError("no_sandbox")
@@ -315,21 +304,12 @@ def _workdir(sid):
 
 
 def _clean(sid):
-    """Remove what is left of a finished session: the work folder with the CLI's transcript, and Codex's index entry.
-    The folder doubles as the to-do marker: it stays when the CLI could not delete, and the next start tries again."""
-    s, cwd = get(sid), db.DATA_DIR / "agent" / sid
-    if not s or not cwd.is_dir():
-        return
-    prov, ok = PROVIDERS[s["provider"]], True
-    try:
-        exe = os.path.realpath(_which(s["provider"]) or s["provider"])
-        if argv := prov.forget(exe, s):  # inside the sandbox: that is where this session's files are
-            ok = subprocess.run(_sandbox(prov, exe, cwd) + argv, capture_output=True, timeout=60, env=_env(), stdin=subprocess.DEVNULL).returncode == 0
-    except (OSError, subprocess.TimeoutExpired, AgentError):
-        ok = False
-    if ok:
-        shutil.rmtree(cwd, ignore_errors=True)
-    event(sid, "session.cleanup", ok=ok)
+    """Remove the session folder: the CLI's transcript and everything else it kept exist only there.
+    What could not be deleted stays and is tried again at the next start."""
+    box = db.DATA_DIR / "agent" / sid
+    if get(sid) and box.is_dir():
+        shutil.rmtree(box, ignore_errors=True)
+        event(sid, "session.cleanup", ok=not box.exists())
 
 
 def _turn(sid, live, prompt, verifying=False):
@@ -340,11 +320,11 @@ def _turn(sid, live, prompt, verifying=False):
     prompt = _decisions(sid) + prompt
     _set(sid, turns=s["turns"] + 1, activity="verifying" if verifying else "observing")
     event(sid, "turn.start")
-    cwd, exe = _workdir(sid), os.path.realpath(_which(s["provider"]))
-    errlog, failed, finished, timed_out = cwd / "stderr.log", None, False, threading.Event()
+    box = _workdir(sid)
+    errlog, failed, finished, timed_out = box / "stderr.log", None, False, threading.Event()
     with open(errlog, "wb") as eh:
-        proc = subprocess.Popen(_sandbox(prov, exe, cwd) + prov.argv(exe, s, system_prompt(s)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=eh,
-                                text=True, encoding="utf-8", errors="replace", cwd=cwd, start_new_session=True, env=_env(KSC_AGENT_TOKEN=live.token))
+        proc = subprocess.Popen(_sandbox(prov, _which(s["provider"]), box) + prov.argv(s, system_prompt(s)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=eh,
+                                text=True, encoding="utf-8", errors="replace", cwd=box, start_new_session=True, env=_env(KSC_AGENT_TOKEN=live.token))
         with _lock:  # same rule as runner: registering the process and checking for a stop share the lock
             live.proc = proc
             dead = get(sid)["state"] not in OPEN
@@ -396,7 +376,7 @@ def _turn(sid, live, prompt, verifying=False):
         return
     if timed_out.is_set():
         return end(sid, "error", "turn_timeout")
-    if time.time() - s["created"] >= SESSION_MAX:  # its token expired mid-turn: whatever the CLI made of that, this is the reason
+    if time.time() - get(sid)["created"] >= SESSION_MAX:  # its token expired mid-turn: whatever the CLI made of that, this is the reason
         return end(sid, "ended", "time_limit")
     if failed or not finished:
         text = failed or errlog.read_text("utf-8", "replace")[-600:]
@@ -487,7 +467,7 @@ def recover():
     for a in db.q("SELECT * FROM agent_actions WHERE status='running'"):
         _record_result(a)
     left = [d.name for d in (db.DATA_DIR / "agent").glob("*") if d.is_dir()]
-    threading.Thread(target=lambda: [_clean(x) for x in left], daemon=True).start()  # starts CLIs: must not delay startup
+    threading.Thread(target=lambda: [_clean(x) for x in left], daemon=True).start()
 
 
 def shutdown():

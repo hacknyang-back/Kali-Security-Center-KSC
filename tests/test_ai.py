@@ -33,7 +33,7 @@ def ai(project, tmp_path, monkeypatch):
     exe.chmod(0o755)
     monkeypatch.setattr(agent, "_which", lambda name: str(exe))
     monkeypatch.setattr(agent, "free_mb", lambda: 9999)
-    monkeypatch.setattr(agent, "_sandbox", lambda *a: [])  # the real one has its own test below
+    monkeypatch.setattr(agent, "_sandbox", lambda prov, exe, box: [exe])  # the real one has its own test below
     monkeypatch.setattr(agent, "providers", lambda refresh=False: [{"id": "claude", "installed": True, "auth": True, "version": "0"}])
 
     workers = []
@@ -224,27 +224,30 @@ def test_cli_process_sees_only_its_own_program_state_and_folder(tmp_path, monkey
     for f in ("settings.json", "history.jsonl", "projects/other/t.jsonl", ".credentials.json"):
         (home / ".claude" / f).write_text(f"[{f}]")
     (home / ".claude.json").write_text("{}")
-    exe = home / "bin/cli"
-    exe.write_text("#!/bin/sh\nexit 0\n")
+    exe, st, d = home / "bin/cli", home / ".claude", home / "data/agent/s1"
+    exe.write_text('#!/bin/sh\n[ "$1" = --version ] || sh -c "$1"\n')
     exe.chmod(0o755)
     monkeypatch.setattr(agent.Path, "home", lambda: home)
     monkeypatch.setattr(db, "DATA_DIR", home / "data")
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
-    if not runner.subprocess.run(["sh", "-c", "bwrap --ro-bind / / true"], capture_output=True).returncode == 0:
+    if runner.subprocess.run(["sh", "-c", "bwrap --ro-bind / / true"], capture_output=True).returncode:
         pytest.skip("bubblewrap is not usable here")
-    box = agent._sandbox(agent.PROVIDERS["claude"], exe, home / "data/agent/s1")
-    sh = lambda c: runner.subprocess.run([*box, "sh", "-c", c], capture_output=True, text=True).stdout.split()  # noqa: E731
-    assert sh(f"cat {home}/.ssh/key {home}/data/ksc.db {home}/app/x.py; ls -A {home}") == [".claude", ".claude.json", "bin", "data"]
-    st = home / ".claude"
-    assert sh(f"cat {st}/.credentials.json {st}/settings.json {st}/history.jsonl {st}/projects/*/*") == ["[.credentials.json][settings.json]"]
-    sh(f"echo x > {st}/hooks/evil; echo x > {st}/settings.json; echo x > {home}/.claude.json; echo x > {st}/.credentials.json")
-    assert not (st / "hooks/evil").exists() and "x" not in (st / "settings.json").read_text() + (home / ".claude.json").read_text()
+    box = agent._sandbox(agent.PROVIDERS["claude"], exe, d)
+    sh = lambda c: runner.subprocess.run([*box, c], capture_output=True, text=True).stdout.split()  # noqa: E731
+    assert sh(f"cat {home}/.ssh/key {home}/data/ksc.db {home}/app/x.py {home}/.claude.json; ls -A {home}") == [".claude", "data"]
+    assert sh(f"ls -A {st}; cat {st}/.credentials.json") == [".credentials.json", "[.credentials.json]"]
+    assert sh(f"for d in {st} . /tmp/cli /etc /usr /var/tmp {d} {d}/..; do touch $d/w 2>/dev/null && echo $d; done")[:2] == [str(st), "."]
+    before = sorted(p.name for p in st.iterdir())
+    sh(f"mkdir {st}/hooks; echo x > {st}/hooks/evil; echo x > {st}/CLAUDE.md; echo x > {st}/settings.json; echo x > {st}/.credentials.json")
+    assert sorted(p.name for p in st.iterdir()) == before and not (st / "hooks/evil").exists() and "x" not in (st / "settings.json").read_text()
     assert (st / ".credentials.json").read_text() == "x\n"  # a refreshed login must reach the user's CLI
+    sh(f"rm -rf {st} {d}/work; ln -s {home}/.ssh {d}/work; ln -sf {home}/.ssh/key {st}/.credentials.json")  # links for a later turn
+    assert not (d / "work").is_symlink() and not (d / "state").is_symlink() and not (d / "state/.credentials.json").is_symlink()
+    assert sorted(p.name for p in d.iterdir()) == ["state", "work"]
+    assert int(sh("ls /proc | grep -c '^[0-9]'")[0]) < 6 and sh("ls /run/user; ls /tmp | grep -v pytest") == ["cli"]
     monkeypatch.setattr(agent.shutil, "which", lambda n: None)
     with pytest.raises(agent.AgentError, match="no_sandbox"):
-        agent._sandbox(agent.PROVIDERS["claude"], exe, home / "data/agent/s1")
-    assert sh(f"for d in {home}/.claude . {home}/bin /etc /usr /var/tmp; do touch $d/w 2>/dev/null && echo $d; done") == [f"{home}/.claude", "."]
-    assert int(sh("ls /proc | grep -c '^[0-9]'")[0]) < 6 and not sh("ls /run/user /tmp | grep -v :")[1:]
+        agent._sandbox(agent.PROVIDERS["claude"], exe, d)
 
 
 def test_restart_marks_open_sessions_interrupted(ai):
@@ -332,5 +335,5 @@ def test_adapters_read_the_real_event_shapes_and_fail_closed():
     assert x.parse({"type": "item.started", "item": {"type": "command_execution", "command": "id"}}) == [("breach", "command_execution")]
     assert x.parse({"type": "item.completed", "item": {"type": "agent_message", "text": "hi"}}) == [("message", "hi")]
     for p, s in ((c, {"model": "", "thread": "T"}), (x, {"model": "", "thread": "T"})):
-        a = p.argv("/bin/x", s, "sys")
+        a = p.argv(s, "sys")
         assert "T" in a and "KSC_AGENT_TOKEN" in json.dumps(a) and not any("dangerously" in y for y in a)
