@@ -2,8 +2,8 @@
 
 - One CLI process per turn (resumed by thread id), so nothing stays in memory while a person is deciding.
 - The CLI gets no shell, no file tools, no user settings; its only way in is a per-session token that dies with the session.
-- The CLI runs in a bubblewrap sandbox, and no session starts without it. The process sees only its own program, login and work folder: no KSC database, no home
-  folder, no other processes, nothing writable but its own state. It dies with the server.
+- The CLI runs in a bubblewrap sandbox, and no session starts without it. The process sees /usr, a few /etc files, its own program, login and work
+  folder: no KSC database, no home folder, no removable media, no service sockets, no other processes. It dies with the server.
 - The agent observes and proposes. A person approves; launch.submit() then runs the same checks as a click on Run.
 - Stop never waits for the model: the token is revoked in the DB first, then the process group is killed.
 """
@@ -16,6 +16,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -146,9 +147,21 @@ def _env(**extra):
     return {**runner._env(), **keep, **quiet, **extra}
 
 
+# bubblewrap cannot block sockets that have no file (the desktop's display server has one) without cutting the network the CLI needs.
+# Landlock can (kernel 6.12+): syscalls 444/446 = create_ruleset/restrict_self, scoped = abstract Unix sockets. Any failure exits: no session.
+_NO_ABSTRACT_SOCKETS = """import ctypes, os, sys
+c = ctypes.CDLL(None, use_errno=True)
+fd = c.syscall(444, (ctypes.c_uint64 * 3)(0, 0, 1), ctypes.c_size_t(24), 0)
+if fd < 0 or c.prctl(38, 1, 0, 0, 0) or c.syscall(446, fd, 0):
+    sys.exit("landlock: " + os.strerror(ctypes.get_errno()))
+os.close(fd)
+os.execv(sys.argv[1], sys.argv[1:])"""
+_ETC = ("resolv.conf", "hosts", "nsswitch.conf", "passwd", "ssl/certs", "ssl/openssl.cnf", "ld.so.cache", "localtime")
+
+
 def _sandbox(prov, exe, box):
     """bubblewrap prefix for one CLI, ending in the program itself. No sandbox, no AI session: never a silent fallback.
-    Allow-list: system read-only, home and /tmp empty, then the CLI's program, its login file and two private folders of this
+    Allow-list on an empty root: /usr and _ETC read-only, home and /tmp empty, then the CLI's program, its login file and two private folders of this
     session: `work` (its cwd) and `state` (transcripts, caches), which stands in for the user's own ~/.claude or ~/.codex.
     Their parent is never mounted, so the CLI cannot swap a folder KSC mounts in a later turn for a link."""
     bw = shutil.which("bwrap")
@@ -161,12 +174,14 @@ def _sandbox(prov, exe, box):
         d.mkdir(parents=True, exist_ok=True, mode=0o700)
     if (state / login).is_symlink():
         raise AgentError("no_sandbox")
-    argv = [bw, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--unshare-pid", "--die-with-parent"]
-    argv += [x for p in ("/tmp", "/run/user", home, db.DATA_DIR.resolve()) if Path(p).is_dir() for x in ("--tmpfs", str(p))]
+    argv = [sys.executable, "-I", "-c", _NO_ABSTRACT_SOCKETS, bw, "--unshare-pid", "--unshare-ipc", "--die-with-parent", "--ro-bind", "/usr", "/usr"]
+    argv += [x for d in ("bin", "sbin", "lib", "lib64") for x in ("--symlink", f"usr/{d}", f"/{d}")]
+    argv += [x for f in _ETC for x in ("--ro-bind-try", f"/etc/{f}", f"/etc/{f}")]
+    argv += ["--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--tmpfs", str(home)]
     argv += ["--ro-bind", str(exe.parent), "/tmp/cli", "--bind", str(state), str(real)]
     if (real / login).is_file():  # writable: a login the CLI refreshes must stay valid for the user's own CLI
         argv += ["--bind", str((real / login).resolve()), str(real / login)]
-    argv += ["--bind", str(work), str(work), "--chdir", str(work), "--", f"/tmp/cli/{exe.name}"]
+    argv += ["--bind", str(work), str(work), "--remount-ro", "/", "--chdir", str(work), "--", f"/tmp/cli/{exe.name}"]
     try:
         if subprocess.run([*argv, "--version"], capture_output=True, timeout=20, env=_env(), stdin=subprocess.DEVNULL).returncode == 0:
             return argv

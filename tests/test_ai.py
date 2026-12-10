@@ -1,6 +1,7 @@
 """AI boarding: the access door, the approval path, stop and recovery. The CLI here is a stand-in; real providers are covered by the
 recorded live runs in docs/AI_BOARDING.md, not by these tests."""
 import json
+import socket
 import sys
 import time
 from types import SimpleNamespace
@@ -8,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from conftest import use_project
-from ksc import agent, agent_mcp, db, launch, runner, scope
+from ksc import agent, agent_mcp, db, findings, launch, nmap, runner, scope
 
 FAKE = f"""#!{sys.executable}
 import json, os, sys, time
@@ -214,6 +215,26 @@ def test_only_target_diagnostics_share_content_and_operator_notes_stay_here(ai):
     assert "PRIVATE" not in json.dumps([agent_mcp.get_overview(c), agent_mcp.list_findings(c), agent_mcp.list_jobs(c), agent_mcp.list_evidence(c)])
 
 
+def test_hosts_known_only_from_an_import_are_not_listed(ai):
+    sid = ai.start()
+    wait(sid, "ready")
+    c, jobs = ctx(sid), {}
+    for tool in ("nmap", "openvas"):
+        jobs[tool] = db.run("INSERT INTO jobs(project_id,tool,target,argv,display_cmd,status,created) VALUES(?,?,'x','[]','CMD','success',0)", ai.pid, tool)
+    findings.upsert(ai.pid, jobs["openvas"], "openvas", "10.9.9.9", "10.9.9.9", 443, "r", "T", "high", ip="10.9.9.9")
+    db.run("INSERT INTO assets(project_id,ip,last_job_id) VALUES(?,'10.9.9.8',NULL)", ai.pid)  # unknown origin: not shared either
+    host = {"mac": "", "vendor": "", "hostname": "", "os": "", "device_type": "", "ports": []}
+    nmap.store(ai.pid, jobs["nmap"], [{**host, "ip": "127.0.0.5"}])
+    findings.upsert(ai.pid, jobs["openvas"], "openvas", "127.0.0.5", "127.0.0.5", 80, "r", "T", "high", ip="127.0.0.5")
+    got = agent_mcp.list_assets(c)
+    assert [a["ip"] for a in got["assets"]] == ["127.0.0.5"] and got["withheld"] == 2
+    f = db.one("SELECT id FROM findings WHERE target='10.9.9.9'")["id"]
+    seen = [agent_mcp.get_overview(c), agent_mcp.list_findings(c), agent_mcp.get_finding(c, f), agent_mcp.list_jobs(c), agent_mcp.get_job(c, jobs["openvas"]), agent_mcp.list_evidence(c)]
+    assert "10.9.9." not in json.dumps([got, seen])
+    nmap.store(ai.pid, jobs["nmap"], [{**host, "ip": "10.9.9.9"}])  # once KSC itself has scanned it, it is the operator's own result
+    assert "10.9.9.9" in [a["ip"] for a in agent_mcp.list_assets(c)["assets"]]
+
+
 def test_cli_process_sees_only_its_own_program_state_and_folder(tmp_path, monkeypatch):
     home = tmp_path / "home"
     for d in (".claude/projects/other", ".claude/hooks", ".ssh", "data/agent/s1", "bin", "app"):
@@ -244,7 +265,18 @@ def test_cli_process_sees_only_its_own_program_state_and_folder(tmp_path, monkey
     sh(f"rm -rf {st} {d}/work; ln -s {home}/.ssh {d}/work; ln -sf {home}/.ssh/key {st}/.credentials.json")  # links for a later turn
     assert not (d / "work").is_symlink() and not (d / "state").is_symlink() and not (d / "state/.credentials.json").is_symlink()
     assert sorted(p.name for p in d.iterdir()) == ["state", "work"]
-    assert int(sh("ls /proc | grep -c '^[0-9]'")[0]) < 6 and sh("ls /run/user; ls /tmp | grep -v pytest") == ["cli"]
+    assert int(sh("ls /proc | grep -c '^[0-9]'")[0]) < 6 and sh("ls /tmp | grep -v pytest") == ["cli"]
+    # allow-list: no removable media, shared temp or service sockets, and only the few /etc files name lookup and TLS need
+    assert not {"run", "var", "media", "mnt", "srv", "opt", "root", "sys", "boot"} & set(sh("ls -A /"))
+    assert set(sh("ls -A /etc")) <= {"resolv.conf", "hosts", "nsswitch.conf", "passwd", "ssl", "ld.so.cache", "localtime"} and "private" not in sh("ls -A /etc/ssl")
+    assert sh("for d in / /etc /usr; do touch $d/w 2>/dev/null && echo $d; done") == []
+    # a socket without a file (the desktop's display server has one) ignores folder isolation
+    with socket.socket(socket.AF_UNIX) as srv:
+        srv.bind("\0ksc-test-" + tmp_path.name)
+        srv.listen()
+        dial = f"import socket; socket.socket(socket.AF_UNIX).connect(chr(0) + 'ksc-test-{tmp_path.name}'); print('open')"
+        assert runner.subprocess.run(["python3", "-I", "-c", dial], capture_output=True, text=True).stdout == "open\n"
+        assert sh(f'python3 -I -c "{dial}"') == [] and sh("python3 -I -c 'print(1)'") == ["1"]
     monkeypatch.setattr(agent.shutil, "which", lambda n: None)
     with pytest.raises(agent.AgentError, match="no_sandbox"):
         agent._sandbox(agent.PROVIDERS["claude"], exe, d)

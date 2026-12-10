@@ -75,12 +75,16 @@ def get_overview(ctx: Context) -> dict:
 
 @mcp.tool(annotations=READ)
 def list_assets(ctx: Context) -> dict:
-    """Discovered hosts with their services as Nmap observed them (state, product, version, last seen)."""
+    """Hosts KSC diagnosed, with their services as Nmap observed them (state, product, version, last seen). withheld: hosts known only from other sources."""
     def run(s):
-        rows = db.q("SELECT id,ip,hostname,os,device_type,vendor,last_seen,last_job_id FROM assets WHERE project_id=? AND is_sample=0 ORDER BY ip LIMIT 100", s["project_id"])
+        # last_job_id is the diagnostic that last saw the host; an import sets it only on a host it adds. No known job: not shared.
+        rows = db.q("SELECT a.id,ip,hostname,os,device_type,vendor,last_seen,last_job_id,j.tool FROM assets a LEFT JOIN jobs j ON j.id=a.last_job_id WHERE a.project_id=? AND a.is_sample=0 ORDER BY ip", s["project_id"])
+        known = len(rows)
+        rows = [a for a in rows if a.pop("tool") in SHAREABLE]
+        withheld, rows = known - len(rows), rows[:100]
         for a in rows:
             a["services"] = db.q("SELECT port,proto,state,name,product,version,extrainfo,last_seen FROM services WHERE asset_id=? ORDER BY port LIMIT 60", a["id"])
-        return {"assets": rows}
+        return {"assets": rows, "withheld": withheld}
     return _call(ctx, "list_assets", run)
 
 
