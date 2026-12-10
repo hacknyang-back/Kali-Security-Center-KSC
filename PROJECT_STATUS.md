@@ -13,8 +13,9 @@ Version: see `VERSION` · Updated: 2026-12-10
 | 05 | Security Assurance & Trust Center | Completed (1.4.2) |
 | 06 | Stable Baseline Release | Completed (v1.4.2, 2026-12-10 GitHub 공개) |
 | 07 | AI Agent Boarding (Claude Code·Codex) | Scout 측 완료·실연동 재검증 (1.5.0-dev, 브랜치 `feature/ai-agent-boarding`, 미공개) — docs/AI_BOARDING.md |
-| 08 | Red Team / Blue Team Integration Validation (FAC Aegis 연동) | Planned |
-| 09 | Final Security & Regression | Planned |
+| 09-A | Standalone AI Security & Regression | Completed (1.5.0-dev, 로컬 브랜치, 미공개) — docs/AI_SECURITY_REPORT.md |
+| 08 | Red Team / Blue Team Integration Validation (FAC Aegis 연동) | Postponed — 두 제품을 단독으로 약 한 달 사용한 뒤 시작 |
+| 09 | Final Security & Regression (통합 이후) | Planned |
 | 10 | AI-Integrated Product Release | Planned |
 
 AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 1.4.2에는 AI 기능이 없다.
@@ -109,7 +110,8 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 
 STEP 07 이후:
 - STEP 08: 실험 기록 형식(`hacknyang.experiment/1`)을 FAC Aegis와 합의, 실험 ID 공유·시계 동기화, Mission 01 네트워크(현재 Kali 트래픽은 Aegis를 거치지 않음), 정상 서비스 유지율 측정기
-- STEP 09: AI 기능 포함 보안 재검사(새 의존성 pip-audit 포함) 후 `/trust` 갱신 — 1.5.0-dev는 검증된 빌드가 아니며 화면이 이를 경고함
+- 공개 전 필수: AI 제공사 약관 확인(배포 적합성 BLOCKED), 세션 중 로그인 토큰 갱신·실제 사용 한도·로그인 만료 확인
+- 작은 개선 후보: 대상이 연결을 거부해도 whatweb이 종료 코드 0을 내어 작업이 "성공"으로 표시됨(1.4.2와 동일)
 - CLI 업데이트 시 docs/AI_BOARDING.md의 격리 확인을 다시 하고 `agent.py`의 `tested` 갱신
 
 v1.4.2 기준선 이후 후보:
