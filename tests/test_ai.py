@@ -203,22 +203,38 @@ def test_only_target_diagnostics_share_content_and_operator_notes_stay_here(ai):
     db.run("UPDATE scope SET note='PRIVATE' WHERE project_id=?", ai.pid)
     for tool in ("nmap", "webcheck", "tshark", "exiftool", "lynis", "dumpcap", "openvas"):
         j = db.run("INSERT INTO jobs(project_id,tool,target,argv,display_cmd,status,summary,created) VALUES(?,?,'x','[]','CMD','success','{\"k\": \"CONTENT\"}',0)", ai.pid, tool)
-        f = db.run("INSERT INTO findings(project_id,title,severity,source_tool,evidence,note,job_id) VALUES(?,?,'low',?,'CONTENT','PRIVATE',?)", ai.pid, tool, tool, j)
+        f = db.run("INSERT INTO findings(project_id,title,severity,source_tool,evidence,description,target,note,job_id) VALUES(?,'CONTENT','low',?,'CONTENT','CONTENT','CONTENT','PRIVATE',?)", ai.pid, tool, j)
         db.run("INSERT INTO finding_events(finding_id,ts,kind,job_id,detail) VALUES(?,0,'status',?,'PRIVATE')", f, j)
-        seen = json.dumps([agent_mcp.get_job(c, j), agent_mcp.get_finding(c, f)])
+        db.run("UPDATE jobs SET error='parse_error: PRIVATE /path' WHERE id=?", j)
+        listed = [x for x in agent_mcp.list_findings(c)["findings"] if x["id"] == f]
+        seen = json.dumps([agent_mcp.get_job(c, j), agent_mcp.get_finding(c, f), listed])
+        assert listed and "parse_error" in seen
         assert "PRIVATE" not in seen
         out[tool] = "CONTENT" in seen
     assert out == {"nmap": True, "webcheck": True, "tshark": False, "exiftool": False, "lynis": False, "dumpcap": False, "openvas": False}
     assert "PRIVATE" not in json.dumps([agent_mcp.get_overview(c), agent_mcp.list_findings(c), agent_mcp.list_jobs(c), agent_mcp.list_evidence(c)])
 
 
-def test_cli_process_cannot_reach_the_database_or_write_the_source(tmp_path):
-    box = agent._sandbox(tmp_path)
+def test_cli_process_sees_only_its_own_program_state_and_folder(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    for d in (".claude", ".ssh", "data/agent/s1", "bin", "app"):
+        (home / d).mkdir(parents=True)
+    (home / ".ssh/key").write_text("KEY")
+    (home / "data/ksc.db").write_text("DB")
+    (home / "app/x.py").write_text("SRC")
+    exe = home / "bin/cli"
+    exe.write_text("#!/bin/sh\nexit 0\n")
+    exe.chmod(0o755)
+    monkeypatch.setattr(agent.Path, "home", lambda: home)
+    monkeypatch.setattr(db, "DATA_DIR", home / "data")
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    box = agent._sandbox(agent.PROVIDERS["claude"], exe, home / "data/agent/s1")
     if not box:
         pytest.skip("bubblewrap is not usable here")
-    src = db.Path(agent.__file__)
-    r = runner.subprocess.run([*box, "sh", "-c", f"cat {db.DATA_DIR}/ksc.db; echo x >> {src}; echo ok > mine; ls /proc | grep -c '^[0-9]'"], capture_output=True, text=True)
-    assert (db.DATA_DIR / "ksc.db").exists() and "SQLite" not in r.stdout and r.stderr.count("\n") == 2 and int(r.stdout) < 6 and (tmp_path / "mine").exists()
+    sh = lambda c: runner.subprocess.run([*box, "sh", "-c", c], capture_output=True, text=True).stdout.split()  # noqa: E731
+    assert sh(f"cat {home}/.ssh/key {home}/data/ksc.db {home}/app/x.py; ls -A {home}") == [".claude", "bin", "data"]
+    assert sh(f"for d in {home}/.claude . {home}/bin /etc /usr /var/tmp; do touch $d/w 2>/dev/null && echo $d; done") == [f"{home}/.claude", "."]
+    assert int(sh("ls /proc | grep -c '^[0-9]'")[0]) < 6 and not sh("ls /run/user /tmp | grep -v :")[1:]
 
 
 def test_restart_marks_open_sessions_interrupted(ai):

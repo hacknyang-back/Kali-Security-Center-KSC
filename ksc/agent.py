@@ -2,8 +2,8 @@
 
 - One CLI process per turn (resumed by thread id), so nothing stays in memory while a person is deciding.
 - The CLI gets no shell, no file tools, no user settings; its only way in is a per-session token that dies with the session.
-- Where bubblewrap works, the CLI process itself cannot see KSC's database, SSH/GPG keys or other processes, cannot write the
-  product source, and dies with the server.
+- Where bubblewrap works, the CLI process itself sees only its own program, login and work folder: no KSC database, no home
+  folder, no other processes, nothing writable but its own state. It dies with the server.
 - The agent observes and proposes. A person approves; launch.submit() then runs the same checks as a click on Run.
 - Stop never waits for the model: the token is revoked in the DB first, then the process group is killed.
 """
@@ -66,6 +66,10 @@ class Claude:
         a += ["--model", s["model"]] if s["model"] else []
         return a + (["--resume", s["thread"]] if s["thread"] else [])
 
+    def state(self, home):
+        d = os.environ.get("CLAUDE_CONFIG_DIR")
+        return [Path(d)] if d else [home / ".claude", home / ".claude.json"]
+
     def forget(self, exe, s, cwd):
         return [exe, "purge", "-y", str(cwd)]  # this session's own empty folder, so nothing else of the user's matches
 
@@ -110,6 +114,9 @@ class Codex:
         a += ["-m", s["model"]] if s["model"] else []
         return a + (["resume", s["thread"], "-"] if s["thread"] else ["-"])
 
+    def state(self, home):
+        return [Path(os.environ.get("CODEX_HOME") or home / ".codex")]
+
     def forget(self, exe, s, cwd):
         return [exe, "delete", "--force", s["thread"]] if s["thread"] else None
 
@@ -146,22 +153,23 @@ def _env(**extra):
     return {**runner._env(), **keep, **extra}
 
 
-def _sandbox(cwd):
-    """bubblewrap prefix for the CLI, or [] where user namespaces are unavailable (the session log says which)."""
-    bw = shutil.which("bwrap")
-    if not bw or not _userns(bw):
-        return []
-    home, cwd = Path.home(), Path(cwd).resolve()
-    hide = [p for p in {db.DATA_DIR.resolve(), home / ".local/share/ksc", home / ".ssh", home / ".gnupg"} if p.is_dir()]
-    app = str(Path(__file__).resolve().parent.parent)
-    return [bw, "--bind", "/", "/", "--dev-bind", "/dev", "/dev", "--proc", "/proc", "--unshare-pid", "--die-with-parent",
-            *[x for p in hide for x in ("--tmpfs", str(p))], "--ro-bind", app, app, "--bind", str(cwd), str(cwd), "--chdir", str(cwd), "--"]
+def _sandbox(prov, exe, cwd):
+    """bubblewrap prefix for one CLI, or [] where it does not work (shown in the session log).
+    Allow-list: system read-only, home and /tmp empty, then only the CLI's program, its own state (login, transcripts) and this session's folder."""
+    bw, box = shutil.which("bwrap"), []
+    if bw:
+        home, cwd, prog = Path.home(), Path(cwd).resolve(), Path(exe).resolve().parent
+        box = [bw, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--unshare-pid", "--die-with-parent"]
+        box += [x for p in ("/tmp", "/run/user", home, db.DATA_DIR.resolve()) if Path(p).is_dir() for x in ("--tmpfs", str(p))]
+        box += ["--ro-bind", str(prog), str(prog)] + [x for p in prov.state(home) if p.exists() for x in ("--bind", str(p), str(p))]
+        box += ["--bind", str(cwd), str(cwd), "--chdir", str(cwd), "--"]
+    return box if box and _starts((*box, str(Path(exe).resolve()), "--version")) else []
 
 
 @cache
-def _userns(bw):
+def _starts(argv):
     try:
-        return subprocess.run([bw, "--bind", "/", "/", "--proc", "/proc", "--unshare-pid", "true"], capture_output=True, timeout=10, stdin=subprocess.DEVNULL).returncode == 0
+        return subprocess.run(argv, capture_output=True, timeout=20, env=_env(), stdin=subprocess.DEVNULL).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -246,7 +254,7 @@ def start(project, provider, name, goal, actor, model="", lang="ko"):
                   VALUES(?,?,?,?,?,?,?,'connecting','starting',?,?,?,?)""", sid, project["id"], name.strip()[:100] or f"AI {sid}", provider, st["version"], model,
                lang, _hash(token), time.time(), json.dumps(snapshot(project["id"])), actor)
         _live[sid] = live = _Live(token)
-    boxed = bool(_sandbox(db.DATA_DIR))
+    boxed = bool(_sandbox(p, _which(provider), _workdir(sid)))
     event(sid, "session.start", actor, provider=provider, version=st["version"], goal=goal, os_sandbox=boxed)
     db.audit(actor, "ai_session_start", f"session={sid} provider={provider} project={project['id']} cloud_consent=yes os_sandbox={'yes' if boxed else 'no'}")
     live.inbox.put(goal)
@@ -284,6 +292,12 @@ def _worker(sid, live):
         _clean(sid)
 
 
+def _workdir(sid):
+    d = db.DATA_DIR / "agent" / sid
+    d.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return d
+
+
 def _clean(sid):
     """Remove what the CLI kept of a finished session: its own transcript (observed project data) and our work folder.
     The folder doubles as the to-do marker: it stays when the CLI could not delete, and the next start tries again."""
@@ -310,11 +324,10 @@ def _turn(sid, live, prompt, verifying=False):
     prompt = _decisions(sid) + prompt
     _set(sid, turns=s["turns"] + 1, activity="verifying" if verifying else "observing")
     event(sid, "turn.start")
-    cwd = db.DATA_DIR / "agent" / sid
-    cwd.mkdir(parents=True, exist_ok=True, mode=0o700)
+    cwd, exe = _workdir(sid), os.path.realpath(_which(s["provider"]))
     errlog, failed, finished, timed_out = cwd / "stderr.log", None, False, threading.Event()
     with open(errlog, "wb") as eh:
-        proc = subprocess.Popen(_sandbox(cwd) + prov.argv(_which(s["provider"]), s, system_prompt(s)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=eh,
+        proc = subprocess.Popen(_sandbox(prov, exe, cwd) + prov.argv(exe, s, system_prompt(s)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=eh,
                                 text=True, encoding="utf-8", errors="replace", cwd=cwd, start_new_session=True, env=_env(KSC_AGENT_TOKEN=live.token))
         with _lock:  # same rule as runner: registering the process and checking for a stop share the lock
             live.proc = proc

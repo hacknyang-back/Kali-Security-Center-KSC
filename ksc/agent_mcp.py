@@ -46,7 +46,15 @@ SHAREABLE = set(agent.launch.TOOLS) - {"dumpcap"}
 
 
 def _job(j):
-    return {k: j[k] for k in ("id", "tool", "target", "status", "exit_code", "error", "created", "started", "finished")}
+    return {**{k: j[k] for k in ("id", "tool", "target", "status", "exit_code", "created", "started", "finished")},
+            "error": (j["error"] or "").split(":")[0] or None}  # the code only: the rest can quote input or local paths
+
+
+def _finding(f):
+    """Any source outside SHAREABLE may have put content into any text field: then only KSC's own fields go out."""
+    if set((f["source_tool"] or "?").split(",")) <= SHAREABLE:
+        return f
+    return {k: WITHHELD if k in ("title", "target", "evidence", "description", "remediation") else v for k, v in f.items() if k != "port"}
 
 
 @mcp.tool(annotations=READ)
@@ -86,7 +94,7 @@ def list_findings(ctx: Context, severity: Severity | None = None, include_closed
         if not include_closed:
             sql += " AND status NOT IN ('false_positive','resolved','reverified')"
         rows = sorted(db.q(sql, *a), key=lambda f: (findings.SEV_ORDER.get(f["severity"], 9), f["id"]))
-        return {"total": len(rows), "findings": rows[:80]}
+        return {"total": len(rows), "findings": [_finding(f) for f in rows[:80]]}
     return _call(ctx, "list_findings", run, severity=severity, include_closed=include_closed or None)
 
 
@@ -98,9 +106,7 @@ def get_finding(ctx: Context, finding_id: int) -> dict:
         if not f:
             return {"error": "not_found"}
         keep = ("id", "severity", "title", "target", "port", "source_tool", "confidence", "status", "cve", "cwe", "cvss", "evidence", "description", "remediation", "first_seen", "last_seen", "job_id")
-        if not SHAREABLE & set((f["source_tool"] or "").split(",")):
-            f["evidence"] = WITHHELD
-        return {**{k: f[k] for k in keep}, "history": db.q("SELECT ts,kind,job_id FROM finding_events WHERE finding_id=? ORDER BY id DESC LIMIT 20", finding_id)}
+        return {**_finding({k: f[k] for k in keep}), "history": db.q("SELECT ts,kind,job_id FROM finding_events WHERE finding_id=? ORDER BY id DESC LIMIT 20", finding_id)}
     return _call(ctx, "get_finding", run, finding_id=finding_id)
 
 
@@ -117,7 +123,8 @@ def get_job(ctx: Context, job_id: int) -> dict:
         j = db.one("SELECT * FROM jobs WHERE id=? AND project_id=?", job_id, s["project_id"])
         if not j:
             return {"error": "not_found"}
-        touched = db.q("SELECT f.id,f.severity,f.title,f.status,e.kind event FROM finding_events e JOIN findings f ON f.id=e.finding_id WHERE e.job_id=? LIMIT 60", job_id)
+        touched = db.q("SELECT f.id,f.severity,f.title,f.status,f.source_tool,e.kind event FROM finding_events e JOIN findings f ON f.id=e.finding_id WHERE e.job_id=? LIMIT 60", job_id)
+        touched = [_finding(f) for f in touched]
         if j["tool"] not in SHAREABLE:
             return {**_job(j), "findings": touched, "output": WITHHELD}
         return {**_job(j), "command": j["display_cmd"], "summary": json.loads(j["summary"]) if j["summary"] else None, "findings": touched, "output": runner.tail(job_id, 0, 5000)[0]}
