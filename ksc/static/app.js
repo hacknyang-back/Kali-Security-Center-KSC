@@ -392,7 +392,7 @@ $$('[data-grid]').forEach(dataGrid);
     if (e.kind === 'tool.call') sub = `${d.tool} ${Object.keys(d.args).length ? JSON.stringify(d.args) : ''}`;
     else if (e.kind === 'tool.result') { sub = d.tool; let p = d.data; try { p = JSON.stringify(JSON.parse(d.data), null, 1); } catch { /* shortened for the log */ } more = p; }
     else if (e.kind === 'tool.error') sub = `${d.tool}: ${d.error}`;
-    else if (e.kind === 'session.start') { sub = `${d.provider} ${d.version} · ${tr(d.os_sandbox ? 'box_on' : 'box_off')}`; txt = d.goal; }
+    else if (e.kind === 'session.start') { sub = `${d.provider} ${d.version}${d.os_sandbox ? ` · ${tr('box_on')}` : ''}`; txt = d.goal; }
     else if (e.kind === 'provider.connected') sub = d.model;
     else if (e.kind.endsWith('.message')) txt = d.text;
     else if (e.kind === 'provider.note') txt = d.text;

@@ -12,8 +12,6 @@ from ksc import agent, agent_mcp, db, launch, runner, scope
 
 FAKE = f"""#!{sys.executable}
 import json, os, sys, time
-if "purge" in sys.argv:
-    open(os.path.join(os.path.dirname(__file__), "purged"), "a").write(sys.argv[-1]); sys.exit(0)
 mode = open(os.path.join(os.path.dirname(__file__), "mode")).read()
 p = lambda d: print(json.dumps(d), flush=True)
 open(os.path.join(os.path.dirname(__file__), "seen"), "a").write(sys.stdin.read() + "\\n====\\n")
@@ -35,6 +33,7 @@ def ai(project, tmp_path, monkeypatch):
     exe.chmod(0o755)
     monkeypatch.setattr(agent, "_which", lambda name: str(exe))
     monkeypatch.setattr(agent, "free_mb", lambda: 9999)
+    monkeypatch.setattr(agent, "_sandbox", lambda *a: [])  # the real one has its own test below
     monkeypatch.setattr(agent, "providers", lambda refresh=False: [{"id": "claude", "installed": True, "auth": True, "version": "0"}])
 
     workers = []
@@ -217,22 +216,33 @@ def test_only_target_diagnostics_share_content_and_operator_notes_stay_here(ai):
 
 def test_cli_process_sees_only_its_own_program_state_and_folder(tmp_path, monkeypatch):
     home = tmp_path / "home"
-    for d in (".claude", ".ssh", "data/agent/s1", "bin", "app"):
+    for d in (".claude/projects/other", ".claude/hooks", ".ssh", "data/agent/s1", "bin", "app"):
         (home / d).mkdir(parents=True)
     (home / ".ssh/key").write_text("KEY")
     (home / "data/ksc.db").write_text("DB")
     (home / "app/x.py").write_text("SRC")
+    for f in ("settings.json", "history.jsonl", "projects/other/t.jsonl", ".credentials.json"):
+        (home / ".claude" / f).write_text(f"[{f}]")
+    (home / ".claude.json").write_text("{}")
     exe = home / "bin/cli"
     exe.write_text("#!/bin/sh\nexit 0\n")
     exe.chmod(0o755)
     monkeypatch.setattr(agent.Path, "home", lambda: home)
     monkeypatch.setattr(db, "DATA_DIR", home / "data")
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
-    box = agent._sandbox(agent.PROVIDERS["claude"], exe, home / "data/agent/s1")
-    if not box:
+    if not runner.subprocess.run(["sh", "-c", "bwrap --ro-bind / / true"], capture_output=True).returncode == 0:
         pytest.skip("bubblewrap is not usable here")
+    box = agent._sandbox(agent.PROVIDERS["claude"], exe, home / "data/agent/s1")
     sh = lambda c: runner.subprocess.run([*box, "sh", "-c", c], capture_output=True, text=True).stdout.split()  # noqa: E731
-    assert sh(f"cat {home}/.ssh/key {home}/data/ksc.db {home}/app/x.py; ls -A {home}") == [".claude", "bin", "data"]
+    assert sh(f"cat {home}/.ssh/key {home}/data/ksc.db {home}/app/x.py; ls -A {home}") == [".claude", ".claude.json", "bin", "data"]
+    st = home / ".claude"
+    assert sh(f"cat {st}/.credentials.json {st}/settings.json {st}/history.jsonl {st}/projects/*/*") == ["[.credentials.json][settings.json]"]
+    sh(f"echo x > {st}/hooks/evil; echo x > {st}/settings.json; echo x > {home}/.claude.json; echo x > {st}/.credentials.json")
+    assert not (st / "hooks/evil").exists() and "x" not in (st / "settings.json").read_text() + (home / ".claude.json").read_text()
+    assert (st / ".credentials.json").read_text() == "x\n"  # a refreshed login must reach the user's CLI
+    monkeypatch.setattr(agent.shutil, "which", lambda n: None)
+    with pytest.raises(agent.AgentError, match="no_sandbox"):
+        agent._sandbox(agent.PROVIDERS["claude"], exe, home / "data/agent/s1")
     assert sh(f"for d in {home}/.claude . {home}/bin /etc /usr /var/tmp; do touch $d/w 2>/dev/null && echo $d; done") == [f"{home}/.claude", "."]
     assert int(sh("ls /proc | grep -c '^[0-9]'")[0]) < 6 and not sh("ls /run/user /tmp | grep -v :")[1:]
 
@@ -259,7 +269,7 @@ def test_closed_session_leaves_no_transcript_or_folder(ai):
     worker.join(10)
     db.run("INSERT INTO jobs(project_id,tool,target,argv,status,created) VALUES(?,'nmap','x','[]','success',0)", ai.pid)
     assert agent.baseline_check(agent.get(sid))["added"]["jobs"] == 0  # later work is not this session's
-    assert not cwd.exists() and (ai.dir / "purged").read_text() == str(cwd) and kinds(sid)[-1] == "session.cleanup"
+    assert not cwd.exists() and kinds(sid)[-1] == "session.cleanup"
 
 
 def test_start_needs_consent_for_the_project_on_screen(client, project):

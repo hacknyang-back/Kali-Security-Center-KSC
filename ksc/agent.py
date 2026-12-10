@@ -2,14 +2,13 @@
 
 - One CLI process per turn (resumed by thread id), so nothing stays in memory while a person is deciding.
 - The CLI gets no shell, no file tools, no user settings; its only way in is a per-session token that dies with the session.
-- Where bubblewrap works, the CLI process itself sees only its own program, login and work folder: no KSC database, no home
+- The CLI runs in a bubblewrap sandbox, and no session starts without it. The process sees only its own program, login and work folder: no KSC database, no home
   folder, no other processes, nothing writable but its own state. It dies with the server.
 - The agent observes and proposes. A person approves; launch.submit() then runs the same checks as a click on Run.
 - Stop never waits for the model: the token is revoked in the DB first, then the process group is killed.
 """
 import hashlib
 import json
-from functools import cache
 from pathlib import Path
 import os
 import queue
@@ -70,8 +69,8 @@ class Claude:
         d = os.environ.get("CLAUDE_CONFIG_DIR")
         return [Path(d)] if d else [home / ".claude", home / ".claude.json"]
 
-    def forget(self, exe, s, cwd):
-        return [exe, "purge", "-y", str(cwd)]  # this session's own empty folder, so nothing else of the user's matches
+    def forget(self, exe, s):
+        return None  # its transcript only ever existed in the session folder
 
     def parse(self, d):
         """One stdout event -> [(kind, value)] in KSC's common vocabulary."""
@@ -117,7 +116,7 @@ class Codex:
     def state(self, home):
         return [Path(os.environ.get("CODEX_HOME") or home / ".codex")]
 
-    def forget(self, exe, s, cwd):
+    def forget(self, exe, s):
         return [exe, "delete", "--force", s["thread"]] if s["thread"] else None
 
     def parse(self, d):
@@ -154,24 +153,36 @@ def _env(**extra):
 
 
 def _sandbox(prov, exe, cwd):
-    """bubblewrap prefix for one CLI, or [] where it does not work (shown in the session log).
-    Allow-list: system read-only, home and /tmp empty, then only the CLI's program, its own state (login, transcripts) and this session's folder."""
-    bw, box = shutil.which("bwrap"), []
-    if bw:
-        home, cwd, prog = Path.home(), Path(cwd).resolve(), Path(exe).resolve().parent
-        box = [bw, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--unshare-pid", "--die-with-parent"]
-        box += [x for p in ("/tmp", "/run/user", home, db.DATA_DIR.resolve()) if Path(p).is_dir() for x in ("--tmpfs", str(p))]
-        box += ["--ro-bind", str(prog), str(prog)] + [x for p in prov.state(home) if p.exists() for x in ("--bind", str(p), str(p))]
-        box += ["--bind", str(cwd), str(cwd), "--chdir", str(cwd), "--"]
-    return box if box and _starts((*box, str(Path(exe).resolve()), "--version")) else []
-
-
-@cache
-def _starts(argv):
+    """bubblewrap prefix for one CLI. No sandbox, no AI session: a missing one is an error, never a silent fallback.
+    Allow-list: system read-only, home and /tmp empty, then only the CLI's program, its login state and this session's folder.
+    Inside the login state every folder (transcripts, plugins, hooks of the user) is replaced by a private one and the settings are
+    read-only, so a misbehaving CLI can neither read other conversations nor plant something that runs later outside."""
+    bw = shutil.which("bwrap")
+    if not bw:
+        raise AgentError("no_sandbox")
+    home, cwd, exe = Path.home(), Path(cwd).resolve(), Path(exe).resolve()
+    box = [bw, "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--unshare-pid", "--die-with-parent"]
+    box += [x for p in ("/tmp", "/run/user", home, db.DATA_DIR.resolve()) if Path(p).is_dir() for x in ("--tmpfs", str(p))]
+    for st in (p for p in prov.state(home) if p.exists()):
+        box += ["--ro-bind" if st.is_file() else "--bind", str(st), str(st)]
+        for p in sorted(st.iterdir()) if st.is_dir() else []:
+            if p.is_symlink():
+                continue
+            if p.is_dir():
+                own = cwd / ".cli" / p.name
+                own.mkdir(parents=True, exist_ok=True, mode=0o700)
+                box += ["--bind", str(own), str(p)]
+            elif p.name == "history.jsonl":
+                box += ["--ro-bind", "/dev/null", str(p)]
+            elif p.name.startswith("settings") or p.suffix in (".md", ".toml", ".sh"):
+                box += ["--ro-bind", str(p), str(p)]
+    box += ["--ro-bind", str(exe.parent), str(exe.parent), "--bind", str(cwd), str(cwd), "--chdir", str(cwd), "--"]
     try:
-        return subprocess.run(argv, capture_output=True, timeout=20, env=_env(), stdin=subprocess.DEVNULL).returncode == 0
+        if subprocess.run([*box, str(exe), "--version"], capture_output=True, timeout=20, env=_env(), stdin=subprocess.DEVNULL).returncode == 0:
+            return box
     except (OSError, subprocess.TimeoutExpired):
-        return False
+        pass
+    raise AgentError("no_sandbox")
 
 
 def providers(refresh=False):
@@ -246,17 +257,22 @@ def start(project, provider, name, goal, actor, model="", lang="ko"):
         raise AgentError("no_scope")
     if free_mb() < MIN_FREE_MB:
         raise AgentError("low_memory")
+    sid, token = uuid.uuid4().hex[:12], secrets.token_urlsafe(32)
+    try:
+        _sandbox(p, _which(provider), _workdir(sid))
+    except AgentError:
+        shutil.rmtree(_workdir(sid), ignore_errors=True)
+        raise
     with _lock:
         if current():
+            shutil.rmtree(_workdir(sid), ignore_errors=True)
             raise AgentError("busy")
-        sid, token = uuid.uuid4().hex[:12], secrets.token_urlsafe(32)
         db.run("""INSERT INTO agent_sessions(id,project_id,name,provider,cli_version,model,lang,state,activity,token_hash,created,baseline,started_by)
                   VALUES(?,?,?,?,?,?,?,'connecting','starting',?,?,?,?)""", sid, project["id"], name.strip()[:100] or f"AI {sid}", provider, st["version"], model,
                lang, _hash(token), time.time(), json.dumps(snapshot(project["id"])), actor)
         _live[sid] = live = _Live(token)
-    boxed = bool(_sandbox(p, _which(provider), _workdir(sid)))
-    event(sid, "session.start", actor, provider=provider, version=st["version"], goal=goal, os_sandbox=boxed)
-    db.audit(actor, "ai_session_start", f"session={sid} provider={provider} project={project['id']} cloud_consent=yes os_sandbox={'yes' if boxed else 'no'}")
+    event(sid, "session.start", actor, provider=provider, version=st["version"], goal=goal, os_sandbox=True)
+    db.audit(actor, "ai_session_start", f"session={sid} provider={provider} project={project['id']} cloud_consent=yes os_sandbox=yes")
     live.inbox.put(goal)
     live.worker = threading.Thread(target=_worker, args=(sid, live), daemon=True)
     live.worker.start()
@@ -299,18 +315,18 @@ def _workdir(sid):
 
 
 def _clean(sid):
-    """Remove what the CLI kept of a finished session: its own transcript (observed project data) and our work folder.
+    """Remove what is left of a finished session: the work folder with the CLI's transcript, and Codex's index entry.
     The folder doubles as the to-do marker: it stays when the CLI could not delete, and the next start tries again."""
     s, cwd = get(sid), db.DATA_DIR / "agent" / sid
     if not s or not cwd.is_dir():
         return
-    argv, ok = PROVIDERS[s["provider"]].forget(_which(s["provider"]) or s["provider"], s, cwd), True
-    if argv:
-        try:
-            p = subprocess.run(argv, capture_output=True, text=True, timeout=60, env=_env(), stdin=subprocess.DEVNULL)
-            ok = p.returncode == 0 or "No Claude Code project data found" in p.stdout + p.stderr  # already gone
-        except (OSError, subprocess.TimeoutExpired):
-            ok = False
+    prov, ok = PROVIDERS[s["provider"]], True
+    try:
+        exe = os.path.realpath(_which(s["provider"]) or s["provider"])
+        if argv := prov.forget(exe, s):  # inside the sandbox: that is where this session's files are
+            ok = subprocess.run(_sandbox(prov, exe, cwd) + argv, capture_output=True, timeout=60, env=_env(), stdin=subprocess.DEVNULL).returncode == 0
+    except (OSError, subprocess.TimeoutExpired, AgentError):
+        ok = False
     if ok:
         shutil.rmtree(cwd, ignore_errors=True)
     event(sid, "session.cleanup", ok=ok)
