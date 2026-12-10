@@ -16,7 +16,7 @@ Version: see `VERSION` · Updated: 2026-12-11
 | 09-A | Standalone AI Security & Regression | Completed (1.5.0-dev, 로컬 브랜치, 미공개) — docs/AI_SECURITY_REPORT.md |
 | 08 | Red Team / Blue Team Integration Validation (FAC Aegis 연동) | Postponed — 두 제품을 단독으로 약 한 달 사용한 뒤 시작 |
 | 09 | Final Security & Regression (통합 이후) | Planned |
-| 10-A | Local AI Research Release | Completed (로컬 태그 `v1.5.0-local.1`, 개인 연구·교육 준비용, 미공개) — docs/LOCAL_RELEASE.md |
+| 10-A | Local AI Research Release | Completed (태그 `v1.5.0-local.2`, 개인 연구·교육 준비용, 미공개 · 비공개 백업 있음) — docs/LOCAL_RELEASE.md |
 | 10 | AI-Integrated Product Release (공개) | On hold — AI 제공사 이용 조건 검토 후 |
 
 AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 1.4.2에는 AI 기능이 없다.
