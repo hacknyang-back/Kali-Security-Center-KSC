@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased (main) — STEP 11: HackNyang Design System & Scout Branding (2026-12-12, UI만 변경, 새 태그·릴리스 없음)
+- **HackNyang Design System 1.0.0 통합**: 토큰 파일 `ksc/static/hn/hn-tokens.css`(수정 없음, 해시를 테스트가 고정) + KSC 청록·파란색 브랜드 `ksc.css`. 기존 변수는 `--hn-*` 별칭으로 연결해 기존 클래스·라이트/다크 테마 유지. 상태색(정상·주의·위험)은 브랜드색과 구분
+- **고해상도 Scout**: 전달받은 `HackNyang_KSC_real_REFERENCE.png`(1312×1199 투명 PNG)에서 `scout-ksc-{master,512,128,64,32}.png` 생성. 이전 남청색 고양이(`logo.svg`, `nyang-*.svg` 6종)는 제품 화면에서 제거. 출처·해시: `docs/brand/PROVENANCE.md`
+- **브랜드 캐릭터와 기능 아이콘 분리**: Scout는 브랜드·안내자 역할에만(사이드바·로그인·파비콘·정보·보고서 머리·안내 화면 히어로 1개씩·주 빈 상태·"KSC" 다이어그램 노드). Easy Center는 상단 큰 Scout 1개만 두고 하단 시나리오 카드 11개·단계 머리의 Scout 제거(분야 아이콘만). 상태 표시는 캐릭터가 아니라 상태 배지·아이콘
+- **교육형 UI 컴포넌트 5종**(`macros.html`): PrincipleCard, GuidedStepCard, SafeLabNotice(승인 범위 개수 표시, 범위가 비면 기본 거부 경고), EmptyLearningState, ToolCapabilityBadge(`tools.json` 분류 그대로: 직접 실습·결과 가져오기·외부 프로그램·학습)
+- 서버 Python 변경은 `ksc/app.py` 8줄(이미지 경로 전역, 읽기 전용 범위 개수 조회, 파비콘 경로). 범위 검증·실행·인증·감사 코드 변경 없음
+- 테스트: 기존 276개 전부 통과 + `tests/test_design.py` 4개 → **280 passed**. 기존 테스트의 변경은 `tests/test_m4.py`의 입력 파일 경로 1줄(제품에서 제거한 `logo.svg` → `tests/fixtures/sample-image.svg`, 단언 동일)
+- **v1.4.2 시점의 보안 검증(`docs/SECURITY_ASSURANCE_REPORT.md`)은 이번 변경 뒤 다시 실행하지 않았다**
+- README·스크린샷 개편: 최신 제품 화면 촬영, 이전 41장은 `docs/SCREENSHOTS.md`에 보존. 문서: `docs/design/`
+
 ## 1.4.2 Stable Baseline — 2026-12-10 (공개 기준선, 제품 코드 변경 없음)
 - AI Agent Boarding(STEP 07) 이전 단독 Scout의 안정 기준선으로 공개. README에 검증 결과·알려진 제한·개발 진행도 추가
 - 보안 기록 정정: 로그인 시도 제한을 '없음'으로 잘못 적었던 기록을 실제 동작(IP당 1분 5회 실패, 메모리 기반)으로 정정하고 회귀 테스트 추가. 상태는 잔여 위험으로 ACCEPTED RISK 유지

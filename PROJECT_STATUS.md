@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` · Updated: 2026-12-10
+Version: see `VERSION` · Updated: 2026-12-12
 
 ## 개발 진행도 (Roadmap)
 
@@ -12,12 +12,15 @@ Version: see `VERSION` · Updated: 2026-12-10
 | 04 | Deep Functional Audit & Remediation | Completed (1.4.1) |
 | 05 | Security Assurance & Trust Center | Completed (1.4.2) |
 | 06 | Stable Baseline Release | Completed (v1.4.2, 2026-12-10 GitHub 공개) |
-| 07 | AI Agent Boarding (Claude Code·Codex) | Planned |
-| 08 | Red Team / Blue Team Integration Validation (FAC Aegis 연동) | Planned |
-| 09 | Final Security & Regression | Planned |
-| 10 | AI-Integrated Product Release | Planned |
+| 07 | AI Agent Boarding (Claude Code·Codex) | 개발 완료, 미공개 (별도 비공개 브랜치, 이 main에는 없음) |
+| 09-A | Standalone AI Security & Regression | 개발 검증 완료, 미공개 (별도 비공개 브랜치) |
+| 08 | Red Team / Blue Team Integration Validation (FAC Aegis 연동) | Postponed — 두 제품을 단독으로 충분히 사용한 뒤 시작 |
+| 09 | Final Security & Regression (통합 이후) | Planned |
+| 10-A | Local AI Research Release | 로컬 전용, 미공개 |
+| 10 | AI-Integrated Public Release | On hold — AI 제공사 이용 조건 검토 후 |
+| 11 | HackNyang Design System & Scout Branding | Completed (2026-12-12, UI만 변경 · docs/design/README.md) |
 
-AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 1.4.2에는 AI 기능이 없다.
+AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 1.4.2와 이 main에는 AI 기능이 없다(AI는 별도 비공개 브랜치에서 개발, 공개 승인 전).
 
 | Milestone | State |
 |---|---|
@@ -111,7 +114,7 @@ STEP 07 AI Agent Boarding은 별도 작업. v1.4.2 기준선 이후 후보:
 4. 후보: BloodHound/Kismet/MobSF 가져오기, 보고서에 Easy Center 실습 요약
 5. curl 7.81(Ubuntu 22.04) 실물에서 웹 점검 확인(1.4.1에서 파서 수정, 형식은 자동 테스트로만 확인)
 6. README 스크린샷 중 nmap 실행·자산 화면은 실제 Kali에서 추가 촬영 필요
-7. README 스크린샷(docs/screenshots/)을 1.4 화면으로 다시 촬영(현재 새 화면은 docs/ui/after/에만 있음)
+7. README 대표 이미지는 STEP 11에서 최신 화면(`docs/screenshots/ksc-*.webp`)으로 교체. 이전 41장은 `docs/SCREENSHOTS.md`에 v1.4.2 시점 증거로 보존(필요하면 Kali에서 다시 촬영). 디자인 남은 과제: docs/design/README.md §7
 8. 보안 검증 BLOCKED 항목을 메모리 4GB 이상 환경에서 재실행: 수정 후 로그인 전 ZAP 전체 재스캔, ZAP DOM XSS 규칙, 전체 `scripts/ui_check.py`(/trust 포함)
 9. 재검사 후 `ksc/content/trust.json` 갱신 → `scripts/trust_md.py` → 지문은 `python -c "from ksc import trust; print(trust.fingerprint())"`
 10. 감사 미수정 Low(AUD-13): 조작된 요청(숫자 아닌 설정 값 등)에 FastAPI 기본 422 JSON — docs/verification/REMEDIATION_REPORT.md
