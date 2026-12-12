@@ -8,4 +8,4 @@
     <td>{% for tl in f.source_tool.split(',') %}<span class="chip">{{ tl }}</span> {% endfor %}</td>
     <td style="white-space:nowrap">{{ fmt_ts(f.last_seen) }}</td></tr>{% endfor %}</tbody>
 </table></div>
-{% else %}{{ m.empty(t('findings.empty'), t('findings.empty.desc'), 'guard') }}{% endif %}
+{% else %}{{ m.empty(t('findings.empty'), t('findings.empty.desc'), 'guard', learn='vuln-missing-headers') }}{% endif %}

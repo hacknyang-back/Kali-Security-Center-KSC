@@ -42,7 +42,7 @@
       {% endfor %}
     </section>
   </div>
-  {% call m.learn_panel(t('kb.learn.title'), 'learn') %}
+  {% call m.principle_card(t('kb.learn.title'), 'learn') %}
     <p>{{ t('kb.learn.body') }}</p>
     <ul>{% for k in ['1','2','3'] %}<li>{{ t('kb.learn.p' ~ k) }}</li>{% endfor %}</ul>
     <div class="alert warn">{{ m.icon('alert') }}<span>{{ t('kb.learn.cvss') }}</span></div>

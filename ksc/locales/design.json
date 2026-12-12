@@ -1,0 +1,8 @@
+{
+"ed.principle.tag": ["교육용 설명 · 내 데이터 아님", "Explanation · not your data"],
+"ed.safe.title": ["승인된 범위 안에서만 실행됩니다", "Runs only inside your approved scope"],
+"ed.safe.body": ["범위 {n}개 · 범위 밖 대상은 실행 전에 거부되고, 모든 실행은 작업 이력과 감사 로그에 남습니다.", "Scope: {n} · targets outside it are refused before anything runs, and every run is kept in the job history and audit log."],
+"ed.safe.empty": ["범위가 비어 있어 어떤 대상도 실행되지 않습니다(기본 거부). 허가받은 실습 대상을 먼저 범위에 추가하세요.", "The scope is empty, so nothing will run (default deny). Add an authorised lab target to the scope first."],
+"ed.safe.edit": ["범위 보기", "View scope"],
+"ed.empty.learn": ["먼저 배우기", "Learn first"]
+}

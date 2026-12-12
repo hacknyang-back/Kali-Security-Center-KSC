@@ -7,7 +7,7 @@
     {% if rows %}
     <div class="table-wrap" data-grid><table>
       <thead><tr><th>{{ t('project.name') }}</th><th>{{ t('project.purpose') }}</th><th class="num">{{ t('scope') }}</th><th class="num">{{ t('kpi.assets') }}</th><th class="num">{{ t('kpi.findings') }}</th><th class="num">{{ t('kpi.jobs') }}</th><th>{{ t('project.status') }}</th></tr></thead>
-      <tbody>{% for p in rows %}<tr>
+      <tbody>{% for p in rows %}<tr{% if project and p.id == project.id %} aria-current="true"{% endif %}>
         <td><a href="/projects/{{ p.id }}"><b>{{ p.name }}</b></a><div class="help">{{ fmt_ts(p.created) }}</div></td>
         <td class="ellipsis">{{ p.purpose or '-' }}</td><td class="num">{{ p.scope_n }}</td><td class="num">{{ p.assets_n }}</td><td class="num">{{ p.findings_n }}</td><td class="num">{{ p.jobs_n }}</td>
         <td><span class="badge {{ 'ok' if p.status == 'active' else 'sev-info' }}">{{ t('pstatus.' ~ p.status) }}</span></td></tr>{% endfor %}
@@ -23,7 +23,7 @@
       <div class="field"><label for="pd">{{ t('project.description') }}</label><textarea id="pd" name="description" maxlength="2000"></textarea></div>
       <button class="btn primary">{{ t('create') }}</button>
     </form>
-    {% call m.learn_panel(t('projects.learn.title')) %}<p>{{ t('projects.learn.body') }}</p><ul>{% for k in ['1','2','3'] %}<li>{{ t('projects.learn.p' ~ k) }}</li>{% endfor %}</ul>{% endcall %}
+    {% call m.principle_card(t('projects.learn.title')) %}<p>{{ t('projects.learn.body') }}</p><ul>{% for k in ['1','2','3'] %}<li>{{ t('projects.learn.p' ~ k) }}</li>{% endfor %}</ul>{% endcall %}
   </div>
 </div>
 {% endblock %}

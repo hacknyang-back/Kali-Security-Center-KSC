@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head"><div class="grow"><div class="crumb">{{ m.icon('globe','sm') }} {{ t('navg.' ~ nav_group) }}</div><h1>{{ t('nav.web') }}</h1><p>{{ t('web.desc') }}</p></div></div>
 {% include '_related_tools.html' %}
-{{ m.demo_banner() }}
+{{ m.safe_lab_notice() }}
 <div class="grid g3" style="align-items:start;margin-bottom:1rem">
   {{ m.toolform('webcheck', specs.webcheck, inst.webcheck, targets, target) }}
   {{ m.toolform('sslscan', specs.sslscan, inst.sslscan, targets, target) }}
@@ -26,7 +26,7 @@
     </section>{% endif %}
   </div>
   <div>
-  {% call m.learn_panel(t('web.learn.title'), 'learn') %}
+  {% call m.principle_card(t('web.learn.title'), 'learn') %}
     <p>{{ t('web.learn.body') }}</p>
     {% include '_viz_http.html' %}
     <ul>{% for k in ['1','2','3'] %}<li>{{ t('web.learn.p' ~ k) }}</li>{% endfor %}</ul>

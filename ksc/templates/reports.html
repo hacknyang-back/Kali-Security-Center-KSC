@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% import 'macros.html' as m with context %}
 {% block title %}{{ t('nav.reports') }}{% endblock %}
 {% macro rep_learn() %}
-  {% call m.learn_panel(t('rep.learn.title'), 'ok') %}
+  {% call m.principle_card(t('rep.learn.title'), 'ok') %}
     <p>{{ t('rep.learn.body') }}</p>
     <ul>{% for k in ['1','2','3'] %}<li>{{ t('rep.learn.p' ~ k) }}</li>{% endfor %}</ul>
   {% endcall %}

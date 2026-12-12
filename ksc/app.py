@@ -34,6 +34,9 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.router.routes += agent_mcp.http_app.routes  # POST /api/mcp; guard() admits only a live AI session token
 tpl = Jinja2Templates(directory=BASE / "templates")
+# One place to swap the temporary Scout for the official asset (docs/brand/PROVENANCE.md); roles map to plain system icons.
+tpl.env.globals["SCOUT_IMG"] = "/static/img/scout/scout-temp-ref.png"
+tpl.env.globals["SCOUT_ROLE_ICON"] = {"detect": "search", "guard": "shield", "hack": "terminal", "learn": "book", "ok": "check"}
 tpl.env.filters["fromjson"] = json.loads
 runner.PARSERS["nmap"] = nmap.parse_job
 runner.PARSERS.update({k: v.parse for k, v in webtools.TOOLS.items()})
@@ -109,7 +112,7 @@ def page(req: Request, name: str, **ctx):
     ctx.update(p, request=req, sess=req.state.sess, version=VERSION, nav=NAV,
                t=lambda k, **kw: i18n.t(lang, k, **kw), L=lambda o: i18n.L(o, lang),
                untranslated=lambda o: i18n.missing(o, lang),
-               project=current_project(req), projects=db.q("SELECT id,name FROM projects ORDER BY id DESC"),
+               project=(proj := current_project(req)), scope_n=(db.one("SELECT COUNT(*) n FROM scope WHERE project_id=? AND exclude=0", proj["id"])["n"] if proj else 0), projects=db.q("SELECT id,name FROM projects ORDER BY id DESC"),
                ai=agent.current(), path=req.url.path, nav_group=nav_group(req.url.path), fmt_ts=fmt_ts, fmt_dur=fmt_dur, fmt_bytes=fmt_bytes, severities=SEVERITIES,
                port_card=content.port_card, card=content.get, samples=content.samples, ftitle=lambda f: findings.title(f, lang),
                area_tools=tools.for_area, area_comps=lambda a: [c for c in content.comparisons()
@@ -1064,7 +1067,7 @@ def version():
 
 @app.get("/favicon.ico")
 def favicon():
-    return Response((BASE / "static/img/logo.svg").read_bytes(), media_type="image/svg+xml")
+    return Response((BASE / "static/img/scout/scout-temp-32.png").read_bytes(), media_type="image/png")
 
 
 # ---------- Easy Center: guided labs over the same engine (scope/run/import/labs), progress kept per project ----------

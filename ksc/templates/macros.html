@@ -1,5 +1,10 @@
 {% macro icon(name, cls='') %}<svg class="icon {{ cls }}" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"/></svg>{% endmacro %}
 
+{# Scout: the ONE representative mascot (static/img/scout, see docs/brand/PROVENANCE.md). Face is never redrawn or recoloured.
+   role = which teaching job the slot has; shown as a plain system icon beside Scout (search=explore/analyse, shield=protect, book=principle, terminal=run, check=done),
+   so there are no per-role character variants to maintain. Status (ok/warn/error) is never drawn as a character — use sev()/status(). #}
+{% macro scout(role='', size='md') %}<span class="scout s-{{ size }}" aria-hidden="true"><img src="{{ SCOUT_IMG }}" alt="" width="111" height="96">{% if role in SCOUT_ROLE_ICON %}<span class="scout-role r-{{ role }}">{{ icon(SCOUT_ROLE_ICON[role]) }}</span>{% endif %}</span>{% endmacro %}
+
 {% macro sev(s) %}<span class="badge sev-{{ s }}">{{ t('sev.' ~ s) }}</span>{% endmacro %}
 
 {% macro status(s) %}<span class="badge st-{{ s }}">{{ t('job.' ~ s) }}</span>{% endmacro %}
@@ -14,16 +19,34 @@
 
 {% macro port_chip(port, proto='tcp') %}{% set c = port_card(port) %}{% if c %}<a class="chip" href="/learn/{{ c.id }}" title="{{ L(c.title) }}">{{ port }}/{{ proto }}</a>{% else %}<span class="chip">{{ port }}/{{ proto }}</span>{% endif %}{% endmacro %}
 
-{% macro empty(title, text='', img='detect', action=None, href='') %}
-<div class="empty"><img src="/static/img/nyang-{{ img }}.svg" alt=""><h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}{% if action %}<a class="btn primary" href="{{ href }}">{{ action }}</a>{% endif %}</div>
+{# EmptyLearningState: the one empty-state shape (Scout + what is missing + what to do next + optional "learn first" card). `learn` = learning card id. #}
+{% macro empty(title, text='', img='detect', action=None, href='', learn=None) %}
+<div class="empty" data-component="empty-learning-state">{{ scout(img, 'lg') }}<h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}
+  {% if action %}<a class="btn primary" href="{{ href }}">{{ action }}</a>{% endif %}
+  {% if learn and card(learn) %}<a class="empty-learn" href="/learn/{{ learn }}">{{ icon('book', 'sm') }} {{ t('ed.empty.learn') }}: {{ L(card(learn).title) }}</a>{% endif %}</div>
 {% endmacro %}
 
-{% macro learn_panel(title, img='learn') %}
-<aside class="learn-panel learn-only">
-  <div class="lp-head"><img src="/static/img/nyang-{{ img }}.svg" alt=""><div><b>{{ t('learning_mode') }}</b><h3>{{ title }}</h3></div></div>
+{# PrincipleCard: how a tool/concept works. Always tagged as explanation, never mixed with the user's own data (real results use real_data / sample badges). #}
+{% macro principle_card(title, img='learn') %}
+<aside class="learn-panel principle-card learn-only" data-component="principle-card">
+  <div class="lp-head">{{ scout(img, 'md') }}<div><b>{{ t('learning_mode') }}</b><h3>{{ title }}</h3><span class="edu-label lp-tag">{{ t('ed.principle.tag') }}</span></div></div>
   {{ caller() }}
 </aside>
 {% endmacro %}
+
+{# ToolCapabilityBadge: what KSC really does with a tool (run | import | external | learn, from tools.json). External/learn never claim KSC runs them. #}
+{% macro capability(mode, href='') %}{% set ic = {'run': 'play', 'import': 'layers', 'external': 'external', 'learn': 'book'}[mode] %}
+<{{ 'a' if href else 'span' }} class="mtag md-{{ mode }}" data-capability="{{ mode }}" title="{{ t('mode.' ~ mode ~ '.d') }}"{% if href %} href="{{ href }}"{% endif %}>{{ icon(ic, 'sm') }}{{ t('mode.' ~ mode) }}</{{ 'a' if href else 'span' }}>{% endmacro %}
+
+{# GuidedStepCard: discover -> experience -> understand -> master (the Easy Center learning flow; content in easy.j.* strings). #}
+{% macro guided_steps() %}<ol class="guided-steps" data-component="guided-step-card" aria-label="{{ t('easy.journey') }}">{% for k in ('discover','experience','understand','master') %}<li><span class="gs-n">{{ loop.index }}</span><div><b>{{ t('easy.j.' ~ k) }}</b><span>{{ t('easy.j.' ~ k ~ '.d') }}</span></div></li>{% endfor %}</ol>{% endmacro %}
+
+{# SafeLabNotice: before a run screen, say plainly what the approved scope allows. No project = teaching mode (nothing executes). #}
+{% macro safe_lab_notice() %}{% if not project %}
+<div class="alert demo">{{ icon('cap') }}<div class="grow"><b>{{ t('demo.title') }}</b><span>{{ t('demo.desc') }}</span></div><a class="btn sm" href="/projects">{{ icon('plus','sm') }} {{ t('project.new') }}</a></div>
+{% else %}
+<div class="alert safe{{ ' warn' if not scope_n }}" data-component="safe-lab-notice">{{ icon('shield') }}<div class="grow"><b>{{ t('ed.safe.title') }}</b><span>{{ t('ed.safe.body', n=scope_n) if scope_n else t('ed.safe.empty') }}</span></div><a class="btn sm" href="/projects/{{ project.id }}#scope">{{ icon('target','sm') }} {{ t('ed.safe.edit') }}</a></div>
+{% endif %}{% endmacro %}
 
 {% macro cmd_block() %}
 <span class="label-tag">{{ t('cmd.planned') }}</span>

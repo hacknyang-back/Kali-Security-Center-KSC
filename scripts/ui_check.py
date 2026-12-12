@@ -124,7 +124,7 @@ def m4_flow(pg):
     pg.click("a[href^='/jobs/'] >> text=tshark"); pg.wait_for_selector(".badge.st-success, .badge.st-failed", timeout=60_000)
     pg.wait_for_timeout(2500); pg.goto(pg.url); pg.screenshot(path=OUT / "m4-capture-analysis.png", full_page=True)
     print("  tshark   ->", pg.url.rsplit("/", 1)[1], pg.inner_text("[data-job-status]"))
-    for page, kind, file in [("/traffic", "pcap", fx / "lab.pcapng"), ("/forensics", "forensics", Path(__file__).parent.parent / "ksc/static/img/logo.svg"),
+    for page, kind, file in [("/traffic", "pcap", fx / "lab.pcapng"), ("/forensics", "forensics", fx / "sample-image.svg"),
                              ("/vulns", "openvas", fx / "import/openvas.xml"), ("/threat", "suricata", fx / "import/eve.json"),
                              ("/ad", "pingcastle", fx / "import/pingcastle.xml"), ("/container", "trivy", fx / "import/trivy.json"),
                              ("/container", "checkov", fx / "import/checkov.json"), ("/system", "lynis", fx / "import/lynis-report.dat"),

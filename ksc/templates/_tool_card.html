@@ -6,5 +6,5 @@
     <span class="tst tst-{{ tl.status }}" title="{{ t('tst.' ~ tl.status) }}"><i></i>{{ t('tst.' ~ tl.status) }}</span>
   </div>
   <p>{{ L(tl.purpose) | truncate(96) }}</p>
-  <div class="tc-tags"><span class="mtag md-{{ tl.mode }}">{{ t('mode.' ~ tl.mode) }}</span>{% if easy_tools is defined and tl.id in easy_tools %}<span class="mtag md-easy">{{ m.icon('spark','sm') }} Easy</span>{% endif %}</div>
+  <div class="tc-tags">{{ m.capability(tl.mode) }}{% if easy_tools is defined and tl.id in easy_tools %}<span class="mtag md-easy">{{ m.icon('spark','sm') }} Easy</span>{% endif %}</div>
 </a>

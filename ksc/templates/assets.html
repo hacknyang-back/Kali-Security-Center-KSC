@@ -16,6 +16,6 @@
       <td>{% for p in (a.portlist or '').split(', ') if p %}{{ m.port_chip(p | int) }} {% endfor %}</td>
       <td class="num">{{ a.findings }}</td><td style="white-space:nowrap">{{ fmt_ts(a.last_seen) }}</td></tr>{% endfor %}</tbody>
   </table></div>
-  {% else %}{{ m.empty(t('dash.no_assets'), t('dash.no_assets.desc'), 'detect', t('nav.discovery'), '/discovery') }}{% endif %}
+  {% else %}{{ m.empty(t('dash.no_assets'), t('dash.no_assets.desc'), 'detect', t('nav.discovery'), '/discovery', learn='concept-ip') }}{% endif %}
 </div>
 {% endblock %}

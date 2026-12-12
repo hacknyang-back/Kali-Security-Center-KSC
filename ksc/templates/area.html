@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head"><div class="grow"><div class="crumb">{{ m.icon(icon,'sm') }} {{ t('navg.' ~ nav_group) }}</div><h1>{{ t('nav.' ~ area) }}</h1><p>{{ t('a.' ~ area ~ '.desc') }}</p></div></div>
 {% include '_related_tools.html' %}
-{{ m.demo_banner() }}
+{{ m.safe_lab_notice() }}
 <div class="split">
   <div>
     <div class="grid g2" style="align-items:start;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
@@ -60,7 +60,7 @@
       </tbody></table></div></section>{% endif %}
   </div>
   <div>
-  {% call m.learn_panel(L(acard.title), acard.nyang or 'learn') %}
+  {% call m.principle_card(L(acard.title), acard.nyang or 'learn') %}
     <p>{{ L(acard.summary) }}</p>
     {% if acard.viz %}{% include '_viz_' ~ acard.viz ~ '.html' %}{% endif %}
     {% for sct in acard.sections[:2] %}<details class="learn-more" {% if loop.first %}open{% endif %}><summary>{{ L(sct.h) }}</summary><p style="margin-top:.5rem;white-space:pre-line">{{ L(sct.body) }}</p></details>{% endfor %}

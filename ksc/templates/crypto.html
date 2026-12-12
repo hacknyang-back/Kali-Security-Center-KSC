@@ -12,7 +12,7 @@
 
   {% include '_lab_cert.html' %}
 
-  {% call m.learn_panel(t('crypto.learn.title'), 'learn') %}
+  {% call m.principle_card(t('crypto.learn.title'), 'learn') %}
     {% include '_viz_hash.html' %}
     <span class="label-tag">{{ t('crypto.cards') }}</span>
     <ul style="padding-left:1.1rem;margin:0">{% for c in cards %}<li><a href="/learn/{{ c.id }}">{{ L(c.title) }}</a></li>{% endfor %}</ul>

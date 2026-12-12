@@ -15,7 +15,7 @@
 <div class="easy-main">
 <section class="card step-card">
   <div class="step-head">
-    <img src="/static/img/nyang-{{ s.nyang if st.kind != 'summary' else 'ok' }}.svg" alt="">
+    {{ m.scout(s.nyang if st.kind != 'summary' else 'ok', 'md') }}
     <div class="grow"><span class="step-no">{{ t('easy.step_of', i=i + 1, n=n) }}{% if st.optional %} · {{ t('easy.optional') }}{% endif %}</span>
       <h2>{{ L(st.title) }}</h2><p class="goal">{{ L(st.goal) }}</p></div>
   </div>
@@ -35,7 +35,7 @@
     {% if suggest %}<p class="lead" style="margin-top:1rem">{{ t('easy.net.found') }}</p>
     <div class="choices">{% for v in suggest %}<form method="post" action="/projects/{{ project.id }}/scope"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="value" value="{{ v }}"><input type="hidden" name="note" value="Easy Center"><input type="hidden" name="next" value="{{ here }}">
       <button class="choice add">{{ m.icon('plus') }}<b class="mono">{{ v }}</b><span>{{ t('easy.net.add') }}</span></button></form>{% endfor %}</div>{% endif %}
-    {% if not nets and not suggest %}{{ m.empty(t('easy.net.none'), t('easy.net.none.d'), 'detect', t('easy.net.manual'), '/projects/' ~ project.id ~ '#scope') }}{% endif %}
+    {% if not nets and not suggest %}{{ m.empty(t('easy.net.none'), t('easy.net.none.d'), 'detect', t('easy.net.manual'), '/projects/' ~ project.id ~ '#scope', learn='concept-ip') }}{% endif %}
     <p class="help" style="margin-top:.8rem">{{ t('easy.net.why') }} <a href="/projects/{{ project.id }}#scope">{{ t('easy.net.manual') }} →</a></p>
   {% endif %}
 

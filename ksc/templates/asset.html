@@ -31,7 +31,7 @@
       {% else %}<p class="help">{{ t('asset.findings.none') }}</p>{% endif %}
     </section>
   </div>
-  {% call m.learn_panel(t('asset.learn.title'), 'detect') %}
+  {% call m.principle_card(t('asset.learn.title'), 'detect') %}
     <p>{{ t('asset.learn.body') }}</p>
     <ul>{% for k in ['1','2','3'] %}<li>{{ t('asset.learn.p' ~ k) }}</li>{% endfor %}</ul>
     {{ m.cmd('nmap -sV -p ' ~ (svcs | selectattr('state','equalto','open') | map(attribute='port') | join(',') or '1-1000') ~ ' ' ~ a.ip) }}

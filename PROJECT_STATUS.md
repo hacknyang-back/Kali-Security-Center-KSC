@@ -17,6 +17,7 @@ Version: see `VERSION` · Updated: 2026-12-11
 | 08 | Red Team / Blue Team Integration Validation (FAC Aegis 연동) | Postponed — 두 제품을 단독으로 약 한 달 사용한 뒤 시작 |
 | 09 | Final Security & Regression (통합 이후) | Planned |
 | 10-A | Local AI Research Release | Completed (태그 `v1.5.0-local.2`, 개인 연구·교육 준비용, 미공개 · 비공개 백업 있음) — docs/LOCAL_RELEASE.md |
+| UI-DS | HackNyang Design System·Scout 통합 | 구현·검증 완료 (브랜치 `feature/hacknyang-design-system`, 로컬 커밋, 미공개 · 임시 Scout 자산) — docs/design/README.md |
 | 10 | AI-Integrated Product Release (공개) | On hold — AI 제공사 이용 조건 검토 후 |
 
 AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 1.4.2에는 AI 기능이 없다.
@@ -112,6 +113,7 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 **개발 종료(2026-12-11):** 로컬 연구 버전으로 보존하고 단독 사용 기간에 들어간다. 사용 경험과 개선 후보는 `docs/USER_FEEDBACK.md`에 모은다. Python 보안 업데이트는 별도 작업이다.
 
 다음에 이어서 할 때:
+- 디자인: 정식 Scout 투명 PNG/SVG를 받으면 `ksc/static/img/scout/scout-temp-*` 교체 + `ksc/app.py`의 `SCOUT_IMG`·파비콘 경로 + `docs/brand/PROVENANCE.md` 상태 갱신. README 스크린샷 41장 재촬영(남은 과제 전체: docs/design/README.md §7)
 - STEP 08: 실험 기록 형식(`hacknyang.experiment/1`)을 FAC Aegis와 합의, 실험 ID 공유·시계 동기화, Mission 01 네트워크(현재 Kali 트래픽은 Aegis를 거치지 않음), 정상 서비스 유지율 측정기
 - 공개 전 필수: AI 제공사 약관 확인(배포 적합성 BLOCKED), 세션 중 로그인 토큰 갱신·실제 사용 한도·로그인 만료 확인
 - 작은 개선 후보: 대상이 연결을 거부해도 whatweb이 종료 코드 0을 내어 작업이 "성공"으로 표시됨(1.4.2와 동일)

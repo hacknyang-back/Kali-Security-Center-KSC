@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0-dev — 디자인 시스템·Scout 통합 (브랜치 `feature/hacknyang-design-system`, 2026-12-12, 미공개, 기능·API 변경 없음)
+- HackNyang Design System 1.0.0 토큰 통합(`ksc/static/hn/`): KSC 변수를 `--hn-*` 별칭으로 연결, KSC 브랜드(청록·파란색) 파일, 라이트/다크가 한 곳에서 바뀜. 패널 머리 띠·4px 배지·선택 행 막대
+- Scout 마스코트 통일: 남청색 KSC 자체 고양이(`logo.svg`, `nyang-*.svg` 6종) 제거 → Scout 한 자산 + 일반 역할 아이콘(`scout()` 매크로), 코드 참조 27곳 교체. **임시 자산**(참고 이미지에서 추출, 111×96) — `docs/brand/PROVENANCE.md`
+- 교육형 컴포넌트: PrincipleCard·GuidedStepCard·SafeLabNotice(실제 범위 개수·빈 범위 경고)·EmptyLearningState·ToolCapabilityBadge
+- 테스트 +4(`tests/test_design.py`), `tests/test_m4.py` 입력 파일 경로 1줄 변경, `scripts/design_shots.py` 추가. 기록: `docs/design/`
+
 ## 1.5.0-dev — 로컬 연구 버전 `v1.5.0-local.2`, 2026-12-11, 미공개 (STEP 07 AI Agent Boarding, STEP 09-A 보안 검증, STEP 10-A 로컬 보존)
 - **local.2 보안 수정**: AI CLI 격리를 빈 공간에 필요한 것만 넣는 방식으로 변경(이동식 매체·시스템 서비스 소켓·화면 서버 차단, 커널 6.12 이상 필요), 가져온 결과에만 있는 호스트 IP를 AI에 보내지 않음, 격리 범위를 잘못 적은 기록 정정
 - STEP 10-A(local.1): 설치본과 검증 코드 일치 확인, 설치 패키지 목록 기록, 의존성 '버전 고정' 기록 정정. 제품 코드 변경 없음
