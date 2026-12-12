@@ -210,7 +210,7 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 
 <a href="docs/screenshots/ksc-trust.webp"><img src="docs/screenshots/ksc-trust.webp" alt="보안 검증 · Security & Trust 화면" width="100%"></a>
 
-<sub>앱의 관리 → 보안 검증 화면. 실행 중인 빌드가 검증한 빌드와 다르면 경고가 표시됩니다.</sub>
+<sub>앱의 관리 → 보안 검증 화면. 실행 중인 빌드가 검증한 빌드와 다르면 경고가 표시되며, 이 스크린샷의 빨간 경고가 그 예입니다. v1.4.2 이후 UI 변경(STEP 11)로 빌드가 검증 당시와 달라졌고 **보안 검증을 다시 하지 않았다**는 뜻입니다.</sub>
 
 | 분야 | 도구 | 결과 |
 | --- | --- | --- |
