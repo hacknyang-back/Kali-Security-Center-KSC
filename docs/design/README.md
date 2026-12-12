@@ -1,4 +1,4 @@
-# HackNyang Design System 통합 · Scout 브랜드 통일 (브랜치 `feature/hacknyang-design-system`)
+# HackNyang Design System 통합 · Scout 브랜드 통일 (STEP 11)
 
 KSC의 진단·교육 기능은 그대로 두고 **화면 계층만** 바꿨다. 백엔드 실행·범위 검증·인증·감사 로그 코드는 변경하지 않았다(`app.py`는 템플릿 전역 2개, 템플릿 변수 1개 `scope_n`(범위 개수 읽기 전용 COUNT), 파비콘 경로만 수정).
 
@@ -37,7 +37,7 @@ KSC의 진단·교육 기능은 그대로 두고 **화면 계층만** 바꿨다.
 - 승인 범위가 실행 화면마다 눈에 보임(범위가 비면 경고), 빈 화면이 "무엇을 할지 + 먼저 배울 것"까지 안내
 - 도구 지원 형태가 아이콘+글자로 구분(색만으로 구분하지 않음)
 - 라이트/다크가 공통 토큰 한 곳에서 바뀜
-- 비교 캡처: `docs/design/before|after|before-empty|after-empty/` (각 24장 webp: ko 다크·라이트 1440, 420px, 영어 다크 Easy, 로그인). `scripts/design_shots.py`로 재현
+- 비교 캡처: `docs/design/before|after|before-empty|after-empty/` (webp 26~29장: ko 다크·라이트 1440, 420px, 영어 다크 Easy, 로그인, `after*`는 AI 탑승 센터 포함). `scripts/design_shots.py`로 재현. 변경 전 = 공개 v1.4.2 UI(공개 master 코드), 변경 후 = AI 통합 main 코드로 촬영하며 호스트의 사설 IP는 가렸다
 
 ## 5. 검증 (2026-12-12)
 - 자동 테스트: 기존 373개 전부 통과 + 신규 `tests/test_design.py` 4개 → **377 passed**. 기존 테스트 변경: `tests/test_m4.py`의 입력 파일 **경로 1줄**(제품에서 제거된 `logo.svg` → 같은 파일을 옮긴 `tests/fixtures/sample-image.svg`; 단언은 그대로 `image/svg+xml`) — 통과를 위해 단언을 바꾼 것은 없음
@@ -67,3 +67,9 @@ KSC의 진단·교육 기능은 그대로 두고 **화면 계층만** 바꿨다.
 - About: 이전 111px 원본을 140px로 늘려 흐렸으나, 지금은 512px 원본을 168px로 표시(3배 과표본)
 - 검증: 자동 테스트 377개 통과(Scout 배치 상한 테스트로 교체: `/easy` 1·`/tools` 1·`/learn` 1·교육 카드·실행 화면 0, 카드 영역 Scout 0), 30개 화면 이미지 로딩·옛 고양이·임시 참조 0, 전체 캡처 sweep(ko/en·다크/라이트·768/420)에서 콘솔·HTTP 오류·가로 넘침 0
 - 남은 이슈: 래스터 PNG뿐(SVG 없음, 큰 인쇄·초고해상도 확대 한계), 최종 원본 여부 소유자 확인 필요, README 스크린샷 41장은 이전 UI, 아직 1차의 미검증 항목(§6) 유지
+
+## 9. main 통합 (2026-12-12)
+- `kali-security-center-ai`의 `main`을 단일 개발 기준선으로 만들었다. AI 개발·디자인 브랜치(`feature/hacknyang-design-system`, AI 커밋 위에 쌓임)에서 임시 브랜치 `integration/ai-design`을 만들고, 공개 master 위에 디자인만 체리픽해 올려 두었던 `main`(`793b78a`: README·스크린샷·STEP 11 기록)을 **병합 커밋으로 합쳤다.** 이력은 재작성하지 않았고 두 브랜치는 보존한다.
+- **충돌 해결**: 제품·테스트 코드의 충돌은 없었다(`ksc/`·`tests/`는 디자인 브랜치와 동일). `ksc/app.py`는 AI 세션 객체와 `scope_n`을 모두 유지, `scripts/design_shots.py`는 IP 마스킹 + `/ai` 화면 포함, README·CHANGELOG·PROJECT_STATUS는 두 기록을 합쳐 AI의 실제 상태(개발 완료·미공개)로 정리, 캡처 이미지는 통합 빌드로 다시 촬영했다. `SHA256SUMS`는 `scripts/make_checksums.sh`로 다시 만들었다.
+- **통합 코드 검증**: 자동 테스트 377개 통과(AI 테스트 포함, 비활성화·스킵 없음). 브라우저: 30개 화면 이미지 로딩 문제 0(`<img>` 34, SVG `<image>` 6), AI 탑승 센터 포함 전체 캡처 sweep(ko/en·다크/라이트·1440/420, 프로젝트 있음/없음)에서 콘솔·HTTP 오류와 가로 넘침 0, 키보드 포커스·테마/언어 전환·레일 접기·모바일 메뉴 동작. AI 경계: 로그인 없는 `/ai`는 로그인으로 이동(303), 토큰 없는/잘못된 `/api/mcp`는 401.
+- **하지 않은 것**: 실제 AI 세션(구독 사용량 소비)은 시작하지 않았다. AI 세션 동작은 기존 AI 자동 테스트와 이전 실연동 기록(`docs/AI_BOARDING.md`)에 의존한다. STEP 09-A·1.4.2의 보안 검증은 이번 통합 뒤 다시 실행하지 않았다.

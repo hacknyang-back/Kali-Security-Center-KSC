@@ -2,9 +2,9 @@
 
 <img src="docs/screenshots/banner.webp" alt="HackNyang KSC — Kali Security Center" width="100%">
 
-# HackNyang KSC Scout
+# HackNyang KSC
 
-**Kali Security Center** · Kali Linux 보안 진단 및 실습 교육 플랫폼<br>
+**Kali Security Center** · 마스코트 **Scout** · Kali Linux 보안 진단 및 실습 교육 플랫폼<br>
 <sub>Run real security tools on authorized targets, and learn what they do.</sub>
 
 ![Kali Linux](https://img.shields.io/badge/Kali_Linux-557C94?logo=kalilinux&logoColor=white)
@@ -13,19 +13,22 @@
 ![Port 8001](https://img.shields.io/badge/Port-8001-blue)
 ![Language](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-English-8957e5)
 ![Education](https://img.shields.io/badge/%EC%8B%A4%EC%8A%B5%C2%B7%EA%B5%90%EC%9C%A1-HackNyang-f59e0b)
-![Version](https://img.shields.io/badge/version-1.4.2-555)
+![Version](https://img.shields.io/badge/dev-1.5.0--dev-555)
+![Release](https://img.shields.io/badge/public_release-v1.4.2-2ea44f)
 
-[빠른 시작](#빠른-시작) · [핵심 기능](#핵심-기능) · [화면 둘러보기](#화면-둘러보기) · [실습 흐름](#실습-흐름) · [검증 결과](#검증-결과-v142) · [개발 진행도](#개발-진행도) · [주의사항](#주의사항) · [문서](#문서)
+[빠른 시작](#빠른-시작) · [핵심 기능](#핵심-기능) · [화면 둘러보기](#화면-둘러보기) · [Easy Center](#easy-center--안내를-따라-하는-실습) · [승인 범위](#프로젝트승인-범위-기반-보안-구조) · [Security & Trust](#security-assurance--trust-center) · [AI 탑승](#ai-agent-boarding--개발-중-미공개) · [개발 진행도](#개발-진행도) · [설치](#빠른-시작) · [문서](#문서)
 
 </div>
 
 ---
 
-**HackNyang KSC Scout**(Kali Security Center)는 **허가된 대상**을 점검하고, 결과의 의미와 조치 방법까지 익히는 로컬 웹 콘솔입니다. 실행 전에 실제 명령어와 옵션 설명을 보여 주고, 발견 사항을 조치·재검증·보고서로 이어 줍니다. KSC 자체가 하나의 살아 있는 정보보안 교재를 목표로 합니다.
+**HackNyang KSC**(Kali Security Center, 마스코트 Scout)는 **허가된 대상**을 점검하고, 결과의 의미와 조치 방법까지 익히는 로컬 웹 콘솔입니다. 실행 전에 실제 명령어와 옵션 설명을 보여 주고, 발견 사항을 조치·재검증·보고서로 이어 줍니다. KSC 자체가 하나의 살아 있는 정보보안 교재를 목표로 합니다.
 
-<a href="docs/screenshots/kali-dashboard.webp"><img src="docs/screenshots/kali-dashboard.webp" alt="Kali Linux에서 실행한 KSC 대시보드" width="100%"></a>
+> **이 저장소의 `main`은 KSC의 단일 공식 개발 기준선(`1.5.0-dev`)입니다.** 공개 릴리스 v1.4.2의 모든 기능에 **AI Agent Boarding(미공개 개발 기능)**, HackNyang Design System 1.0.0, 고해상도 Scout가 함께 들어 있습니다. 공개 안정 버전은 여전히 v1.4.2이며 AI 기능은 아직 공개하지 않았습니다.
 
-<sub>Kali Linux에서 실행한 대시보드. 호스트명과 IP 주소는 가렸습니다.</sub>
+<a href="docs/screenshots/ksc-dashboard.webp"><img src="docs/screenshots/ksc-dashboard.webp" alt="KSC 대시보드 — Kali 시스템 상태와 Scout 시작 안내" width="100%"></a>
+
+<sub>Kali Linux에서 실행한 최신 대시보드(프로젝트가 없는 빈 상태 그대로). 호스트의 사설 IP는 가렸습니다.</sub>
 
 ## 핵심 기능
 
@@ -35,133 +38,63 @@
 | 🛡️ | **진단 → 조치 → 보고** | 범위 검증, 명령어 미리보기, 발견 사항 정리, 재검증, HTML·Markdown·JSON·CSV 보고서 |
 | 📚 | **Learning Center** | 학습 카드 80종, 퀴즈, 단계별 그림, CVE·CWE·CVSS·OWASP 지식 DB |
 | 🧰 | **Tool Discovery** | 도구 88개 검색·필터, 10쌍 비교, 설치 상태 감지 |
+| 🤖 | **AI 탑승 센터** *(개발 버전·미공개)* | 이 컴퓨터에 설치·로그인된 Claude Code 또는 Codex를 분석가로 태웁니다. AI는 실제 관측 데이터를 읽고 진단을 **제안**만 하며, 실행은 사람이 승인할 때만 일어납니다. AI 세션이 없으면 사용자 모드로 기존과 똑같이 동작합니다. |
+| 🎨 | **통일된 교육형 UI** | HackNyang Design System 1.0.0 기반 라이트·다크 테마, 한국어·English, 원리 카드·단계 안내·안전 실습 안내·도구 지원 형태 배지 |
 | 🔍 | **Security & Trust** | 이 프로그램 자체의 보안 검사 결과·수정 이력·미검증 항목을 앱 안에서 확인(관리 → 보안 검증) |
 
 ## 화면 둘러보기
 
-> **촬영 환경** · 파일 이름이 `kali-`로 시작하는 화면은 Kali Linux에서 촬영했습니다. 나머지는 임시 데이터를 사용한 Ubuntu 테스트 환경에서 로컬 연습 서버와 저장소의 테스트용 샘플 파일로 촬영했으므로, 도구 버전·설치 표시는 Kali와 다를 수 있습니다. 이미지를 누르면 크게 볼 수 있습니다.
-
-### 시작하기
+> **촬영 환경** · 최신 이미지는 이 저장소의 현재 코드를 Kali Linux에서 실행해 촬영했습니다(1440×900). 프로젝트는 `127.0.0.1`만 범위로 둔 연습 프로젝트 하나이고 스캔은 그 대상에 한 번 실행한 것이 전부입니다. 데이터가 없는 화면은 빈 상태 그대로입니다. 이미지를 누르면 크게 볼 수 있습니다.
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="docs/screenshots/login.webp"><img src="docs/screenshots/login.webp" alt="로그인" width="100%"></a><br><b>로그인</b><br><sub>최초 비밀번호는 터미널에 한 번만 표시됩니다.</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/project-scope.webp"><img src="docs/screenshots/project-scope.webp" alt="프로젝트와 점검 범위" width="100%"></a><br><b>프로젝트와 점검 범위</b><br><sub>등록한 범위 밖의 대상은 실행되지 않습니다.</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-easy-center.webp"><img src="docs/screenshots/ksc-easy-center.webp" alt="Easy Center" width="100%"></a><br><b>Easy Center</b><br><sub>상단의 Scout 안내자와 분야별 학습 카드</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-projects.webp"><img src="docs/screenshots/ksc-projects.webp" alt="프로젝트·범위" width="100%"></a><br><b>프로젝트·승인 범위</b><br><sub>범위가 있어야 실행됩니다 · 기본 거부</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-network-discovery.webp"><img src="docs/screenshots/ksc-network-discovery.webp" alt="네트워크 탐색" width="100%"></a><br><b>네트워크 탐색</b><br><sub>도구 지원 형태 배지 · 승인 범위 안내 · 원리 카드</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-vulnerabilities.webp"><img src="docs/screenshots/ksc-vulnerabilities.webp" alt="취약점 진단" width="100%"></a><br><b>취약점 진단</b><br><sub>결과가 없으면 없는 그대로(빈 상태)</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-learning-center.webp"><img src="docs/screenshots/ksc-learning-center.webp" alt="교육센터" width="100%"></a><br><b>교육센터</b><br><sub>원리 · 도구 · 취약점 카드</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-about.webp"><img src="docs/screenshots/ksc-about.webp" alt="정보" width="100%"></a><br><b>정보 · Scout 브랜드 화면</b><br><sub>Dark · <a href="docs/screenshots/ksc-about-light.webp">Light</a></sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-ai-center.webp"><img src="docs/screenshots/ksc-ai-center.webp" alt="AI 탑승 센터" width="100%"></a><br><b>AI 탑승 센터</b><br><sub>사용자 모드 · AI 모드 · 설치·로그인 상태 감지 (개발 버전)</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-dashboard-project.webp"><img src="docs/screenshots/ksc-dashboard-project.webp" alt="대시보드(프로젝트)" width="100%"></a><br><b>대시보드 · 프로젝트</b><br><sub>127.0.0.1 연습 프로젝트의 실제 스캔 1회 결과</sub></td>
 </tr>
 </table>
 
-### Easy Center · 안내를 따라 하는 실습
+더 많은 화면 — Light·English 변형, 작업 이력·감사, 자산, 보안 검증, **그리고 v1.4.2 시점에 찍은 41장의 기능 증거 화면** — 은 **[스크린샷 갤러리](docs/SCREENSHOTS.md)** 에 있습니다. 이전 41장은 그 뒤 디자인 통합으로 모양이 바뀐 화면이 많아 갤러리에서만 보여 줍니다(삭제하지 않았습니다).
 
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/kali-easy-center.webp"><img src="docs/screenshots/kali-easy-center.webp" alt="시나리오 선택" width="100%"></a><br><b>시나리오 선택</b><br><sub>분야를 고르면 단계별로 안내합니다.</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/easy-network.webp"><img src="docs/screenshots/easy-network.webp" alt="네트워크 탐험" width="100%"></a><br><b>네트워크 탐험</b><br><sub>실습망 선택부터 시작합니다.</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/easy-crypto.webp"><img src="docs/screenshots/easy-crypto.webp" alt="해시와 Salt" width="100%"></a><br><b>해시와 Salt</b><br><sub>직접 입력하고 계산해 봅니다.</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/easy-container.webp"><img src="docs/screenshots/easy-container.webp" alt="컨테이너 격리" width="100%"></a><br><b>컨테이너 격리</b><br><sub>그림으로 위험한 설정을 이해합니다.</sub></td>
-</tr>
-</table>
+## Easy Center · 안내를 따라 하는 실습
 
-### 도구 실행과 결과 분석
+**"버튼 하나로 시작하는 보안 실습."** 분야를 고르면 Scout가 단계마다 안내합니다. **11개 시나리오 · 48단계**이고 진행 상황은 프로젝트별로 저장됩니다.
 
-<table>
-<tr>
-<td width="38%" valign="top"><a href="docs/screenshots/web-preview.webp"><img src="docs/screenshots/web-preview.webp" alt="실행 전 명령어와 옵션 설명" width="100%"></a><br><b>① 실행 전 확인</b><br><sub>실제로 실행할 명령어와 옵션의 뜻</sub></td>
-<td width="62%" valign="top"><a href="docs/screenshots/job-result.webp"><img src="docs/screenshots/job-result.webp" alt="작업 실행 결과" width="100%"></a><br><b>② 실행 기록</b><br><sub>명령어, 인자 배열, 원본 출력</sub><br><br><a href="docs/screenshots/web-results.webp"><img src="docs/screenshots/web-results.webp" alt="응답 헤더와 쿠키 속성 분석" width="100%"></a><br><b>③ 결과 해석</b><br><sub>없는 보안 헤더와 쿠키 속성</sub></td>
-</tr>
-</table>
+- **발견 → 체험 → 이해 → 숙달** 순서로 새 도구와 기술을 만나고, 실행 결과와 원리를 연결합니다.
+- 실제 Kali 도구를 실행하는 단계는 **승인된 프로젝트 범위 안에서만** 동작합니다. 범위가 없으면 실행 대신 범위 등록을 안내합니다.
+- 화면 위 "교육용 개념도·실제 데이터 아님"과 "실제 데이터" 표시로 **교육용 설명과 내 데이터를 구분**합니다.
+- 도구 배지는 지원 형태를 있는 그대로 표시합니다 — *KSC 직접 실습 · 결과 가져오기 · 외부 프로그램 · 학습*. 지원하지 않는 기능을 지원하는 것처럼 보이지 않습니다.
 
-### 발견 사항 → 조치 → 재검증 → 보고
+<sub>**디자인 규칙** — Scout는 브랜드와 제품 안내자 역할에만 씁니다(사이드바·정보·화면당 안내 1개·주 빈 상태). 반복되는 카드·목록에는 기능 아이콘을, 성공·주의·위험은 상태 배지를 씁니다. → [디자인 시스템·Scout 통합](docs/design/README.md)</sub>
 
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/findings.webp"><img src="docs/screenshots/findings.webp" alt="발견 사항 목록" width="100%"></a><br><b>발견 사항 목록</b><br><sub>위험도·상태·탐지 도구별 필터</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/finding-detail.webp"><img src="docs/screenshots/finding-detail.webp" alt="근거와 해설" width="100%"></a><br><b>근거와 해설</b><br><sub>확인된 사실과 분석을 구분합니다.</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/remediation.webp"><img src="docs/screenshots/remediation.webp" alt="조치 보드" width="100%"></a><br><b>조치 보드</b><br><sub>조치가 필요한 항목을 한눈에</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/reverified.webp"><img src="docs/screenshots/reverified.webp" alt="재검증 완료" width="100%"></a><br><b>재검증 완료</b><br><sub>같은 도구로 다시 점검해 해결을 확인</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/reports.webp"><img src="docs/screenshots/reports.webp" alt="보고서 내보내기" width="100%"></a><br><b>보고서 내보내기</b><br><sub>HTML·Markdown·JSON·CSV</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/report-html.webp"><img src="docs/screenshots/report-html.webp" alt="HTML 보고서" width="100%"></a><br><b>HTML 보고서</b><br><sub>브라우저 인쇄로 PDF 저장</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/dashboard-project.webp"><img src="docs/screenshots/dashboard-project.webp" alt="프로젝트 현황" width="100%"></a><br><b>프로젝트 현황</b><br><sub>위험도 분포와 스캐너 관점 토폴로지</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/kali-security-assessment.webp"><img src="docs/screenshots/kali-security-assessment.webp" alt="교육 모드" width="100%"></a><br><b>교육 모드</b><br><sub>프로젝트가 없어도 화면과 설명을 둘러봅니다.</sub></td>
-</tr>
-</table>
+## 프로젝트·승인 범위 기반 보안 구조
 
-### 분야별 결과 가져오기
+```text
+프로젝트 ─ 승인 범위(IP·CIDR·도메인, 기본 거부)
+   │
+   ├─ 화면에서 실행 요청 ─ 범위 검증(미리보기) ─ 실행 직전 재검증(DNS 재해석) ─ 작업 엔진 ─ 감사 로그·작업 이력
+   └─ 결과 가져오기 ─ 해시 기록 ─ 증거 보관 ─ 파서 ─ 자산·발견 사항
+```
 
-외부에서 만든 결과 파일을 올리면 형식에 맞게 분석합니다. 아래는 저장소의 테스트용 샘플 파일을 가져온 화면입니다.
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/import-openvas.webp"><img src="docs/screenshots/import-openvas.webp" alt="취약점 · OpenVAS" width="100%"></a><br><b>취약점 · OpenVAS</b><br><sub>XML 보고서</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/import-pingcastle.webp"><img src="docs/screenshots/import-pingcastle.webp" alt="Active Directory · PingCastle" width="100%"></a><br><b>Active Directory · PingCastle</b><br><sub>위험 점수</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/import-suricata.webp"><img src="docs/screenshots/import-suricata.webp" alt="위협 탐지 · Suricata" width="100%"></a><br><b>위협 탐지 · Suricata</b><br><sub>eve.json 경보</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/import-trivy.webp"><img src="docs/screenshots/import-trivy.webp" alt="컨테이너 · Trivy" width="100%"></a><br><b>컨테이너 · Trivy</b><br><sub>이미지 점검 결과</sub></td>
-</tr>
-</table>
-
-<details>
-<summary><b>더 보기</b> · Checkov, Lynis, 무선, 패킷 샘플</summary>
-<br>
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/import-checkov.webp"><img src="docs/screenshots/import-checkov.webp" alt="IaC · Checkov" width="100%"></a><br><b>IaC · Checkov</b><br><sub>JSON 결과</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/import-lynis.webp"><img src="docs/screenshots/import-lynis.webp" alt="시스템 보안 · Lynis" width="100%"></a><br><b>시스템 보안 · Lynis</b><br><sub>하드닝 지수</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/import-airodump.webp"><img src="docs/screenshots/import-airodump.webp" alt="무선 · airodump-ng" width="100%"></a><br><b>무선 · airodump-ng</b><br><sub>CSV의 암호화 방식</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/edu-sample.webp"><img src="docs/screenshots/edu-sample.webp" alt="패킷 분석 교육 샘플" width="100%"></a><br><b>패킷 분석 교육 샘플</b><br><sub>SAMPLE 표시가 있는 내장 예시</sub></td>
-</tr>
-</table>
-
-</details>
-
-### 학습과 지식
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/learn-center.webp"><img src="docs/screenshots/learn-center.webp" alt="교육센터" width="100%"></a><br><b>교육센터</b><br><sub>개념·포트·도구·취약점 카드</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/kali-learning.webp"><img src="docs/screenshots/kali-learning.webp" alt="TLS 핸드셰이크" width="100%"></a><br><b>TLS 핸드셰이크</b><br><sub>단계별 시각화</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/learn-dns.webp"><img src="docs/screenshots/learn-dns.webp" alt="DNS 이름 해석" width="100%"></a><br><b>DNS 이름 해석</b><br><sub>재생·이전·다음으로 따라가기</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/learn-port.webp"><img src="docs/screenshots/learn-port.webp" alt="포트 카드" width="100%"></a><br><b>포트 카드</b><br><sub>위험, 권장 설정, 결과 해석</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/crypto-hash.webp"><img src="docs/screenshots/crypto-hash.webp" alt="해시 실습" width="100%"></a><br><b>해시 실습</b><br><sub>비밀번호 저장 방식 이해</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/crypto-cert.webp"><img src="docs/screenshots/crypto-cert.webp" alt="인증서 해석" width="100%"></a><br><b>인증서 해석</b><br><sub>openssl 결과와 같은 명령어</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/kb.webp"><img src="docs/screenshots/kb.webp" alt="취약점 지식 DB" width="100%"></a><br><b>취약점 지식 DB</b><br><sub>CWE·OWASP·KISA 분류</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/tool-compare.webp"><img src="docs/screenshots/tool-compare.webp" alt="도구 비교" width="100%"></a><br><b>도구 비교</b><br><sub>목적과 활용 방식의 차이</sub></td>
-</tr>
-</table>
-
-### 한국어 / English · Dark / Light
-
-<table>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/light-ko.webp"><img src="docs/screenshots/light-ko.webp" alt="한국어 · Light" width="100%"></a><br><b>한국어 · Light</b><br><sub>TLS와 인증서</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/en-dark.webp"><img src="docs/screenshots/en-dark.webp" alt="English · Dark" width="100%"></a><br><b>English · Dark</b><br><sub>Easy Center</sub></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="docs/screenshots/light-findings.webp"><img src="docs/screenshots/light-findings.webp" alt="한국어 · Light" width="100%"></a><br><b>한국어 · Light</b><br><sub>조치·재검증</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/en-learn.webp"><img src="docs/screenshots/en-learn.webp" alt="English · Dark" width="100%"></a><br><b>English · Dark</b><br><sub>Port card</sub></td>
-</tr>
-</table>
+- 진단은 **프로젝트에 등록한 범위 안의 대상에만** 실행됩니다. 범위 밖 대상은 실행 전에 서버가 거부하고, 호스트명은 검증한 IP로 도구에 전달합니다.
+- 도구 옵션은 도구별 허용 목록에서만 고를 수 있고 자유 입력 옵션은 없습니다. 명령은 셸 없이 인자 배열로 실행하며, 화면에 보이는 명령어가 실제 실행되는 명령과 같습니다.
+- **AI의 제안도 같은 문을 지납니다.** 승인된 제안은 화면의 '실행' 버튼과 같은 경로(`launch.submit()`)로 범위 검증과 실행 직전 재검증을 다시 거칩니다. AI는 직접 실행할 수 없습니다.
+- 모든 결과는 프로젝트별로 분리되고, 실행은 작업 이력과 감사 로그에 남습니다. 대시보드·보고서에는 실제 데이터만 표시하며 교육용 샘플은 SAMPLE 표시와 함께 별도로 다룹니다.
 
 ## 88개 도구 카탈로그
 
-<a href="docs/screenshots/kali-tool-discovery.webp"><img src="docs/screenshots/kali-tool-discovery.webp" alt="도구센터의 활용 방식과 필터" width="100%"></a>
+<a href="docs/screenshots/ksc-tool-discovery.webp"><img src="docs/screenshots/ksc-tool-discovery.webp" alt="도구 탐험의 활용 방식과 필터" width="100%"></a>
 
 **활용 방식**은 KSC가 도구와 연동하는 방법이며, 모든 도구를 KSC에서 실행하는 것은 아닙니다.
 
@@ -199,8 +132,8 @@ flowchart LR
 ### 1. 설치하고 실행
 
 ```bash
-git clone https://github.com/hacknyang-back/kali-security-center.git
-cd kali-security-center
+git clone https://github.com/hacknyang-back/kali-security-center-ai.git   # 비공개 개발 저장소
+cd kali-security-center-ai
 ./install.sh
 KSC_PORT=8001 ./run.sh
 ```
@@ -208,7 +141,8 @@ KSC_PORT=8001 ./run.sh
 브라우저에서 **http://127.0.0.1:8001** 을 엽니다.
 
 - `install.sh`는 프로젝트 안의 `.venv`에만 설치하며 `sudo`를 쓰지 않습니다.
-- `KSC_PORT`를 빼고 `./run.sh`만 실행하면 **8000**번부터 사용합니다.
+- `KSC_PORT`를 빼고 `./run.sh`만 실행하면 **8000**번부터 사용합니다. 개발 버전(`VERSION`에 `-dev`)은 **8010**번 포트와 별도 데이터 폴더(`~/.local/share/ksc-dev`)를 기본값으로 써서 공개 v1.4.2 설치와 섞이지 않습니다.
+- **AI 탑승을 쓰려면**(선택) `bubblewrap`(`sudo apt install bubblewrap`), 커널 6.12 이상, 그리고 로그인된 Claude Code 또는 Codex CLI가 필요합니다. 없으면 AI 세션만 시작되지 않고 나머지는 그대로 동작합니다. 의존성 `mcp`가 늘었으므로 기존 설치는 `./install.sh`를 다시 실행하세요.
 - 포트가 사용 중이면 다음 빈 포트를 고릅니다. 터미널에 출력된 주소로 접속하세요.
 - 개별 보안 도구는 [선택 도구 안내](docs/USER_ACTIONS.md)를 참고해 설치합니다.
 
@@ -269,9 +203,17 @@ KSC_BIND=0.0.0.0 KSC_PORT=8001 ./run.sh
 - **작업 제어** 타임아웃, 취소, 동시 실행 제한, 출력 크기 상한을 적용하고 작업 이력과 원본 출력을 남깁니다.
 - **인증과 증거** 관리자 비밀번호의 scrypt 해시, 세션 쿠키, CSRF 검증, 로그인 실패 제한(IP당 1분 5회, 메모리 기반)을 적용합니다. 업로드 파일은 읽기 전용으로 보관하고 SHA-256으로 무결성을 다시 확인할 수 있습니다.
 
-## 검증 결과 (v1.4.2)
+## Security Assurance & Trust Center
 
-v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안정 기준선**입니다. 아래 수치는 저장소의 검증 보고서에 기록된 실측값입니다.
+### 검증 결과 (v1.4.2)
+
+v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안정 기준선**입니다. 아래 수치는 저장소의 검증 보고서에 기록된 **v1.4.2 시점의 실측값**입니다. AI 탑승 기능의 보안·회귀 검증(STEP 09-A)은 별도 기록입니다 → [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md).
+
+> **평가 범위 구분.**
+> - 이 절의 보안 검증(Bandit · ZAP · ClamAV · TShark 등 17개 항목)은 **v1.4.2에 대해 수행한 것**입니다.
+> - AI 탑승의 보안·회귀 검증(STEP 09-A)은 **AI 개발 커밋 시점의 코드**에 대해 수행한 것입니다([기록](docs/AI_SECURITY_REPORT.md)).
+> - 그 뒤의 **디자인 시스템·Scout 통합(STEP 11)은 새로 검증하지 않았고** 앞의 두 검증을 다시 실행하지도 않았습니다. 앱의 보안 검증 화면이 "검증한 빌드와 소스가 다름" 경고를 표시하는 이유입니다.
+> - 통합 코드에 대해 새로 수행한 것은 **자동 테스트 377개 통과**(기존 진단·교육·보안 테스트와 AI 테스트 전체 + 디자인 4)와 브라우저 점검(콘솔·HTTP 오류, 이미지 로딩, 라이트·다크, 한국어·English, 모바일 폭, AI 화면 포함)입니다. STEP 11이 서버 Python 코드에서 바꾼 것은 `ksc/app.py` 8줄(이미지 경로, 읽기 전용 범위 개수 조회, 파비콘 경로)뿐이며 범위 검증·실행·인증·감사 코드는 바꾸지 않았습니다. → [디자인 문서](docs/design/README.md)
 
 **기능 검증** ([docs/verification/](docs/verification/FUNCTIONAL_AUDIT.md))
 - 기능 70개를 실제 도구와 로컬 실습 대상(127.0.0.1)으로 검증하고 원본 출력과 화면·DB를 대조했습니다. 결함 12건(High 1 · Medium 6 · Low 5)을 수정하고 재검증했습니다.
@@ -280,9 +222,9 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 
 **보안 검증** ([공개 보고서](docs/SECURITY_AND_TRUST.md) · [상세 기록](docs/SECURITY_ASSURANCE_REPORT.md))
 
-<a href="docs/screenshots/trust.webp"><img src="docs/screenshots/trust.webp" alt="보안 검증 · Security & Trust 화면" width="100%"></a>
+<a href="docs/screenshots/ksc-trust.webp"><img src="docs/screenshots/ksc-trust.webp" alt="보안 검증 · Security & Trust 화면" width="100%"></a>
 
-<sub>앱의 관리 → 보안 검증 화면. 실행 중인 빌드가 검증한 빌드와 다르면 경고가 표시됩니다.</sub>
+<sub>앱의 관리 → 보안 검증 화면. 실행 중인 빌드가 검증한 빌드와 다르면 경고가 표시되며, 이 스크린샷의 빨간 경고가 그 예입니다. v1.4.2 이후의 변경(AI 탑승, UI 변경 STEP 11)으로 빌드가 검증 당시와 달라졌고 **보안 검증을 다시 하지 않았다**는 뜻입니다.</sub>
 
 | 분야 | 도구 | 결과 |
 | --- | --- | --- |
@@ -315,6 +257,28 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 - **메모리 부족(1.9GB VM)으로 완료하지 못한 검사** — 수정 후 로그인 전 ZAP 전체 재스캔, ZAP DOM XSS 규칙, 전체 브라우저 회귀(영어·390px·콘솔 오류). 해당 분야가 PASS여도 이 하위 검사는 완료되지 않았습니다.
 - 일부 결과 가져오기(OpenVAS·PingCastle·Suricata·airodump)는 공개 형식 예시 데이터로만 검증했습니다. 대상 환경은 Kali Linux이며, 예를 들어 Ubuntu 22.04의 curl 7.81 실물에서는 확인하지 않았습니다.
 
+## AI Agent Boarding — 개발 중, 미공개
+
+Claude Code 또는 Codex를 Scout에 **분석가**로 태웁니다. 이 저장소의 `main`에 포함된 **미공개 개발 기능**이며 공개 릴리스 v1.4.2에는 없습니다. 사이드바의 **AI 탑승 센터**에서 사용합니다.
+
+```text
+AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
+   Claude Code / Codex CLI (OS 격리: bubblewrap + Landlock) ── 세션 토큰 ──► /api/mcp (ksc-mcp)
+                                                                 ├─ 읽기 도구 8개 (자산·발견 사항·작업…)
+                                                                 └─ 진단 제안 1개 → 승인 대기
+사람이 승인 ──► 화면의 '실행'과 같은 경로: 범위 검증 → 허용 옵션 → argv → 실행 직전 재검증
+```
+
+- **AI는 관측과 제안만 합니다.** 직접 실행, 범위·설정·계정·감사 기록 변경, 다른 프로젝트 조회, 증거 파일 내용 열람은 할 수 없고, 제안은 고정된 진단 5종에 한정됩니다. 모든 실행은 사람이 승인합니다.
+- KSC는 AI 계정 정보를 저장하지 않습니다. 이 컴퓨터의 CLI에 사용자가 로그인한 상태를 확인해 씁니다(개인 구독 사용량이 소비됩니다).
+- 세션 토큰은 세션마다 새로 만들고 DB에는 해시만 저장하며, 관리자 쿠키로는 MCP에, MCP 토큰으로는 다른 API에 들어갈 수 없습니다. 제어 회수·AI 중지·실험 중지와 활동 기록, 실험 기록(JSON)을 제공합니다.
+- 설계 상세와 한계: [AI 탑승 문서](docs/AI_BOARDING.md) · 보안·회귀 검증: [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md) · 로컬 보존 기록: [로컬 연구 릴리스](docs/LOCAL_RELEASE.md)
+
+**상태 — 아직 공개 가능 상태로 선언하지 않았습니다.**
+- 개발·검증 완료: STEP 07(AI Agent Boarding), STEP 09-A(AI 단독 보안·회귀 검증). STEP 10-A는 로컬 전용 연구 보존입니다. **모두 미공개입니다.**
+- AI 제공사의 이용 조건상 배포 적합성이 확인되지 않아 **AI 통합 공개 릴리스(STEP 10)는 보류**했습니다. 여러 사람이 쓰는 배포에는 각자의 정식 자격 증명이 필요합니다.
+- 실제 AI 세션 검증은 이 컴퓨터의 CLI 버전에 한정됩니다(Claude Code는 검증하지 않은 버전이면 화면에 표시). CLI가 바뀌면 격리 확인을 다시 해야 합니다.
+
 ## 개발 진행도
 
 | STEP | 개발 단계 | 상태 |
@@ -325,17 +289,18 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 | 04 | Deep Functional Audit & Remediation | Completed |
 | 05 | Security Assurance & Trust Center | Completed |
 | 06 | Stable Baseline Release (v1.4.2) | Completed |
-| 07 | AI Agent Boarding | Completed (개발 버전 1.5.0-dev, 미공개) |
-| 09-A | Standalone AI Security & Regression | Completed (개발 버전 1.5.0-dev, 미공개) |
+| 07 | AI Agent Boarding | 개발 완료, **미공개** (1.5.0-dev, 이 main에 통합) |
+| 09-A | Standalone AI Security & Regression | 개발 검증 완료, **미공개** (1.5.0-dev) |
 | 08 | Red Team / Blue Team Integration Validation | Postponed (두 제품을 단독으로 충분히 사용한 뒤 시작) |
 | 09 | Final Security & Regression (통합 이후) | Planned |
-| 10-A | Local AI Research Release | Completed (로컬 전용, 미공개) |
-| 10 | AI-Integrated Product Release (공개) | On hold (AI 제공사 이용 조건 검토 후) |
+| 10-A | Local AI Research Release | 로컬 전용, **미공개** |
+| 10 | AI-Integrated Public Release | On hold (AI 제공사 이용 조건 검토 후) |
+| **11** | **HackNyang Design System & Scout Branding** | **Completed** — Design System 1.0.0 통합 · 고해상도 Scout 교체 · 브랜드 캐릭터와 기능 아이콘 분리(반복 마스코트 제거) · 교육형 UI 컴포넌트 5종 · AI 통합 후 자동 테스트 377개 통과 |
 
-- **STEP 07:** Claude Code·Codex를 분석가로 연결합니다. AI는 관측과 제안만 하고 실행은 사람이 승인합니다. 공개 버전 v1.4.2에는 AI 기능이 없습니다. → [AI 탑승 문서](docs/AI_BOARDING.md)
-- **STEP 09-A:** AI 탑승 기능과 영향받은 기존 기능의 보안·회귀 검증입니다. AI 제공사 약관상 배포 가능 여부가 확인되지 않아 공개 배포 가능 상태로 선언하지 않습니다. → [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md)
+<sub>번호는 개발 이력 그대로이며 순서가 연속적이지 않습니다. STEP 11은 UI만 바꿨고 진단 실행·범위·인증 로직은 바꾸지 않았습니다. 이 저장소의 main이 이후 개발의 단일 기준선입니다.</sub>
+
 - **STEP 08 계획:** HackNyang FAC Aegis(방화벽)와 연동한 Red Team / Blue Team 통합 검증.
-- 모든 AI 진단과 통합 실증은 **허가된 격리 실습 환경**과 **등록된 진단 범위** 안에서만 수행합니다. 범위 기본 거부·실행 직전 재검증 구조는 AI 에이전트의 제안에도 똑같이 적용합니다.
+- 모든 AI 진단과 통합 실증은 **허가된 격리 실습 환경**과 **등록된 진단 범위** 안에서만 수행합니다.
 
 ## 문서
 
@@ -345,11 +310,19 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 | [프로젝트 상태](PROJECT_STATUS.md) · [변경 이력](CHANGELOG.md) | 버전별 구현 현황과 남은 과제 |
 | [검증 기록](VERIFICATION.md) · [콘텐츠 검증](docs/CONTENT_VERIFICATION.md) | 자동 테스트, 브라우저 점검, 도구 출력 및 교육 자료 검증 |
 | [보안 검증 현황 (Security & Trust)](docs/SECURITY_AND_TRUST.md) | 이 프로그램 자체의 보안 검사 결과·수정 이력·미검증 항목. 앱의 관리 → 보안 검증 화면과 같은 기록 |
-| [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md) | AI 탑승 기능(1.5.0-dev)의 보안·회귀 검증, 고친 문제, 미검증 항목 |
-| [로컬 연구 릴리스](docs/LOCAL_RELEASE.md) · [사용 경험과 개선 요구](docs/USER_FEEDBACK.md) | 로컬 보존 버전의 설치본 확인, 사용 기록과 개선 후보 |
 | [선택 도구 안내](docs/USER_ACTIONS.md) · [문제 해결](TROUBLESHOOTING.md) | 실습 환경 준비, 선택 의존성, 설치·로그인 문제 |
-| [디자인 시스템·Scout 통합](docs/design/README.md) · [Scout 자산 출처](docs/brand/PROVENANCE.md) · [냥이 자산 인벤토리](docs/design/SCOUT_ASSET_INVENTORY.md) | HackNyang Design System 1.0.0 적용 범위, Scout 자산 출처·사용 규칙, 변경 전후 캡처 (개발 브랜치, 미공개) |
+| [AI 탑승](docs/AI_BOARDING.md) · [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md) | AI Agent Boarding 설계·격리·한계(STEP 07), 보안·회귀 검증과 고친 문제·미검증 항목(STEP 09-A) |
+| [로컬 연구 릴리스](docs/LOCAL_RELEASE.md) · [사용 경험과 개선 요구](docs/USER_FEEDBACK.md) | 로컬 보존 버전(`v1.5.0-local.2`)의 설치본 확인, 사용 기록과 개선 후보 |
+| [스크린샷 갤러리](docs/SCREENSHOTS.md) | 최신 제품 화면과 v1.4.2 시점의 증거 화면 41장 |
+| [디자인 시스템·Scout 통합](docs/design/README.md) · [Scout 자산 출처](docs/brand/PROVENANCE.md) · [냥이 자산 인벤토리](docs/design/SCOUT_ASSET_INVENTORY.md) | HackNyang Design System 1.0.0 적용 범위, Scout 자산 출처·사용 규칙, 변경 전후 캡처 |
 | [요구사항](docs/REQUIREMENTS.md) | 제품 요구와 개발 목표 |
+
+## 버전 및 릴리스
+
+- **공개 릴리스: v1.4.2** (Stable Baseline, 2026-12-10, AI 없음). 공개 저장소 `kali-security-center`의 릴리스·태그이며 변경하지 않았습니다.
+- **이 저장소 `main` = 개발 기준선 `1.5.0-dev`**: v1.4.2 + AI Agent Boarding(STEP 07·09-A) + Design System·Scout(STEP 11). 미공개이며 새 Release는 만들지 않았습니다.
+- 로컬 보존 태그 `v1.5.0-local.1`·`v1.5.0-local.2`(STEP 10-A, 개인 연구용)는 그대로입니다. `local.1`은 알려진 보안 문제(SEC-20·SEC-21)가 있어 AI 탑승에는 쓰지 않습니다.
+- 변경 내용은 [CHANGELOG](CHANGELOG.md), 개발 이력 브랜치 `feature/ai-agent-boarding`·`feature/hacknyang-design-system`은 보존합니다.
 
 <div align="center">
   <sub>Product design by HackNyang · Kali Linux 및 OffSec과 독립적으로 개발된 프로젝트</sub>

@@ -20,6 +20,9 @@ PAGES = ["/", "/projects", "/assets", "/jobs", "/easy", "/easy/network?step=0", 
          "/system", "/ad", "/container", "/traffic", "/learn", "/learn/port-ssh", "/learn/tool-nmap", "/about", "/settings", "/trust", "/ai"]
 PHONE = ["/", "/easy", "/tools", "/projects", "/discovery", "/learn/port-ssh"]
 errors = []
+# The captures are published: hide the host's private LAN address (loopback stays visible).
+MASK = r"""() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) n.nodeValue = n.nodeValue.replace(/\b(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}\b/g, (m, a, b) => (a === '127' ? m : a + '.' + b + '.•••.•••')); }"""
 
 
 def name(path):
@@ -64,14 +67,14 @@ def main():
                     pg.goto(URL + path)
                     pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
                     pg.wait_for_timeout(300)
-                    pg.screenshot(path=OUT / f"{name(path)}-{lang}-{theme}-1440.png", full_page=True)
+                    pg.evaluate(MASK); pg.screenshot(path=OUT / f"{name(path)}-{lang}-{theme}-1440.png", full_page=True)
         ctx.add_cookies([{"name": "lang", "value": "ko", "url": URL}, {"name": "theme", "value": "dark", "url": URL}])
         for w, h in ((768, 1024), (420, 900)):
             pg.set_viewport_size({"width": w, "height": h})
             for path in PAGES:
                 pg.goto(URL + path)
                 if path in PHONE:
-                    pg.screenshot(path=OUT / f"{name(path)}-ko-dark-{w}.png", full_page=True)
+                    pg.evaluate(MASK); pg.screenshot(path=OUT / f"{name(path)}-ko-dark-{w}.png", full_page=True)
                 if pg.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
                     errors.append(f"horizontal overflow at {w}px: {path}")
         b.close()
