@@ -5,7 +5,6 @@
   <div class="grow"><div class="crumb"><a href="/learn">{{ t('nav.learn') }}</a> {{ m.icon('chevron','sm') }} {{ t('ctype.' ~ c.type) }}</div>
     <h1>{{ L(c.title) }}{{ m.tr_badge(c.title) }}</h1><p>{{ L(c.summary) }}</p>
     {% if c.type == 'vuln' %}<div class="row" style="gap:.4rem">{{ m.sev(c.severity) }}<span class="help" style="margin:0">{{ t('card.typical_sev') }}</span>{% for w in c.cwe or [] %}<a class="chip" href="https://cwe.mitre.org/data/definitions/{{ w[4:] }}.html" target="_blank" rel="noopener noreferrer">{{ w }}</a>{% endfor %}</div>{% endif %}</div>
-  {{ m.scout(c.nyang or 'learn', 'hero') }}
 </div>
 <div class="split">
   <div>

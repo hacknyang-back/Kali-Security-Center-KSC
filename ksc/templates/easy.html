@@ -2,7 +2,7 @@
 {% block title %}{{ t('nav.easy') }}{% endblock %}
 {% block content %}
 <section class="easy-hero">
-  {{ m.scout('learn', 'hero') }}
+  {{ m.scout('hero') }}
   <div class="grow">
     <div class="crumb">{{ m.icon('spark','sm') }} {{ t('nav.easy') }}</div>
     <h1>{{ t('easy.hero') }}</h1>
@@ -19,7 +19,7 @@
 <div class="easy-grid">
 {% for s in scenarios %}{% set pg = prog.get(s.id) %}{% set ndone = (pg.done | length) if pg else 0 %}
   <a class="card scen" href="/easy/{{ s.id }}">
-    <div class="scen-top"><span class="scen-ico">{{ m.icon(s.icon) }}</span>{{ m.scout(s.nyang, 'sm') }}</div>
+    <div class="scen-top"><span class="scen-ico">{{ m.icon(s.icon) }}</span></div>
     <h2>{{ L(s.title) }}</h2>
     <p>{{ L(s.tagline) }}</p>
     <div class="scen-meta">

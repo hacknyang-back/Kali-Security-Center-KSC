@@ -1,8 +1,13 @@
 # Changelog
 
+## 1.5.0-dev — 후속 정리: 고해상도 Scout, 브랜드/기능 아이콘 분리 (같은 브랜치, 2026-12-12)
+- 임시 Scout 크롭 삭제, `HackNyang_KSC_real_REFERENCE.png` 기준 `scout-ksc-{master,512,128,64,32}.png`
+- Scout는 브랜드·안내자 위치에만(사이드바·로그인·정보·보고서·히어로 1개씩·주 빈 상태·KSC 노드). Easy Center 하단 카드·단계 머리·교육 카드 머리·원리 패널·보조 빈 상태의 Scout는 기능 아이콘으로 교체, 역할 배지 폐지
+- `tests/test_design.py`: Scout 배치 상한 테스트
+
 ## 1.5.0-dev — 디자인 시스템·Scout 통합 (브랜치 `feature/hacknyang-design-system`, 2026-12-12, 미공개, 기능·API 변경 없음)
 - HackNyang Design System 1.0.0 토큰 통합(`ksc/static/hn/`): KSC 변수를 `--hn-*` 별칭으로 연결, KSC 브랜드(청록·파란색) 파일, 라이트/다크가 한 곳에서 바뀜. 패널 머리 띠·4px 배지·선택 행 막대
-- Scout 마스코트 통일: 남청색 KSC 자체 고양이(`logo.svg`, `nyang-*.svg` 6종) 제거 → Scout 한 자산 + 일반 역할 아이콘(`scout()` 매크로), 코드 참조 27곳 교체. **임시 자산**(참고 이미지에서 추출, 111×96) — `docs/brand/PROVENANCE.md`
+- Scout 마스코트 통일: 남청색 KSC 자체 고양이(`logo.svg`, `nyang-*.svg` 6종) 제거 → Scout 한 자산 + 일반 역할 아이콘(`scout()` 매크로), 코드 참조 27곳 교체. (1차 임시 크롭은 후속 정리에서 고해상도 파일로 교체) — `docs/brand/PROVENANCE.md`
 - 교육형 컴포넌트: PrincipleCard·GuidedStepCard·SafeLabNotice(실제 범위 개수·빈 범위 경고)·EmptyLearningState·ToolCapabilityBadge
 - 테스트 +4(`tests/test_design.py`), `tests/test_m4.py` 입력 파일 경로 1줄 변경, `scripts/design_shots.py` 추가. 기록: `docs/design/`
 

@@ -15,7 +15,7 @@
 <div class="easy-main">
 <section class="card step-card">
   <div class="step-head">
-    {{ m.scout(s.nyang if st.kind != 'summary' else 'ok', 'md') }}
+    <span class="step-ic{{ ' ok' if st.kind == 'summary' }}" aria-hidden="true">{{ m.icon('check' if st.kind == 'summary' else s.icon) }}</span>
     <div class="grow"><span class="step-no">{{ t('easy.step_of', i=i + 1, n=n) }}{% if st.optional %} · {{ t('easy.optional') }}{% endif %}</span>
       <h2>{{ L(st.title) }}</h2><p class="goal">{{ L(st.goal) }}</p></div>
   </div>

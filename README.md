@@ -348,7 +348,7 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 | [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md) | AI 탑승 기능(1.5.0-dev)의 보안·회귀 검증, 고친 문제, 미검증 항목 |
 | [로컬 연구 릴리스](docs/LOCAL_RELEASE.md) · [사용 경험과 개선 요구](docs/USER_FEEDBACK.md) | 로컬 보존 버전의 설치본 확인, 사용 기록과 개선 후보 |
 | [선택 도구 안내](docs/USER_ACTIONS.md) · [문제 해결](TROUBLESHOOTING.md) | 실습 환경 준비, 선택 의존성, 설치·로그인 문제 |
-| [디자인 시스템·Scout 통합](docs/design/README.md) · [Scout 자산 출처](docs/brand/PROVENANCE.md) · [냥이 자산 인벤토리](docs/design/SCOUT_ASSET_INVENTORY.md) | HackNyang Design System 1.0.0 적용 범위, 임시 Scout 자산, 변경 전후 캡처 (개발 브랜치, 미공개) |
+| [디자인 시스템·Scout 통합](docs/design/README.md) · [Scout 자산 출처](docs/brand/PROVENANCE.md) · [냥이 자산 인벤토리](docs/design/SCOUT_ASSET_INVENTORY.md) | HackNyang Design System 1.0.0 적용 범위, Scout 자산 출처·사용 규칙, 변경 전후 캡처 (개발 브랜치, 미공개) |
 | [요구사항](docs/REQUIREMENTS.md) | 제품 요구와 개발 목표 |
 
 <div align="center">

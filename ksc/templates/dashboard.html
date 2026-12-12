@@ -11,7 +11,7 @@
 <div class="section-title"><h2>{{ m.icon('shield','sm') }} {{ t('dash.assess') }}{% if project %} <span class="sys-host">{{ project.name }}</span>{% endif %}</h2>{% if project %}<span class="badge ok plain">{{ t('real_data') }}</span>{% endif %}</div>
 {% if not project %}
 <div class="card start">
-  {{ m.scout('hack', 'hero') }}
+  {{ m.scout('hero') }}
   <div class="grow">
     <h3>{{ t('start.title') }}</h3>
     <p class="help">{{ t('start.desc') }}</p>
@@ -83,7 +83,7 @@
     <svg class="topo" viewBox="0 0 800 320" role="img" aria-label="{{ t('dash.topo') }}">
       <ellipse class="ring" cx="400" cy="160" rx="288" ry="120"/>{% if topo | length > 12 %}<ellipse class="ring" cx="400" cy="160" rx="180" ry="75"/>{% endif %}
       {% for n in topo %}<line x1="400" y1="160" x2="{{ n.x }}" y2="{{ n.y }}" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="{{ '0' if n.open_ports else '4 4' }}"/>{% endfor %}
-      <g transform="translate(372 136)"><image href="{{ SCOUT_IMG }}" width="56" height="49"/></g>
+      <g transform="translate(372 136)"><image href="{{ SCOUT_IMG_SM }}" width="56" height="49"/></g>
       <text x="400" y="202" text-anchor="middle" class="lbl">KSC ({{ t('scanner') }})</text>
       {% for n in topo %}
       <a href="/assets/{{ n.id }}"><g transform="translate({{ n.x }} {{ n.y }})">

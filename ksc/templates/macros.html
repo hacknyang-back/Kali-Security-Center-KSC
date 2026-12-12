@@ -1,9 +1,11 @@
 {% macro icon(name, cls='') %}<svg class="icon {{ cls }}" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"/></svg>{% endmacro %}
 
-{# Scout: the ONE representative mascot (static/img/scout, see docs/brand/PROVENANCE.md). Face is never redrawn or recoloured.
-   role = which teaching job the slot has; shown as a plain system icon beside Scout (search=explore/analyse, shield=protect, book=principle, terminal=run, check=done),
-   so there are no per-role character variants to maintain. Status (ok/warn/error) is never drawn as a character — use sev()/status(). #}
-{% macro scout(role='', size='md') %}<span class="scout s-{{ size }}" aria-hidden="true"><img src="{{ SCOUT_IMG }}" alt="" width="111" height="96">{% if role in SCOUT_ROLE_ICON %}<span class="scout-role r-{{ role }}">{{ icon(SCOUT_ROLE_ICON[role]) }}</span>{% endif %}</span>{% endmacro %}
+{# Scout: the ONE brand mascot (static/img/scout, docs/brand/PROVENANCE.md); face never redrawn or recoloured. Use it only where it is the brand or the product's guide:
+   sidebar/login/about/report header, one hero per guide page (Easy Center, Tool discovery, Learning center, onboarding card), and the page-level empty states.
+   NEVER in repeated cards, tiles, lists or per-step headers — those carry a function icon (icon(), role_ic()). Status (ok/warn/error) is never a character — use sev()/status(). #}
+{% macro scout(size='hero') %}<span class="scout s-{{ size }}" aria-hidden="true"><img src="{{ SCOUT_IMG }}" alt="" width="512" height="477"></span>{% endmacro %}
+{# role_ic: the FUNCTION icon for a content role key (detect/guard/hack/learn/ok) — plain system icon in a tile, never a character. #}
+{% macro role_ic(role, big=False) %}<span class="role-ic r-{{ role }}{{ ' big' if big }}" aria-hidden="true">{{ icon(SCOUT_ROLE_ICON.get(role, 'book')) }}</span>{% endmacro %}
 
 {% macro sev(s) %}<span class="badge sev-{{ s }}">{{ t('sev.' ~ s) }}</span>{% endmacro %}
 
@@ -20,8 +22,8 @@
 {% macro port_chip(port, proto='tcp') %}{% set c = port_card(port) %}{% if c %}<a class="chip" href="/learn/{{ c.id }}" title="{{ L(c.title) }}">{{ port }}/{{ proto }}</a>{% else %}<span class="chip">{{ port }}/{{ proto }}</span>{% endif %}{% endmacro %}
 
 {# EmptyLearningState: the one empty-state shape (Scout + what is missing + what to do next + optional "learn first" card). `learn` = learning card id. #}
-{% macro empty(title, text='', img='detect', action=None, href='', learn=None) %}
-<div class="empty" data-component="empty-learning-state">{{ scout(img, 'lg') }}<h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}
+{% macro empty(title, text='', img='detect', action=None, href='', learn=None, mascot=False) %}
+<div class="empty" data-component="empty-learning-state">{% if mascot %}{{ scout('lg') }}{% else %}{{ role_ic(img, True) }}{% endif %}<h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}
   {% if action %}<a class="btn primary" href="{{ href }}">{{ action }}</a>{% endif %}
   {% if learn and card(learn) %}<a class="empty-learn" href="/learn/{{ learn }}">{{ icon('book', 'sm') }} {{ t('ed.empty.learn') }}: {{ L(card(learn).title) }}</a>{% endif %}</div>
 {% endmacro %}
@@ -29,7 +31,7 @@
 {# PrincipleCard: how a tool/concept works. Always tagged as explanation, never mixed with the user's own data (real results use real_data / sample badges). #}
 {% macro principle_card(title, img='learn') %}
 <aside class="learn-panel principle-card learn-only" data-component="principle-card">
-  <div class="lp-head">{{ scout(img, 'md') }}<div><b>{{ t('learning_mode') }}</b><h3>{{ title }}</h3><span class="edu-label lp-tag">{{ t('ed.principle.tag') }}</span></div></div>
+  <div class="lp-head">{{ role_ic(img) }}<div><b>{{ t('learning_mode') }}</b><h3>{{ title }}</h3><span class="edu-label lp-tag">{{ t('ed.principle.tag') }}</span></div></div>
   {{ caller() }}
 </aside>
 {% endmacro %}

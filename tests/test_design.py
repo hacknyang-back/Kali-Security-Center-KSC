@@ -31,12 +31,27 @@ def test_design_tokens_vendored_unchanged():
     assert hashlib.sha256((ROOT / "static/hn/hn-tokens.css").read_bytes()).hexdigest() == HN_TOKENS_SHA256
 
 
-def test_scout_is_the_single_mascot_source(client):
+def test_scout_is_the_single_brand_mascot_with_a_placement_budget(client):
+    import struct
+
+    def width(f):  # PNG IHDR width, no imaging dependency
+        return struct.unpack(">I", (imgs / f).read_bytes()[16:20])[0]
+
+    imgs = ROOT / "static/img/scout"
+    assert not list(imgs.glob("scout-temp-*"))  # temporary crops fully replaced
+    assert width("scout-ksc-master.png") >= 1000 and width("scout-ksc-512.png") == 512
     client.cookies.set("lang", "ko")
-    for p in ("/", "/easy", "/tools", "/learn", "/learn/port-ssh", "/about"):
+    # (page, number of Scout hero/guide placements outside the sidebar brand): brand + guide only, never repeated cards/lists
+    budget = {"/easy": 1, "/tools": 1, "/learn": 1, "/learn/port-ssh": 0, "/learn/tool-nmap": 0, "/web": 0, "/discovery": 0, "/vulns": 0, "/about": 0}
+    for p, n in budget.items():
         html = client.get(p).text
-        assert "/static/img/scout/scout-temp-ref.png" in html and "/static/hn/hn-tokens.css" in html, p
-    assert client.get("/static/img/scout/scout-temp-ref.png").headers["content-type"] == "image/png"
+        assert '/static/img/scout/scout-ksc-128.png' in html and "/static/hn/hn-tokens.css" in html, p
+        assert html.count('class="scout ') == n, (p, html.count('class="scout '))
+    easy = client.get("/easy").text
+    grid = easy[easy.index('class="easy-grid"'):]
+    assert "scout" not in grid.lower().replace("scout-ksc", "")  # no Scout in the repeated scenario cards
+    assert "/static/img/scout/scout-ksc-512.png" in client.get("/about").text
+    assert client.get("/static/img/scout/scout-ksc-512.png").headers["content-type"] == "image/png"
     assert client.get("/favicon.ico").headers["content-type"] == "image/png"
 
 

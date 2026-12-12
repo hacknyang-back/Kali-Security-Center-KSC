@@ -12,7 +12,7 @@
         <td class="ellipsis">{{ p.purpose or '-' }}</td><td class="num">{{ p.scope_n }}</td><td class="num">{{ p.assets_n }}</td><td class="num">{{ p.findings_n }}</td><td class="num">{{ p.jobs_n }}</td>
         <td><span class="badge {{ 'ok' if p.status == 'active' else 'sev-info' }}">{{ t('pstatus.' ~ p.status) }}</span></td></tr>{% endfor %}
       </tbody></table></div>
-    {% else %}{{ m.empty(t('projects.empty'), t('projects.empty.desc'), 'hack') }}{% endif %}
+    {% else %}{{ m.empty(t('projects.empty'), t('projects.empty.desc'), 'hack', mascot=True) }}{% endif %}
   </div>
   <div>
     <form class="card" method="post" action="/projects">

@@ -34,8 +34,9 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.router.routes += agent_mcp.http_app.routes  # POST /api/mcp; guard() admits only a live AI session token
 tpl = Jinja2Templates(directory=BASE / "templates")
-# One place to swap the temporary Scout for the official asset (docs/brand/PROVENANCE.md); roles map to plain system icons.
-tpl.env.globals["SCOUT_IMG"] = "/static/img/scout/scout-temp-ref.png"
+# One place to swap the Scout image (docs/brand/PROVENANCE.md). Scout = brand/guide only; content "nyang" role keys map to plain FUNCTION icons.
+tpl.env.globals["SCOUT_IMG"] = "/static/img/scout/scout-ksc-512.png"      # hero / about / login
+tpl.env.globals["SCOUT_IMG_SM"] = "/static/img/scout/scout-ksc-128.png"   # sidebar brand, diagram nodes
 tpl.env.globals["SCOUT_ROLE_ICON"] = {"detect": "search", "guard": "shield", "hack": "terminal", "learn": "book", "ok": "check"}
 tpl.env.filters["fromjson"] = json.loads
 runner.PARSERS["nmap"] = nmap.parse_job
@@ -1067,7 +1068,7 @@ def version():
 
 @app.get("/favicon.ico")
 def favicon():
-    return Response((BASE / "static/img/scout/scout-temp-32.png").read_bytes(), media_type="image/png")
+    return Response((BASE / "static/img/scout/scout-ksc-32.png").read_bytes(), media_type="image/png")
 
 
 # ---------- Easy Center: guided labs over the same engine (scope/run/import/labs), progress kept per project ----------
