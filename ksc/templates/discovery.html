@@ -6,7 +6,7 @@
   <a class="btn" href="/tools/nmap">{{ m.icon('toolbox','sm') }} Nmap {{ nmap_tool.version or '' }}</a>
 </div>
 {% include '_related_tools.html' %}
-{{ m.demo_banner() }}
+{{ m.safe_lab_notice() }}
 {% if not installed %}<div class="alert error">{{ m.icon('alert') }}<span>{{ t('tool.missing', name='nmap') }} <code>sudo apt install -y nmap</code></span></div>{% endif %}
 <div class="split">
   <div>
@@ -60,7 +60,7 @@
     </section>{% endif %}
   </div>
 
-  {% call m.learn_panel(t('disc.learn.title')) %}
+  {% call m.principle_card(t('disc.learn.title')) %}
     <p>{{ t('disc.learn.body') }}</p>
     {% include '_viz_tcp.html' %}
     <span class="label-tag">{{ t('disc.learn.states') }}</span>

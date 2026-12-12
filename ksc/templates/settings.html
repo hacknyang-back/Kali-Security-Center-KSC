@@ -36,6 +36,6 @@
       {{ m.cmd('KSC_BIND=0.0.0.0 ./run.sh') }}
     </section>
   </div>
-  {% call m.learn_panel(t('set.learn.title'), 'guard') %}<p>{{ t('set.learn.body') }}</p><ul>{% for k in ['1','2','3'] %}<li>{{ t('set.learn.p' ~ k) }}</li>{% endfor %}</ul>{% endcall %}
+  {% call m.principle_card(t('set.learn.title'), 'guard') %}<p>{{ t('set.learn.body') }}</p><ul>{% for k in ['1','2','3'] %}<li>{{ t('set.learn.p' ~ k) }}</li>{% endfor %}</ul>{% endcall %}
 </div>
 {% endblock %}

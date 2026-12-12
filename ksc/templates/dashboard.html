@@ -11,7 +11,7 @@
 <div class="section-title"><h2>{{ m.icon('shield','sm') }} {{ t('dash.assess') }}{% if project %} <span class="sys-host">{{ project.name }}</span>{% endif %}</h2>{% if project %}<span class="badge ok plain">{{ t('real_data') }}</span>{% endif %}</div>
 {% if not project %}
 <div class="card start">
-  <img src="/static/img/nyang-hack.svg" alt="">
+  {{ m.scout('hero') }}
   <div class="grow">
     <h3>{{ t('start.title') }}</h3>
     <p class="help">{{ t('start.desc') }}</p>
@@ -83,7 +83,7 @@
     <svg class="topo" viewBox="0 0 800 320" role="img" aria-label="{{ t('dash.topo') }}">
       <ellipse class="ring" cx="400" cy="160" rx="288" ry="120"/>{% if topo | length > 12 %}<ellipse class="ring" cx="400" cy="160" rx="180" ry="75"/>{% endif %}
       {% for n in topo %}<line x1="400" y1="160" x2="{{ n.x }}" y2="{{ n.y }}" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="{{ '0' if n.open_ports else '4 4' }}"/>{% endfor %}
-      <g transform="translate(372 136)"><image href="/static/img/logo.svg" width="56" height="49"/></g>
+      <g transform="translate(372 136)"><image href="{{ SCOUT_IMG_SM }}" width="56" height="49"/></g>
       <text x="400" y="202" text-anchor="middle" class="lbl">KSC ({{ t('scanner') }})</text>
       {% for n in topo %}
       <a href="/assets/{{ n.id }}"><g transform="translate({{ n.x }} {{ n.y }})">
@@ -97,7 +97,7 @@
     </svg>
     <div class="topo-legend" aria-hidden="true"><span><i style="border-color:var(--crit)"></i>{{ t('topo.legend.finding') }}</span><span><i style="border-color:var(--primary)"></i>{{ t('topo.legend.open') }}</span><span><i style="border-color:var(--faint)"></i>{{ t('topo.legend.none') }}</span><span><i class="line dash" style="border-color:var(--border-strong)"></i>{{ t('topo.legend.dash') }}</span></div>
     <p class="help">{{ t('dash.topo.help') }}</p>
-    {% else %}{{ m.empty(t('dash.no_assets'), t('dash.no_assets.desc'), 'detect', t('nav.discovery'), '/discovery') }}{% endif %}
+    {% else %}{{ m.empty(t('dash.no_assets'), t('dash.no_assets.desc'), 'detect', t('nav.discovery'), '/discovery', learn='concept-ip') }}{% endif %}
   </div>
   <div class="card">
     <div class="card-head"><h3>{{ t('dash.asset_risk') }}</h3><span class="spacer"></span><a class="btn sm ghost" href="/assets">{{ t('view_all') }}</a></div>
@@ -183,7 +183,7 @@
     <div class="card">
       <div class="card-head">{{ m.icon('toolbox','sm') }}<h3>{{ t('dash.tools') }}</h3><span class="spacer"></span><a href="/tools" class="btn sm ghost">{{ t('view_all') }}</a></div>
       {% for g in toolsum %}
-        <div class="hbar"><span><a class="mtag md-{{ g }}" href="/tools?mode={{ g }}">{{ t('mode.' ~ g) }}</a></span><span class="track"><i style="width:{{ (100 * toolsum[g][0] / toolsum[g][1]) | round }}%"></i></span><b class="num">{{ toolsum[g][0] }}/{{ toolsum[g][1] }}</b></div>
+        <div class="hbar"><span>{{ m.capability(g, '/tools?mode=' ~ g) }}</span><span class="track"><i style="width:{{ (100 * toolsum[g][0] / toolsum[g][1]) | round }}%"></i></span><b class="num">{{ toolsum[g][0] }}/{{ toolsum[g][1] }}</b></div>
       {% endfor %}
       <p class="help">{{ t('dash.tools.help') }}</p>
     </div>

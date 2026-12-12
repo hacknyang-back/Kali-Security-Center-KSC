@@ -51,7 +51,7 @@ def test_tshark_real_pcap(project):
 
 @pytest.mark.skipif(not shutil.which("exiftool"), reason="exiftool not installed")
 def test_exiftool_real_file(project):
-    ev = _store(project, Path(__file__).parent.parent / "ksc" / "static" / "img" / "logo.svg")
+    ev = _store(project, Path(__file__).parent / "fixtures" / "sample-image.svg")
     s = _run(evidence.EXIFTOOL, ev, project)
     assert s["groups"]["File"]["MIMEType"] == "image/svg+xml" and s["integrity_ok"]
 

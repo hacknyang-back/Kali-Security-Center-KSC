@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% import 'macros.html' as m with context %}
 {% block title %}{{ t('nav.remediation') }}{% endblock %}
 {% macro rem_learn() %}
-  {% call m.learn_panel(t('rem.learn.title'), 'guard') %}
+  {% call m.principle_card(t('rem.learn.title'), 'guard') %}
     <p>{{ t('rem.learn.body') }}</p>
     <ol style="padding-left:1.2rem">{% for k in ['1','2','3','4','5'] %}<li>{{ t('rem.learn.p' ~ k) }}</li>{% endfor %}</ol>
     <p class="help">{{ t('rem.learn.auto') }}</p>

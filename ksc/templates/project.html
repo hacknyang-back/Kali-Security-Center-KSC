@@ -70,7 +70,7 @@
     </details>
   </div>
 
-  {% call m.learn_panel(t('scope.learn.title'), 'guard') %}
+  {% call m.principle_card(t('scope.learn.title'), 'guard') %}
     <p>{{ t('scope.learn.body') }}</p>
     <ul>{% for k in ['1','2','3','4','5'] %}<li>{{ t('scope.learn.p' ~ k) }}</li>{% endfor %}</ul>
     <details class="learn-more"><summary>{{ t('scope.learn.dns.title') }}</summary><p style="margin-top:.5rem">{{ t('scope.learn.dns') }}</p></details>

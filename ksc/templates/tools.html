@@ -4,7 +4,7 @@
 {% set qs = {'q': q, 'area': area, 'mode': mode, 'status': status, 'env': env} %}
 {% macro link() %}/tools?{% for k, v in qs.items() %}{% set v = kwargs[k] if k in kwargs else v %}{% if v %}{{ k }}={{ v | urlencode }}&{% endif %}{% endfor %}{% endmacro %}
 <section class="easy-hero td-hero">
-  <img src="/static/img/nyang-detect.svg" alt="" class="easy-hero-img">
+  {{ m.scout('hero') }}
   <div class="grow">
     <div class="crumb">{{ m.icon('toolbox','sm') }} {{ t('navg.' ~ nav_group) }}</div>
     <h1>{{ t('td.hero') }}</h1>

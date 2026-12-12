@@ -54,7 +54,7 @@
       <div class="field"><label for="nt">{{ t('finding.note') }}</label><textarea id="nt" name="note" maxlength="2000" placeholder="{{ t('finding.note.ph') }}">{{ f.note or '' }}</textarea></div>
       <button class="btn primary">{{ t('save') }}</button>
     </form>
-    {% call m.learn_panel(t('finding.learn.title'), 'guard') %}
+    {% call m.principle_card(t('finding.learn.title'), 'guard') %}
       <ul>{% for s in ['discovered','suspected','needs_review','confirmed','false_positive','resolved','reverified'] %}<li><b>{{ t('fs.' ~ s) }}</b> — {{ t('fs.' ~ s ~ '.desc') }}</li>{% endfor %}</ul>
       <p class="help">{{ t('finding.learn.verify') }}</p>
     {% endcall %}

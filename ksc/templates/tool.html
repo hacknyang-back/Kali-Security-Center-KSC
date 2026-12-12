@@ -6,7 +6,7 @@
     <h1>{{ tl.name }}</h1><p class="lead-in">{{ L(tl.purpose) }}</p>
     <div class="row wrap" style="gap:.4rem;margin-top:.5rem">
       <span class="tst tst-{{ tl.status }}"><i></i>{{ t('tst.' ~ tl.status) }}</span>
-      <span class="mtag md-{{ tl.mode }}">{{ t('mode.' ~ tl.mode) }}</span>
+      {{ m.capability(tl.mode) }}
       <span class="chip">{{ t('env.' ~ (tl.env or 'kali')) }}</span>
       <span class="chip">{{ t('kind.' ~ tl.kind) }}</span>
     </div>
@@ -65,7 +65,7 @@
       {% for j in runs %}<tr><td><a href="/jobs/{{ j.id }}">#{{ j.id }}</a></td><td class="mono">{{ j.target }}</td><td>{{ m.status(j.status) }}</td><td>{{ fmt_ts(j.created) }}</td></tr>{% endfor %}</tbody></table></div>
     </section>{% endif %}
   </div>
-  {% call m.learn_panel(t('tool.learn.title', name=tl.name), 'learn') %}
+  {% call m.principle_card(t('tool.learn.title', name=tl.name), 'learn') %}
     {% set c = card(tl.learn) if tl.learn else None %}
     {% if c %}<p>{{ L(c.summary) }}</p>{% if c.viz %}{% include '_viz_' ~ c.viz ~ '.html' %}{% endif %}<a href="/learn/{{ c.id }}">{{ L(c.title) }} →</a>{% else %}<p>{{ L(tl.purpose) }}</p>{% endif %}
     {% if tl.mode == 'learn' and tl.grade == 'C' %}<div class="alert warn" style="margin-top:.8rem">{{ m.icon('shield') }}<span>{{ t('grade.C.why') }}</span></div>{% endif %}
