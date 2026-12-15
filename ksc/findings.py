@@ -2,13 +2,14 @@
 
 dedup_key = host:port:<kb_id or tool:rule_id> so two tools reporting the same KB issue on the same
 endpoint merge into one finding (source_tool lists both).
-Re-verification: when a later run of the same tool against the same target no longer reports a finding,
-a 'resolved' finding becomes 'reverified'; otherwise a 'not_detected' event is recorded (no silent closure).
+Re-verification: a 'resolved' finding becomes 'reverified' only when a later run of the same tool really finished AND
+covered what the detecting run had checked (reconcile + the tool's covers()). A finished run with another or unknown scope
+leaves a 'not_detected' event; a run that could not check leaves 'not_verified' (hold). No silent closure.
 """
 import json
 import time
 
-from . import db
+from . import db, scope
 
 STATUSES = ["discovered", "suspected", "needs_review", "confirmed", "false_positive", "resolved", "reverified"]
 SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -79,17 +80,61 @@ def upsert(project_id, job_id, tool, target, host_key, port, rule_id, title, sev
     return key
 
 
-def reconcile(project_id, job_id, tool, target, seen: set):
-    """Findings this tool previously reported for this target but did not report now."""
+def reconcile(project_id, job_id, tool, target, seen: set, covers=None, now: dict | None = None):
+    """Findings this tool previously reported for this target but did not report now. Call it only for a run that finished.
+    covers(finding, new_job, old_job) -> did new_job check at least what old_job checked? None = the scope is unknown."""
     for f in db.q("SELECT * FROM findings WHERE project_id=? AND target=? AND ','||source_tool||',' LIKE ?",
                   project_id, target, f"%,{tool},%"):
         if f["dedup_key"] in seen:
             continue
-        if f["status"] == "resolved":
+        if f["status"] == "resolved" and not (covers and _rechecked(f, tool, now, covers)):
+            event(f["id"], "not_detected", job_id, "scope_differs" if covers else "scope_unknown")
+        elif f["status"] == "resolved":
             db.run("UPDATE findings SET status='reverified', resolved_at=COALESCE(resolved_at, ?) WHERE id=?", time.time(), f["id"])
             event(f["id"], "reverified", job_id, f"{tool} no longer reports it")
         elif f["status"] not in ("reverified", "false_positive"):
             event(f["id"], "not_detected", job_id, f"{tool} did not report it in this run")
+
+
+def _rechecked(f, tool, now, covers) -> bool:
+    """True when every URL where `tool` reported this finding was checked again, with enough scope, after its last report there.
+    The run `now` answers for its own URL; other URLs need their own earlier clean run. A missing job row = unknown = False."""
+    rows = db.q("""SELECT e.kind, e.job_id, j.id, j.tool, j.action, j.target, j.argv, j.options, j.summary, j.status FROM finding_events e
+                   LEFT JOIN jobs j ON j.id=e.job_id WHERE e.finding_id=?
+                   AND (e.kind IN ('created','seen') AND e.detail=? OR e.kind='not_detected' AND j.tool=?) ORDER BY e.id""", f["id"], tool, tool)
+    hits, clean = {}, {}
+    for r in rows:
+        if r["id"] is None:
+            return False
+        u = _url(r["target"])
+        if r["kind"] == "not_detected":
+            if r["status"] == "success":
+                clean.setdefault(u, []).append(r)
+        else:
+            hits.setdefault(u, []).append(r)
+            clean.pop(u, None)  # reported again: earlier clean runs no longer count
+    clean.setdefault(_url(now["target"]), []).append(now)
+    return bool(hits) and all(any(covers(f, _load(new), _load(old)) for new in clean.get(u, []) for old in olds) for u, olds in hits.items())
+
+
+def _load(j) -> dict:
+    return {**j, **{k: json.loads(j[k] or "{}") if not isinstance(j[k], dict) else j[k] for k in ("options", "summary")}}
+
+
+def _url(target):
+    try:
+        return scope._split_url(target)
+    except scope.ScopeError:
+        return target
+
+
+def hold(job, reason):
+    """A re-check that failed, stopped or was cut short says nothing: the status stays and the timeline records why."""
+    u = _url(job["target"])
+    if isinstance(u, tuple):
+        for f in db.q("SELECT id FROM findings WHERE project_id=? AND target=? AND status='resolved' AND ','||source_tool||',' LIKE ?",
+                      job["project_id"], f"{u[0]}://{u[1]}:{u[2]}", f"%,{job['tool']},%"):
+            event(f["id"], "not_verified", job["id"], reason)
 
 
 def event(fid, kind, job_id=None, detail=""):

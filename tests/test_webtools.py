@@ -16,6 +16,15 @@ def job(pid, jid, target):
     return {"id": jid, "project_id": pid, "target": target, "options": json.dumps({"_ip": "127.0.0.1"})}
 
 
+def webcheck(pid, url, src):
+    """Run the parser on a stored job row, as the runner does: re-verification compares this run with the detecting one."""
+    jid = db.run("INSERT INTO jobs(project_id,tool,action,target,argv,options,status,created) VALUES(?,'webcheck','url',?,'[]',?,'running',0)",
+                 pid, url, json.dumps({"method": "GET", "_ip": "127.0.0.1"}))
+    s = webtools.TOOLS["webcheck"].parse({**db.one("SELECT * FROM jobs WHERE id=?", jid), "status": "success", "exit_code": 0}, src)
+    db.run("UPDATE jobs SET status='success', summary=? WHERE id=?", json.dumps(s), jid)
+    return s
+
+
 def fnd(pid):
     return {f["rule_id"]: f for f in db.q("SELECT * FROM findings WHERE project_id=?", pid)}
 
@@ -47,7 +56,7 @@ def test_sslscan_https_only(project):
 
 def test_webcheck_rules_and_reverify(project):
     url = "https://127.0.0.1:8443/"
-    s = webtools.TOOLS["webcheck"].parse(job(project, 1, url), FIX / "webcheck")
+    s = webcheck(project, url, FIX / "webcheck")
     assert s["status_code"] == 200 and s["status_override"] == "success"
     f = fnd(project)
     for rule in ("cookie-httponly", "cookie-secure", "cookie-samesite", "hdr-hsts", "hdr-csp", "tls-cert-invalid", "info-powered"):
@@ -55,12 +64,12 @@ def test_webcheck_rules_and_reverify(project):
     assert "abcdef123456" not in f["cookie-httponly"]["evidence"]  # cookie values are masked
     fid = f["cookie-httponly"]["id"]
     findings.set_status(fid, "resolved", "flags set", "admin")
-    webtools.TOOLS["webcheck"].parse(job(project, 2, url), FIX / "webcheck_fixed")  # server now sets Secure/HttpOnly/SameSite
+    webcheck(project, url, FIX / "webcheck_fixed")  # server now sets Secure/HttpOnly/SameSite
     f = fnd(project)
     assert f["cookie-httponly"]["status"] == "reverified"
     assert f["hdr-hsts"]["status"] == "discovered"  # still missing, untouched
     # regression: the old response comes back
-    webtools.TOOLS["webcheck"].parse(job(project, 3, url), FIX / "webcheck")
+    webcheck(project, url, FIX / "webcheck")
     assert fnd(project)["cookie-httponly"]["status"] == "needs_review"
     kinds = [e["kind"] for e in db.q("SELECT kind FROM finding_events WHERE finding_id=? ORDER BY id", fid)]
     assert kinds == ["created", "status", "reverified", "regressed", "seen"]

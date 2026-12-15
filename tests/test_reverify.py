@@ -1,0 +1,333 @@
+"""Re-verification reliability (D1, D2): only a run that really finished AND checked the same thing may turn
+'resolved' into 'reverified'. The "tool could not check" cases below are output captured from the real tools
+(nuclei 3.11.1, nikto 2.6.1, sslscan 2.1.5) against a closed port / plain HTTP port on 127.0.0.1."""
+import json
+import time
+from pathlib import Path
+
+import pytest
+
+from conftest import use_project
+from ksc import db, findings, imports, runner, webtools
+
+FIX = Path(__file__).parent / "fixtures" / "web"
+URL = "http://127.0.0.1:8099/"
+TLS = "https://127.0.0.1:8443/"
+HIT = {"template-id": "exposed-env", "ip": "127.0.0.1", "matched-at": URL + ".env", "template-path": "x/exposed-env.yaml",
+       "info": {"name": "Exposed .env", "severity": "high", "tags": ["exposure"]}}
+STATS = '{"errors":"%d","hosts":"1","matched":"0","percent":"100","requests":"%d","templates":"4","total":"4"}\n'
+NUCLEI_OK = "[INF] Scan completed in 265ms. No results found.\n" + STATS % (0, 4)
+NUCLEI_DEAD = ('[INF] Skipped 127.0.0.1:8099 from target list as found unresponsive permanently: cause="port closed or filtered"\n'
+               "[INF] Scan completed in 256ms. No results found.\n" + STATS % (4, 4))
+NIKTO_OK = "+ 4347 requests: 3 errors and 8 items reported on the remote host\n+ 1 host(s) tested\n"
+NIKTO_CUT = "+ ERROR: Host maximum execution time of 300 seconds reached\n+ Scan terminated: 3 errors and 6 items reported on the remote host\n"
+
+
+def nikto_json(*vulns):
+    return json.dumps([{"host": "127.0.0.1", "ip": "127.0.0.1", "port": 8099, "vulnerabilities": list(vulns)}])
+
+
+NIKTO_VULN = {"id": "001", "method": "GET", "msg": "Directory indexing found.", "url": "/files/", "references": ""}
+NIKTO_FAIL = {"id": "FAIL", "method": "GET", "msg": "Unable to connect to 127.0.0.1:8099.", "url": "/", "references": ""}
+
+
+def run(pid, tool, url, opts=None, files=None, status="success", code=0, src=None, action="url", argv="[]"):
+    """Store a job row and hand the tool's output to its parser the way the runner does."""
+    o = {**{s["name"]: s["default"] for s in webtools.TOOLS[tool].OPTIONS}, "_ip": "127.0.0.1", **(opts or {})} if tool in webtools.TOOLS else {}
+    jid = db.run("INSERT INTO jobs(project_id,tool,action,target,argv,options,status,created) VALUES(?,?,?,?,?,?,'running',?)",
+                 pid, tool, action, url, argv, json.dumps(o), time.time())
+    out = src or db.DATA_DIR / "jobs" / f"rv{jid}"
+    out.mkdir(parents=True, exist_ok=True)
+    for name, text in (files or {}).items():
+        (out / name).write_text(text)
+    parser = webtools.TOOLS[tool].parse if tool in webtools.TOOLS else imports.LYNIS.parse
+    summary = parser({**db.one("SELECT * FROM jobs WHERE id=?", jid), "status": status, "exit_code": code}, out)
+    db.run("UPDATE jobs SET status=?, summary=? WHERE id=?", status, json.dumps(summary), jid)
+    return jid, summary
+
+
+def nuclei(pid, hits=(), url=URL, opts=None, out=NUCLEI_OK, **kw):
+    return run(pid, "nuclei", url, opts, {"nuclei.jsonl": "".join(json.dumps(h) + "\n" for h in hits), "output.txt": out}, **kw)
+
+
+def _wait(jid):
+    for _ in range(100):
+        j = db.one("SELECT * FROM jobs WHERE id=?", jid)
+        if j["status"] not in ("queued", "running"):
+            return j
+        time.sleep(0.1)
+    raise AssertionError("job did not finish")
+
+
+def only(pid, **where):
+    sql = "".join(f" AND {k}=?" for k in where)
+    return db.one("SELECT * FROM findings WHERE project_id=?" + sql, pid, *where.values())
+
+
+def kinds(fid):
+    return [e["kind"] for e in db.q("SELECT kind FROM finding_events WHERE finding_id=? ORDER BY id", fid)]
+
+
+@pytest.fixture
+def fixed(project):
+    """A nuclei finding (quick profile) that someone marked as resolved."""
+    nuclei(project, [HIT])
+    f = only(project)
+    findings.set_status(f["id"], "resolved", "removed", "admin")
+    return project, f["id"]
+
+
+# ---------------------------------------------------------------- D1: the re-check did not really happen
+def test_nuclei_without_result_file_keeps_resolved(fixed):
+    pid, fid = fixed
+    run(pid, "nuclei", URL, files={"output.txt": "[FTL] Could not run nuclei"}, status="failed", code=1)
+    assert only(pid)["status"] == "resolved" and "reverified" not in kinds(fid)
+
+
+def test_nuclei_failed_with_empty_result_file_keeps_resolved(fixed):
+    """Real nuclei creates an empty nuclei.jsonl even when it exits 1 (no templates installed)."""
+    pid, fid = fixed
+    nuclei(pid, status="failed", code=1, out="[FTL] Could not run nuclei: no templates provided for scan\n")
+    assert only(pid)["status"] == "resolved" and "reverified" not in kinds(fid) and "not_detected" not in kinds(fid)
+
+
+def test_nuclei_exit_0_on_dead_target_keeps_resolved(fixed):
+    pid, fid = fixed
+    _, s = nuclei(pid, out=NUCLEI_DEAD)
+    assert only(pid)["status"] == "resolved" and s["error"] == "no_response"
+
+
+def test_nuclei_without_statistics_is_not_proof(fixed):
+    pid, _ = fixed
+    _, s = nuclei(pid, out="")
+    assert only(pid)["status"] == "resolved" and s["incomplete"]
+
+
+@pytest.mark.parametrize("files,kw,key", [
+    ({"nikto.json": nikto_json(NIKTO_FAIL), "output.txt": "+ [FAIL] Unable to connect\n"}, {}, "error"),
+    ({"nikto.json": nikto_json(), "output.txt": NIKTO_CUT}, {}, "incomplete"),
+    ({"nikto.json": nikto_json(), "output.txt": NIKTO_OK}, {"status": "failed", "code": 1}, "incomplete"),
+    ({"nikto.json": "[]", "output.txt": "+ 0 host(s) tested\n"}, {}, "error"),
+])
+def test_nikto_that_did_not_finish_keeps_resolved(project, files, kw, key):
+    run(project, "nikto", URL, files={"nikto.json": nikto_json(NIKTO_VULN), "output.txt": NIKTO_OK})
+    findings.set_status(only(project)["id"], "resolved", "", "admin")
+    _, s = run(project, "nikto", URL, files=files, **kw)
+    assert s.get(key) and db.one("SELECT COUNT(*) n FROM findings WHERE project_id=?", project)["n"] == 1  # "cannot connect" is no finding
+    assert only(project)["status"] == "resolved"
+
+
+@pytest.mark.parametrize("xml", [
+    '<document><error><![CDATA[Could not open a connection]]></error></document>',
+    '<document><ssltest host="127.0.0.1" port="8443"><protocol type="tls" version="1.2" enabled="0" /><certificates></certificates></ssltest></document>'])
+def test_sslscan_without_a_tls_answer_keeps_resolved(project, xml):
+    run(project, "sslscan", TLS, src=FIX / "sslscan")
+    f = only(project, rule_id="tls-self-signed")
+    findings.set_status(f["id"], "resolved", "", "admin")
+    _, s = run(project, "sslscan", TLS, files={"sslscan.xml": xml})
+    assert s["error"] and only(project, rule_id="tls-self-signed")["status"] == "resolved"
+
+
+def test_runner_marks_a_run_without_results_failed_and_records_not_verified(fixed):
+    """End to end through the job engine: exit code 0 with "cannot connect" is a failed check, and the timeline says so."""
+    pid, fid = fixed
+    script = f"touch nuclei.jsonl; cat <<'X'\n{NUCLEI_DEAD}\nX\n"
+    jid = runner.submit(pid, "nuclei", "url", URL, ["sh", "-c", script], {"profile": "quick", "info": True, "_ip": "127.0.0.1"})
+    j = _wait(jid)
+    assert j["status"] == "failed" and j["error"] == "no_response"
+    assert only(pid)["status"] == "resolved"
+    e = db.one("SELECT * FROM finding_events WHERE finding_id=? ORDER BY id DESC LIMIT 1", fid)
+    assert (e["kind"], e["job_id"], e["detail"]) == ("not_verified", jid, "no_response")
+
+
+def test_unreadable_result_is_a_failed_check(fixed):
+    """A parser crash used to leave the job 'success' with no findings."""
+    pid, fid = fixed
+    job = _wait(runner.submit(pid, "nuclei", "url", URL, ["sh", "-c", "echo '[1]' > nuclei.jsonl"], {"profile": "quick", "info": True}))
+    assert job["status"] == "failed" and job["error"].startswith("parse_error")
+    assert kinds(fid)[-1] == "not_verified" and only(pid)["status"] == "resolved"
+
+
+def test_hold_touches_only_resolved_findings_of_the_same_tool_and_origin(fixed):
+    pid, fid = fixed
+    nuclei(pid, [{**HIT, "template-id": "other"}, HIT])  # an open finding next to it
+    findings.set_status(fid, "resolved", "", "admin")
+    open_id = only(pid, rule_id="other")["id"]
+    before = len(kinds(open_id))
+    for tool, url in (("nikto", URL), ("nuclei", "http://127.0.0.1:9999/"), ("nmap", "127.0.0.1")):
+        findings.hold({"id": 1, "project_id": pid, "tool": tool, "target": url}, "failed")
+    assert "not_verified" not in kinds(fid)
+    findings.hold({"id": 1, "project_id": pid, "tool": "nuclei", "target": URL}, "failed")
+    assert kinds(fid)[-1] == "not_verified" and len(kinds(open_id)) == before
+
+
+def test_whatweb_exit_0_on_dead_target_is_an_error(project):
+    """whatweb 0.6 prints "ERROR Opening" and still exits 0 with an empty JSON list."""
+    _, s = run(project, "whatweb", URL, files={"whatweb.json": "[\n]\n", "output.txt": "ERROR Opening: http://127.0.0.1:8099/ - Connection refused\n"})
+    assert s["error"] == "no_response"
+
+
+# ---------------------------------------------------------------- D2: the re-check looked at something else
+def test_other_nuclei_profile_does_not_verify(fixed):
+    pid, fid = fixed
+    nuclei(pid, opts={"profile": "cve"})
+    assert only(pid)["status"] == "resolved" and kinds(fid)[-1] == "not_detected"
+    assert db.one("SELECT detail FROM finding_events WHERE finding_id=? ORDER BY id DESC LIMIT 1", fid)["detail"] == "scope_differs"
+
+
+def test_narrower_severity_filter_does_not_verify(fixed):
+    pid, _ = fixed
+    nuclei(pid, opts={"info": False})
+    assert only(pid)["status"] == "resolved"
+
+
+@pytest.mark.parametrize("opts", [{}, {"profile": "full"}])
+def test_same_or_wider_scope_verifies(fixed, opts):
+    pid, fid = fixed
+    nuclei(pid, opts=opts)
+    assert only(pid)["status"] == "reverified" and kinds(fid)[-1] == "reverified"
+
+
+def test_reappearing_finding_regresses(fixed):
+    pid, fid = fixed
+    nuclei(pid, [HIT])
+    assert only(pid)["status"] == "needs_review" and kinds(fid)[-2:] == ["regressed", "seen"]
+
+
+def test_other_path_does_not_verify_until_the_original_path_is_rechecked(fixed):
+    pid, _ = fixed
+    nuclei(pid, url=URL + "app/")
+    assert only(pid)["status"] == "resolved"
+    nuclei(pid, url=URL)
+    assert only(pid)["status"] == "reverified"
+
+
+def test_finding_seen_on_two_paths_needs_both(project):
+    nuclei(project, [HIT])
+    nuclei(project, [HIT], url=URL + "app/")
+    findings.set_status(only(project)["id"], "resolved", "", "admin")
+    nuclei(project)
+    assert only(project)["status"] == "resolved"
+    nuclei(project, url=URL + "app/")
+    assert only(project)["status"] == "reverified"
+
+
+def test_failed_clean_run_on_the_other_path_does_not_count(project):
+    """Before this fix a failed run could leave a 'not_detected' event; such old events are no proof."""
+    nuclei(project, [HIT])
+    nuclei(project, [HIT], url=URL + "app/")
+    fid = only(project)["id"]
+    bad = db.run("INSERT INTO jobs(project_id,tool,action,target,argv,options,status,created) VALUES(?,'nuclei','url',?,'[]',?,'failed',1)",
+                 project, URL + "app/", json.dumps({"profile": "quick", "info": True}))
+    findings.event(fid, "not_detected", bad, "nuclei did not report it in this run")
+    findings.set_status(fid, "resolved", "", "admin")
+    nuclei(project)
+    assert only(project)["status"] == "resolved"
+
+
+def test_unknown_original_run_does_not_verify(fixed):
+    """Old data: without the original job row KSC cannot tell what had been checked."""
+    pid, _ = fixed
+    db.run("UPDATE finding_events SET job_id=987654321 WHERE kind='created' AND finding_id=?", only(pid)["id"])
+    nuclei(pid)
+    assert only(pid)["status"] == "resolved"
+
+
+def test_nikto_finished_run_verifies(project):
+    run(project, "nikto", URL, files={"nikto.json": nikto_json(NIKTO_VULN), "output.txt": NIKTO_OK})
+    findings.set_status(only(project)["id"], "resolved", "", "admin")
+    run(project, "nikto", URL, {"maxtime": "5m"}, {"nikto.json": nikto_json(), "output.txt": NIKTO_OK})  # finished inside its limit
+    assert only(project)["status"] == "reverified"
+
+
+# ---------------------------------------------------------------- webcheck: which rules did this response allow to check?
+def web(pid, status_line, headers="", body="", url=URL, opts=None, code=0, redirect=None):
+    n = int(status_line.split()[0])
+    meta = json.dumps({"certs": "", "http_code": n, "redirect_url": redirect, "ssl_verify_result": 0})
+    return run(pid, "webcheck", url, opts, {"headers.txt": f"HTTP/1.1 {status_line}\r\n{headers}\r\n", "body.bin": body, "output.txt": meta + "\n"},
+               status="success" if code == 0 else "failed", code=code)
+
+
+SAFE = "Content-Security-Policy: frame-ancestors 'none'\r\nX-Content-Type-Options: nosniff\r\n"
+LISTING = "<title>Index of /</title>"
+
+
+def test_webcheck_error_page_does_not_verify_cookie_fix(project):
+    web(project, "200 OK", SAFE + "Set-Cookie: s=1234567; SameSite=Lax\r\n")
+    findings.set_status(only(project, rule_id="cookie-httponly")["id"], "resolved", "", "admin")
+    web(project, "502 Bad Gateway", SAFE)
+    assert only(project, rule_id="cookie-httponly")["status"] == "resolved"
+    web(project, "200 OK", SAFE + "Set-Cookie: s=1234567; SameSite=Lax; HttpOnly\r\n")
+    assert only(project, rule_id="cookie-httponly")["status"] == "reverified"
+
+
+def test_webcheck_redirect_to_https_verifies_plain_http_only(project):
+    web(project, "200 OK")
+    for r in ("http-plain", "hdr-csp"):
+        findings.set_status(only(project, rule_id=r)["id"], "resolved", "", "admin")
+    web(project, "301 Moved Permanently", redirect="https://127.0.0.1:8099/")
+    assert only(project, rule_id="http-plain")["status"] == "reverified"
+    assert only(project, rule_id="hdr-csp")["status"] == "resolved"  # not looked at on a redirect
+
+
+def test_webcheck_head_or_cut_body_does_not_verify_directory_listing(project):
+    web(project, "200 OK", SAFE, LISTING)
+    findings.set_status(only(project, rule_id="dir-listing")["id"], "resolved", "", "admin")
+    web(project, "200 OK", SAFE, opts={"method": "HEAD"})
+    assert only(project, rule_id="dir-listing")["status"] == "resolved"
+    web(project, "200 OK", SAFE, code=28)  # timed out while reading the body
+    assert only(project, rule_id="dir-listing")["status"] == "resolved"
+    web(project, "200 OK", SAFE, "<title>home</title>")
+    assert only(project, rule_id="dir-listing")["status"] == "reverified"
+
+
+# ---------------------------------------------------------------- imports and the local Lynis audit
+ITEM = dict(target="img", host_key="img", port=None, title="x", severity="low")
+
+
+def test_import_cannot_tell_its_scope_so_it_never_verifies(project):
+    """A report file does not say which scanners/filters produced it: 'not in this file' is not 'fixed'."""
+    imports.store(project, 1, "trivy", [{**ITEM, "rule_id": "a"}, {**ITEM, "rule_id": "b"}])
+    f = only(project, rule_id="a")
+    findings.set_status(f["id"], "resolved", "", "admin")
+    imports.store(project, 2, "trivy", [{**ITEM, "rule_id": "b"}])
+    assert only(project, rule_id="a")["status"] == "resolved" and kinds(f["id"])[-1] == "not_detected"
+
+
+REPORT = "hostname=h1\nlynis_tests_done=200\nsuggestion[]=AUTH-1|keep|-|-|\n"
+
+
+def lynis(pid, extra="", done=True, **kw):
+    return run(pid, "lynis", "localhost", action="audit", argv=json.dumps(imports.LYNIS.build()[0]),
+               files={"lynis-report.dat": REPORT + extra + ("finish=true\n" if done else "")}, **kw)
+
+
+def test_local_lynis_verifies_only_when_the_audit_finished(project):
+    lynis(project, "warning[]=SSH-1|root login|-|-|\n")
+    sql = "SELECT * FROM findings WHERE project_id=? AND rule_id LIKE 'lynis-SSH-1%'"
+    findings.set_status(db.one(sql, project)["id"], "resolved", "", "admin")
+    _, s = lynis(project, done=False)
+    assert s["incomplete"] and db.one(sql, project)["status"] == "resolved"
+    lynis(project)
+    assert db.one(sql, project)["status"] == "reverified"
+
+
+# ---------------------------------------------------------------- the new event is readable everywhere
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_hold_reasons_are_explained_on_screen_and_in_reports(client, fixed, lang):
+    from ksc import i18n, reports
+    pid, fid = fixed
+    findings.hold({"id": 1, "project_id": pid, "tool": "nuclei", "target": URL}, "no_response")
+    nuclei(pid, opts={"profile": "cve"})
+    client.cookies.set("lang", lang)
+    use_project(client, pid)
+    t = lambda k, **kw: i18n.t(lang, k, **kw)
+    assert t("ev.not_verified") != "ev.not_verified"
+    html = client.get(f"/findings/{fid}").text
+    rep = client.get(f"/reports/{pid}/report.html").text
+    md = reports.to_md(reports.data(pid, lang), t)
+    for text in (html, rep, md):
+        assert t("ev.not_verified") in text and t("evr.no_response") in text and t("evr.scope_differs") in text
+    assert t("ev.not_verified") in client.get("/remediation").text
+    last = db.one("SELECT MAX(id) n FROM jobs WHERE project_id=?", pid)["n"]
+    assert t("evr.scope_differs") in client.get(f"/jobs/{last}").text

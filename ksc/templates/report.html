@@ -35,8 +35,8 @@
     <p><b class="tag-fact">■ {{ t('rep.fact') }}</b></p><pre class="term" style="max-height:none">{{ f.evidence or '-' }}</pre>
     {% if f.analysis %}<p><b class="tag-an">■ {{ t('rep.analysis') }}</b></p><ul>{% for k, v in f.analysis.items() %}<li><b>{{ t('steps92.' ~ k) }}:</b> {{ v }}</li>{% endfor %}</ul>{% endif %}
     {% if f.note %}<p><i>{{ t('finding.note') }}: {{ f.note }}</i></p>{% endif %}
-    {% set vv = f.events | selectattr('kind','in',['reverified','regressed','not_detected']) | list %}
-    {% if vv %}<p><b>{{ t('rep.verification') }}:</b> {% for e in vv %}{{ t('ev.' ~ e.kind) }} (#{{ e.job_id }}, {{ fmt_ts(e.ts) }}){{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
+    {% set vv = f.events | selectattr('kind','in',['reverified','regressed','not_detected','not_verified']) | list %}
+    {% if vv %}<p><b>{{ t('rep.verification') }}:</b> {% for e in vv %}{{ t('ev.' ~ e.kind) }} (#{{ e.job_id }}, {{ fmt_ts(e.ts) }}){{ ' ' }}{{ m.event_why(e.detail) }}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
   </div>{% else %}<p>{{ t('findings.empty') }}</p>{% endfor %}
   <h2>6. {{ t('rep.jobs') }}</h2>
   <table><thead><tr><th>#</th><th>{{ t('job.tool') }}</th><th>{{ t('cmd.executed') }}</th><th>{{ t('job.status') }}</th><th>{{ t('job.exit') }}</th><th>{{ t('job.started') }}</th></tr></thead><tbody>

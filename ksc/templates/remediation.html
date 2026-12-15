@@ -57,7 +57,7 @@
     <section class="card">
       <div class="card-head">{{ m.icon('layers') }}<h2>{{ t('rem.verif') }}</h2><span class="spacer"></span><span class="badge ok plain">{{ t('real_data') }}</span></div>
       {% if verif %}<div class="table-wrap" data-grid><table><thead><tr><th>{{ t('job.time') }}</th><th>{{ t('finding.event') }}</th><th>{{ t('finding.title') }}</th><th>{{ t('job.target') }}</th><th>{{ t('rem.verified_by') }}</th></tr></thead><tbody>
-      {% for e in verif %}<tr><td style="white-space:nowrap">{{ fmt_ts(e.ts) }}</td><td><span class="badge {{ {'reverified':'ok','regressed':'st-failed','not_detected':'warn'}[e.kind] }}">{{ t('ev.' ~ e.kind) }}</span></td>
+      {% for e in verif %}<tr><td style="white-space:nowrap">{{ fmt_ts(e.ts) }}</td><td>{{ m.event(e.kind) }}<br>{{ m.event_why(e.detail) }}</td>
         <td><a href="/findings/{{ e.finding_id }}">{{ ftitle(e) }}</a></td><td class="mono">{{ e.target }}</td><td><a href="/jobs/{{ e.job_id }}">#{{ e.job_id }}</a></td></tr>{% endfor %}
       </tbody></table></div>{% else %}<p class="help">{{ t('rem.verif.none') }}</p>{% endif %}
     </section>

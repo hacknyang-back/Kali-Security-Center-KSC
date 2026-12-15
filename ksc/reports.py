@@ -33,6 +33,12 @@ def data(project_id: int, lang: str) -> dict:
             "open_services": sum(len(a["services"]) for a in assets)}
 
 
+def _event(e, t) -> str:
+    """'label (job #n) reason' for a re-check event; the reason only for coded details (evr.*)."""
+    k = f"evr.{e['detail']}"
+    return f"{t('ev.' + e['kind'])} (job #{e['job_id']})" + (f" {t(k)}" if t(k) != k else "")
+
+
 def to_json(d) -> str:
     return json.dumps(d, ensure_ascii=False, indent=2, default=str)
 
@@ -70,9 +76,9 @@ def to_md(d, t) -> str:
             L += [f"**{t('rep.analysis')}**", ""] + [f"- {t('steps92.' + k)}: {v}" for k, v in f["analysis"].items()] + [""]
         if f["note"]:
             L += [f"_{t('finding.note')}: {f['note']}_", ""]
-        verif = [e for e in f["events"] if e["kind"] in ("reverified", "regressed", "not_detected")]
+        verif = [e for e in f["events"] if e["kind"] in ("reverified", "regressed", "not_detected", "not_verified")]
         if verif:
-            L += [f"{t('rep.verification')}: " + "; ".join(f"{e['kind']} (job #{e['job_id']})" for e in verif), ""]
+            L += [f"{t('rep.verification')}: " + "; ".join(_event(e, t) for e in verif), ""]
     L += [f"## 6. {t('rep.jobs')}", "", f"| # | {t('job.tool')} | {t('cmd.executed')} | {t('job.status')} | {t('job.exit')} |", "|---|---|---|---|---|"]
     L += [f"| {j['id']} | {j['tool']} | `{j['display_cmd']}` | {j['status']} | {j['exit_code'] if j['exit_code'] is not None else '-'} |" for j in d["jobs"]]
     return "\n".join(L) + "\n"

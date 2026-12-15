@@ -19,7 +19,7 @@
       {{ m.cmd(j.display_cmd) }}
       {% if j.helper %}<p class="help">{{ m.icon('shield','sm') }} {{ t('job.helper', h=j.helper) }}</p>{% endif %}
       <dl class="kv" style="margin:.9rem 0">
-        <dt>{{ t('job.status') }}</dt><dd>{{ t('job.' ~ j.status) }}{% if j.error %} — <span style="color:var(--crit)">{{ j.error }}</span>{% endif %}</dd>
+        <dt>{{ t('job.status') }}</dt><dd>{{ t('job.' ~ j.status) }}{% if j.error %} — <span style="color:var(--crit)">{{ t('evr.' ~ j.error) if t('evr.' ~ j.error) != 'evr.' ~ j.error else j.error }}</span>{% endif %}</dd>
         <dt>{{ t('job.exit') }}</dt><dd class="mono">{{ j.exit_code if j.exit_code is not none else '-' }}</dd>
         <dt>{{ t('job.started') }}</dt><dd>{{ fmt_ts(j.started) }}</dd>
         <dt>{{ t('job.duration') }}</dt><dd data-job-elapsed>{{ fmt_dur(j.started, j.finished) }}</dd>
@@ -58,7 +58,7 @@
     <section class="card">
       <div class="card-head">{{ m.icon('bug') }}<h2>{{ t('job.findings') }}</h2><span class="spacer"></span><span class="badge ok plain">{{ t("job.parsed.raw") }}</span></div>
       <div class="table-wrap"><table><thead><tr><th>{{ t('finding.event') }}</th><th>{{ t('sev') }}</th><th>{{ t('finding.title') }}</th><th>{{ t('finding.status') }}</th></tr></thead><tbody>
-      {% for f in jf %}<tr><td><span class="badge {{ {'reverified':'ok','regressed':'st-failed','not_detected':'warn','created':'sev-low'}.get(f.ev, 'sev-info') }}">{{ t('ev.' ~ f.ev) }}</span></td>
+      {% for f in jf %}<tr><td>{{ m.event(f.ev) }}<br>{{ m.event_why(f.ev_detail) }}</td>
         <td>{{ m.sev(f.severity) }}</td><td style="min-width:14rem"><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a></td><td>{{ m.fstatus(f.status) }}</td></tr>{% endfor %}
       </tbody></table></div>
     </section>

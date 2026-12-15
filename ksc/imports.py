@@ -217,15 +217,16 @@ KINDS = {"openvas": (openvas, "nav.vulns"), "suricata": (suricata, "nav.threat")
          "airodump": (airodump, "nav.wireless")}
 
 
-def store(project_id, jid, tool, items) -> int:
-    """Upsert normalized findings and mark ones this tool no longer reports (re-verification)."""
+def store(project_id, jid, tool, items, covers=None, now=None, complete=True) -> int:
+    """Upsert normalized findings and note the ones this tool no longer reports. A report file does not say which scanners,
+    filters or targets produced it, so an import never verifies a fix by itself (covers=None -> 'not_detected' only)."""
     seen = set()
     for f in items:
         f = dict(f)
         seen.add(findings.upsert(project_id, jid, tool, f.pop("target"), f.pop("host_key"), f.pop("port"), f.pop("rule_id"),
                                  f.pop("title"), f.pop("severity"), **f))
-    for tgt in {f["target"] for f in items}:
-        findings.reconcile(project_id, jid, tool, tgt, seen)
+    for tgt in {f["target"] for f in items} if complete else ():
+        findings.reconcile(project_id, jid, tool, tgt, seen, covers, now)
     return len(seen)
 
 
@@ -243,8 +244,12 @@ class LynisAudit:
         if not rep.exists():
             return {"error": "no_report"}
         summary, items = lynis(rep)
-        summary["findings"] = store(job["project_id"], job["id"], "lynis", items)
-        return summary
+        done = job.get("status") == "success" and "finish=true" in rep.read_text("utf-8", "replace").splitlines()
+        summary["findings"] = store(job["project_id"], job["id"], "lynis", items, self.covers, {**job, "summary": summary}, done)
+        return summary if done else {**summary, "incomplete": True}
+
+    def covers(self, f, new, old):
+        return old["action"] == new["action"] and old["argv"] == new["argv"]  # an imported report may come from other options
 
 
 LYNIS = LynisAudit()

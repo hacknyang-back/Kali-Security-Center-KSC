@@ -45,6 +45,20 @@ def _rule(project_id, job_id, tool, ctx, rule_id, evidence, **kw):
                            ip=ctx["ip"], kb_id=kb, evidence=evidence, confidence="confirmed", **kw)
 
 
+def _finish(tool, job, ctx, seen, summary, complete=True):
+    """Only a successful, complete run may say "no longer there"; anything else is marked incomplete (runner -> findings.hold)."""
+    if job.get("status") != "success" or not complete:
+        return {**summary, "incomplete": True}
+    now = {**job, "summary": summary}
+    findings.reconcile(job["project_id"], job["id"], tool.id, ctx["origin"], seen, tool.covers, now)
+    return summary
+
+
+def _output(out: Path) -> str:
+    f = out / "output.txt"
+    return f.read_text("utf-8", "replace") if f.exists() else ""
+
+
 # ---------------------------------------------------------------- curl
 class WebCheck:
     id, bin, want, learn = "webcheck", "curl", "url", "concept-http"
@@ -77,11 +91,22 @@ class WebCheck:
         seen = set()
         for rule, evidence in header_rules(ctx["scheme"], headers, body, meta):
             seen.add(_rule(job["project_id"], job["id"], self.id, ctx, rule, evidence))
-        findings.reconcile(job["project_id"], job["id"], self.id, ctx["origin"], seen)
         # curl exits 56 when a server drops TLS without close_notify after a full response: the data is still valid
-        return {**({"status_override": "success"} if meta.get("http_code") else {}), "status_code": meta.get("http_code"), "redirect": meta.get("redirect_url"),
-                "ssl_verify_result": meta.get("ssl_verify_result"), "ip": meta.get("remote_ip"),
-                "headers": headers["list"], "cookies": headers["cookies"], "findings": len(seen)}
+        got = bool(meta.get("http_code"))
+        s = {"status_code": meta.get("http_code"), "redirect": meta.get("redirect_url"),
+             "ssl_verify_result": meta.get("ssl_verify_result"), "ip": meta.get("remote_ip"),
+             "headers": headers["list"], "cookies": headers["cookies"], "findings": len(seen)}
+        s = _finish(self, {**job, "status": "success"} if got else job, ctx, seen, s, complete=job.get("exit_code") in (0, 56))
+        return {**({"status_override": "success"} if got else {}), **s}
+
+    def covers(self, f, new, old):
+        """header_rules() only judges some rules on some responses: an error page or redirect proves nothing about the others."""
+        a, b = new["summary"].get("status_code") or 0, old["summary"].get("status_code") or 0
+        if f["rule_id"] == "http-plain" and 300 <= a < 400:
+            return str(new["summary"].get("redirect") or "").startswith("https://")
+        if f["rule_id"] == "dir-listing" and new["options"].get("method") != "GET":
+            return False  # HEAD has no body to look at
+        return bool(a) and a // 100 == b // 100
 
 
 def _curl_json(txt: str) -> dict:
@@ -173,6 +198,8 @@ class SSLScan:
         if not x.exists():
             return {"error": "no_xml"}
         r = parse_sslscan(x)
+        if not (r["ciphers"] and r["cert"]):  # exit code is 0 even when nothing answered or the port does not speak TLS
+            return {"error": "no_tls"}
         seen = set()
         old = [f"{p['type'].upper()}v{p['version']}" for p in r["protocols"] if p["enabled"] and (p["type"] == "ssl" or p["version"] in ("1.0", "1.1"))]
         if old:
@@ -185,8 +212,10 @@ class SSLScan:
             seen.add(_rule(job["project_id"], job["id"], self.id, ctx, "tls-cert-expired", f"not-valid-after: {cert.get('not-valid-after')}"))
         if cert.get("self-signed") == "true":
             seen.add(_rule(job["project_id"], job["id"], self.id, ctx, "tls-self-signed", f"subject: {cert.get('subject')} / issuer: {cert.get('issuer')}"))
-        findings.reconcile(job["project_id"], job["id"], self.id, ctx["origin"], seen)
-        return {**r, "findings": len(seen)}
+        return _finish(self, job, ctx, seen, {**r, "findings": len(seen)})
+
+    def covers(self, f, new, old):
+        return True  # no options: every finished run checks the same protocols, ciphers and certificate
 
 
 def parse_sslscan(path: Path) -> dict:
@@ -233,6 +262,8 @@ class WhatWeb:
                 for name, v in (entry.get("plugins") or {}).items():
                     techs.append({"name": name, "version": ", ".join(map(str, v.get("version", []))),
                                   "string": ", ".join(map(str, v.get("string", [])))[:200]})
+        if not techs and "ERROR Opening" in _output(out):
+            return {"error": "no_response"}  # whatweb exits 0 even when the connection is refused
         return {"technologies": techs}
 
 
@@ -283,8 +314,30 @@ class Nuclei:
                 remediation=info.get("remediation", "") or "",
                 cve=",".join(cl.get("cve-id") or []).upper(), cwe=",".join(cl.get("cwe-id") or []).upper(),
                 cvss=str(cl.get("cvss-score") or ""), kb_id=nuclei_kb(r)))
-        findings.reconcile(job["project_id"], job["id"], self.id, ctx["origin"], seen)
-        return {"findings": len(seen), "by_severity": count}
+        s = {"findings": len(seen), "by_severity": count}
+        st = _nuclei_stats(txt := _output(out))
+        dead = "unresponsive" in txt
+        if not seen and st["requests"] and (dead or st["errors"] >= st["requests"]) and job.get("status") == "success":
+            return {**s, "error": "no_response"}  # nuclei exits 0 when the target never answered
+        return _finish(self, job, ctx, seen, s, complete=f.exists() and st["requests"] > st["errors"] and not dead)
+
+    def covers(self, f, new, old):
+        n, o = new["options"], old["options"]
+        if not {"profile", "info"} <= n.keys() & o.keys():
+            return False
+        return n["profile"] in (o["profile"], "full") and (n["info"] or not o["info"])
+
+
+def _nuclei_stats(txt: str) -> dict:
+    """The last `-stats` JSON line is the only proof in the output that requests were really sent."""
+    for line in reversed(txt.splitlines()):
+        if line.startswith("{") and '"requests"' in line:
+            try:
+                d = json.loads(line)
+                return {k: int(d.get(k) or 0) for k in ("requests", "errors")}
+            except ValueError:
+                pass
+    return {"requests": 0, "errors": 0}
 
 
 def nuclei_kb(r):
@@ -328,8 +381,11 @@ class Nikto:
             data = json.loads(txt)
         except json.JSONDecodeError:  # nikto may leave a truncated file when stopped by -maxtime
             return {"error": "json_incomplete"}
+        data = data if isinstance(data, list) else [data]
+        if not data or any(v.get("id") == "FAIL" for h in data for v in h.get("vulnerabilities", [])):
+            return {"error": "no_response"}  # nikto exits 0 and reports "Unable to connect" as if it were a vulnerability
         seen = set()
-        for host in data if isinstance(data, list) else [data]:
+        for host in data:
             for v in host.get("vulnerabilities", []):
                 msg, url = v.get("msg", ""), v.get("url", "")
                 m = re.search(r"security header missing: ([\w-]+)", msg, re.I)
@@ -350,8 +406,13 @@ class Nikto:
                 seen.add(findings.upsert(job["project_id"], job["id"], self.id, ctx["origin"], ctx["host"], ctx["port"],
                                          f"nikto-{v.get('id', '?')}:{url}" + (f":{m.group(1).lower()}" if m else ""), msg[:200], sev, ip=ctx["ip"], kb_id=kb,
                                          evidence=ev, confidence=conf, status=st))
-        findings.reconcile(job["project_id"], job["id"], self.id, ctx["origin"], seen)
-        return {"findings": len(seen)}
+        # "+ N requests: ..." = ran to the end; "+ Scan terminated: ..." = stopped by -maxtime or the error limit
+        txt = _output(out)
+        return _finish(self, job, ctx, seen, {"findings": len(seen)},
+                       complete=bool(re.search(r"^\+ \d+ requests: ", txt, re.M)) and "Scan terminated" not in txt)
+
+    def covers(self, f, new, old):
+        return True  # fixed -Tuning; -maxtime only matters when it cuts the run short, and that run is never complete
 
 
 TOOLS = {t.id: t for t in (WebCheck(), SSLScan(), WhatWeb(), Nuclei(), Nikto())}

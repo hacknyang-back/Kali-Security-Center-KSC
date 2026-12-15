@@ -10,7 +10,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import db
+from . import db, findings
 
 PARSERS = {}           # tool -> callable(job: dict, out_dir: Path) -> dict summary
 _procs: dict[int, subprocess.Popen] = {}
@@ -116,13 +116,21 @@ def _run_slot(jid, argv, out: Path, pre):
     job = db.one("SELECT * FROM jobs WHERE id=?", jid)
     if status in ("success", "failed") and job["tool"] in PARSERS and err is None:
         try:
-            summary = PARSERS[job["tool"]](job, out)
+            summary = PARSERS[job["tool"]]({**job, "status": status, "exit_code": code}, out)
             if summary and summary.get("status_override"):
                 status = summary.pop("status_override")
+            if summary and summary.get("error"):  # exit code 0 is not enough: the tool could not check the target
+                status, err = "failed", summary["error"]
         except Exception:
-            err = "parse_error: " + traceback.format_exc(limit=2)[-500:]
-    db.run("UPDATE jobs SET status=?, exit_code=?, finished=?, error=?, summary=? WHERE id=?",
-           status, code, time.time(), err, json.dumps(summary) if summary else None, jid)
+            status, err = "failed", "parse_error: " + traceback.format_exc(limit=2)[-500:]
+    try:
+        if status != "success":
+            findings.hold(job, (err or status).split(":")[0])
+        elif (summary or {}).get("incomplete"):
+            findings.hold(job, "incomplete")
+    finally:  # recorded before the job reads as finished, but never in the way of its final state
+        db.run("UPDATE jobs SET status=?, exit_code=?, finished=?, error=?, summary=? WHERE id=?",
+               status, code, time.time(), err, json.dumps(summary) if summary else None, jid)
 
 
 def _env():

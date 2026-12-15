@@ -1,0 +1,20 @@
+{
+"ev.not_verified": ["재검사 실패 — 판단 보류", "Re-check failed — no verdict"],
+"evr.scope_differs": ["이 검사는 처음 탐지한 검사의 범위(대상 경로·옵션·응답 종류)를 포함하지 않아 해결로 판단하지 않았습니다.", "This run did not cover what the detecting run checked (URL path, options or kind of response), so it is no proof of a fix."],
+"evr.scope_unknown": ["가져온 보고서만으로는 같은 범위를 검사했는지 알 수 없어 해결로 판단하지 않았습니다.", "An imported report does not show whether the same scope was checked, so it is no proof of a fix."],
+"evr.incomplete": ["검사가 끝까지 진행되지 않았습니다.", "The check did not run to the end."],
+"evr.no_response": ["대상이 응답하지 않아 검사하지 못했습니다.", "The target did not respond, so nothing was checked."],
+"evr.no_tls": ["대상에서 TLS 응답을 받지 못해 검사하지 못했습니다.", "The target gave no TLS answer, so nothing was checked."],
+"evr.failed": ["도구가 오류로 끝났습니다.", "The tool ended with an error."],
+"evr.cancelled": ["사용자가 작업을 취소했습니다.", "The job was cancelled."],
+"evr.interrupted": ["서버가 멈춰 작업이 중단되었습니다.", "The job was interrupted when the server stopped."],
+"evr.timeout": ["제한 시간을 넘겨 중단되었습니다.", "The job hit the time limit."],
+"evr.output_limit": ["출력 크기 제한을 넘겨 중단되었습니다.", "The job hit the output size limit."],
+"evr.parse_error": ["결과 파일을 읽지 못했습니다.", "The result file could not be read."],
+"evr.no_json": ["도구가 결과 파일을 만들지 않았습니다.", "The tool wrote no result file."],
+"evr.no_xml": ["도구가 결과 파일을 만들지 않았습니다.", "The tool wrote no result file."],
+"evr.no_report": ["도구가 결과 파일을 만들지 않았습니다.", "The tool wrote no result file."],
+"evr.no_capture": ["캡처 파일이 만들어지지 않았습니다.", "No capture file was produced."],
+"evr.json_incomplete": ["결과 파일이 중간에 끊겼습니다.", "The result file was cut off."],
+"evr.tool_not_installed": ["도구가 설치되어 있지 않습니다.", "The tool is not installed."]
+}

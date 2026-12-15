@@ -592,7 +592,7 @@ def remediation(req: Request):
         if f["kb_id"]:
             checklist.setdefault(f["kb_id"], []).append(f)
     verif = db.q("""SELECT e.*, f.title, f.rule_id, f.source_tool, f.target, f.severity FROM finding_events e JOIN findings f ON f.id=e.finding_id
-                    WHERE f.project_id=? AND e.kind IN ('reverified','regressed','not_detected') ORDER BY e.id DESC LIMIT 30""", pid)
+                    WHERE f.project_id=? AND e.kind IN ('reverified','regressed','not_detected','not_verified') ORDER BY e.id DESC LIMIT 30""", pid)
     return page(req, "remediation.html", groups=groups, checklist=checklist, verif=verif, s=stats(pid) if p else None)
 
 
@@ -761,8 +761,8 @@ def job_detail(req: Request, jid: int, compare: int = 0):
             if o and o["summary"]:
                 older, newer = (json.loads(o["summary"]), j["summary"]) if compare < jid else (j["summary"], json.loads(o["summary"]))
                 diff = nmap.diff(older, newer)
-    jf = db.q("""SELECT f.*, e.kind ev FROM finding_events e JOIN findings f ON f.id=e.finding_id WHERE e.job_id=?
-                 AND e.kind IN ('created','seen','reverified','regressed','not_detected') ORDER BY e.kind='not_detected', f.id""", jid)
+    jf = db.q("""SELECT f.*, e.kind ev, e.detail ev_detail FROM finding_events e JOIN findings f ON f.id=e.finding_id WHERE e.job_id=?
+                 AND e.kind IN ('created','seen','reverified','regressed','not_detected','not_verified') ORDER BY e.kind IN ('not_detected','not_verified'), f.id""", jid)
     spec = TOOLS.get(j["tool"])
     return page(req, "job.html", j=j, hosts=hosts, diff=diff, others=others, compare=compare, jf=jf,
                 nmap_tool=tools.get("nmap"), tool_info=tools.get(spec.bin) if spec else None,
