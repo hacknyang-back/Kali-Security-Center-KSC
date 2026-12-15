@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0-dev — HackNyang KSC Scout UI 개편: Scout 블루 · 공통 디자인 체계 패키지 정식 배치 (2026-12-15, 로컬 `main`, push·태그·릴리스 없음)
+## 1.5.0-dev — HackNyang KSC Scout UI 개편: Scout 블루 · 공통 디자인 체계 패키지 정식 배치 (2026-12-15, `main`, 태그·릴리스 없음)
 
 화면 계층만 바꿨다. 실행 경로·범위 검증·인증·AI 권한 코드, 포트·데이터 폴더·`run.sh` 옵션, DB 스키마, `/api/version`의 제품 이름은 그대로다.
 
@@ -32,9 +32,10 @@
 - 회귀: `scripts/ui_check.py`(로컬 연습 서버 2개에 실제 실행 → 조치 → 재검증 → 보고서, 명령 미리보기 == 실행 명령, 콘솔·HTTP 오류 0)를 변경 전 코드와 변경 후 코드에서 각각 새 인스턴스로 통과. Nuclei 단계는 두 번 모두 건너뜀(이 Kali에 템플릿 없음)
 - README와 `docs/SCREENSHOTS.md`의 이미지 65장을 새 UI로 다시 촬영(`scripts/readme_shots.py`, 신규). 전후 비교: `docs/design/scout-blue/`
 - 이 재촬영이 같은 파일명으로 덮어썼던 v1.4.2 시점 증거 화면 41개 파일은 git 이력(`4edf9b7`)에서 원본 그대로 `docs/screenshots/v1.4.2-evidence/`에 복원했고(해시 일치), 새 UI 화면 중 같은 이름을 쓰던 것은 `scout-*`로 바꿨다. 갤러리는 둘을 구분해 링크한다
-- 하지 않은 것: 실제 AI 세션, 외부 대상 진단, Bandit·ZAP 등 보안 검증 도구 재실행, Chromium 외 브라우저. 자세한 내용: `docs/design/README.md` §10
+- push 전 점검: Gitleaks 8.26.0(Kali 패키지 `8.26.0-1+b1`)로 push 대상 커밋 전체(`origin/main`=`d6ce4e7` 이후)만 검사 → 0건(`--redact`, 텍스트 기록만 검사). 설치 확인: 새 클론에서 README 빠른 시작 그대로 `install.sh`·`run.sh` 실행, 로그인 화면과 버전 `1.5.0-dev` 확인 후 정리
+- 하지 않은 것(**NOT TESTED**): Bandit, pip-audit, OWASP ZAP, ClamAV, TShark/strace 재실행(이번에는 생략), 실제 AI 세션, 외부 대상 진단, Chromium 외 브라우저. 자세한 내용: `docs/design/README.md` §10
 
-## 1.5.0-dev — 재검증 신뢰성 · OSINT 8종 · 상태 표현 · 근거 흐름 (2026-12-15, 작업 브랜치 `feature/osint-evidence-status`, push·태그·릴리스 없음)
+## 1.5.0-dev — 재검증 신뢰성 · OSINT 8종 · 상태 표현 · 근거 흐름 (2026-12-15, 작업 브랜치 `feature/osint-evidence-status`를 `main`에 병합, 태그·릴리스 없음)
 
 **진단 판단이 바뀐 수정 (D1·D2)** — 이전에는 조치하지 않은 문제도 "재검증 완료"로 표시될 수 있었다
 - **D1 실패한 재검사**: 작업이 실패했거나 대상이 응답하지 않아도 파서가 "발견 0건"으로 처리해 조치 기록을 재검증 완료로 바꿨다. nuclei(요청 전부 오류·호스트 건너뜀·템플릿 없음), nikto(연결 실패), sslscan(TLS 응답 없음), WhatWeb(응답 없음), 웹 점검에서 확인. 이제 이런 실행은 작업을 실패 또는 "일부만 검사됨"으로 표시하고, 발견 사항에는 `not_verified`(판단 보류) 이벤트와 이유만 남긴다
