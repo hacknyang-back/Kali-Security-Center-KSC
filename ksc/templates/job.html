@@ -11,7 +11,7 @@
   <div>
     {{ m.outcome_note(outcome(j)) }}
     <section class="card" data-job="{{ j.id }}" {% if j.status in ('queued','running') %}data-reload-on-done{% endif %}
-      {% for st in ['queued','running','success','failed','cancelled','interrupted'] %}data-l{{ st }}="{{ t('job.' ~ st) }}" {% endfor %}>
+      {% for st in ['queued','running','success','failed','cancelled','interrupted'] %}data-l-{{ st }}="{{ t('job.' ~ st) }}" {% endfor %}>
       <div class="card-head">{{ m.icon('terminal') }}<h2>{{ t('job.execution') }}</h2><span class="spacer"></span>
         <span class="badge st-{{ j.status }}" data-job-status>{{ t('job.' ~ j.status) }}</span>
         {% if j.status in ('queued','running') %}<button class="btn sm danger" type="button" data-job-cancel>{{ m.icon('stop','sm') }} {{ t('cancel') }}</button>{% endif %}
@@ -20,7 +20,7 @@
       {{ m.cmd(j.display_cmd) }}
       {% if j.helper %}<p class="help">{{ m.icon('shield','sm') }} {{ t('job.helper', h=j.helper) }}</p>{% endif %}
       <dl class="kv" style="margin:.9rem 0">
-        <dt>{{ t('job.status') }}</dt><dd>{{ t('job.' ~ j.status) }}{% if j.error %} — <span style="color:var(--crit)">{{ t('evr.' ~ j.error) if t('evr.' ~ j.error) != 'evr.' ~ j.error else j.error }}</span>{% endif %}</dd>
+        <dt>{{ t('job.status') }}</dt><dd>{{ t('job.' ~ j.status) }}{% if j.error %} — <span style="color:var(--crit)">{{ m.job_error(j.error) }}</span>{% endif %}</dd>
         <dt>{{ t('job.exit') }}</dt><dd class="mono">{{ j.exit_code if j.exit_code is not none else '-' }}</dd>
         <dt>{{ t('job.started') }}</dt><dd>{{ fmt_ts(j.started) }}</dd>
         <dt>{{ t('job.duration') }}</dt><dd data-job-elapsed>{{ fmt_dur(j.started, j.finished) }}</dd>

@@ -22,7 +22,8 @@ PAGES = ["/", "/projects", "/assets", "/discovery", "/jobs", "/tools", "/tools/n
          "/easy", "/easy/network", "/easy/network?step=1", "/easy/web?step=2", "/easy/packet?step=0", "/easy/crypto?step=0",
          "/easy/forensics?step=1", "/easy/vuln?step=4", "/easy/ad?step=0", "/easy/network?step=5", "/tools/nuclei",
          "/tools?area=crypto", "/tools?mode=external&status=missing", "/tools?q=zzzz", "/tools/rockyou", "/tools/pingcastle", "/tools/volatility3",
-         "/tools/compare/nmap-netdiscover", "/tools/compare/burp-zap", "/learn/concept-ip"]
+         "/tools/compare/nmap-netdiscover", "/tools/compare/burp-zap", "/learn/concept-ip",
+         "/tools?q=osint", "/tools/urlscan", "/tools/whatsmyname", "/learn/tool-urlscan", "/learn/tool-whatsmyname", "/learn/tool-forensically"]
 
 OPEN_JS = "document.querySelectorAll('details.rt-more').forEach(d => d.open = true)"
 
@@ -77,6 +78,9 @@ def m2_flow(pg):
     run_tool(pg, "/web", "sslscan", https)
     run_tool(pg, "/web", "whatweb", http)
     run_tool(pg, "/vulns", "nikto", http)
+    # nothing listens on port 9: the open page must switch to "failed" by itself and say that this is not "no findings"
+    run_tool(pg, "/web", "webcheck", "http://127.0.0.1:9/")
+    assert pg.locator("[data-outcome=failed]").count() == 1, "failed job does not explain itself"
     if not os.environ.get("KSC_SKIP_NUCLEI"):  # ~8 min against a local target
         run_tool(pg, "/vulns", "nuclei", http)
     pg.goto(URL + "/vulns?tool=webcheck&q=" + https.split("//")[1].rstrip("/"))

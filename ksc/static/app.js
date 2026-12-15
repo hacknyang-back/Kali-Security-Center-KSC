@@ -101,7 +101,7 @@ function watchJob(root) {
   cancel?.addEventListener('click', async () => { cancel.disabled = true; await api(`/api/jobs/${id}/cancel`, {}); });
   async function tick() {
     const j = await api(`/api/jobs/${id}?offset=${offset}`);
-    if (j.error) { setTimeout(tick, 3000); return; }  // connection lost: keep the last output and try again
+    if (!j.status) { setTimeout(tick, 3000); return; }  // connection lost: keep the last output and try again (j.error alone can be the job's own failure reason)
     if (j.output) { const stick = out.scrollTop + out.clientHeight >= out.scrollHeight - 30; out.textContent += j.output; if (stick) out.scrollTop = out.scrollHeight; }
     offset = j.offset;
     if (status) { status.className = `badge st-${j.status}`; status.textContent = root.dataset['l' + j.status[0].toUpperCase() + j.status.slice(1)] || j.status; }

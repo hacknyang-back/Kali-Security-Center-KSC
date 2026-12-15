@@ -23,6 +23,16 @@ ksc/
 ```
 Flow of a tool run: form → `POST /api/<tool>/preview` (scope.check + build → argv/display/explain) →
 `POST /api/<tool>/run` → `runner.submit(argv, pre=re-check)` → thread runs argv → parser → DB → pages read DB only.
+Re-verification (`findings.py`): a finding that is `resolved` becomes `reverified` only when a later run of the same tool (1) reached
+`success` with complete output and (2) covers the run that detected it. Each parser in `webtools.py` passes `covers(finding, new_job, old_job)`
+to `findings.reconcile()`: same URL, same or wider options (nuclei profile/severity, webcheck method, ...). Every URL on which the finding was
+seen needs its own clean run after the last hit. Unknown scope (imports, missing job rows) never verifies: only a `not_detected` event with
+`scope_unknown`/`scope_differs` is written. `runner` calls `findings.hold()` for failed, cancelled, interrupted or incomplete runs, which writes a
+`not_verified` event with the reason and leaves the status alone. Exit code 0 is not proof: parsers return `error` (`no_response`, `no_tls`) when
+the tool never reached the target, and the job then ends as `failed`. A new tool needs its own `covers`; without one it never verifies.
+Meaning of a run: `reports.outcome(job)` (running/failed/partial/findings/none/done) is the one definition used by the job page, `/api/jobs/{id}`,
+the dashboard and reports; `reports.coverage(project)` lists the last run per target and tool from job rows only (no "not run" rows).
+Evidence trail: `findings.trail(finding)` reads stored links only (asset_id, event → job, job option `evidence_id`) and writes nothing.
 Education mode (no project): `/api/<tool>/preview` builds the same argv against RFC 5737 `192.0.2.10` (`app.DEMO`),
 returns `demo: true`, the run button stays disabled and `/run` still rejects `no_project`. Sample results render from
 `content/samples.json` via the same `_sum_<tool>.html` partials inside a dashed "SAMPLE" card (`_sample.html`).
@@ -42,7 +52,7 @@ Tool Discovery (1.3): `content/tools.json` is the only tool list. `tools.catalog
 `tools.for_area()` orders run → import → external → learn, installed first; 4 featured cards, the rest in `details.rt-more`,
 `#work` anchor jumps to the hands-on section), Easy Center's kit/“more tools” and the dashboard.
 Adding a tool = one JSON object (id, name, grade, cat, areas, bin, pkg, kind, home, docs, learn, purpose{ko,en}, optional mode/env/req/options/path);
-grade A additionally needs a runner spec in `TOOLS`. Adding a comparison = one object in compare.json (rows k ∈ purpose/env/data/output/use/edu).
+grade A additionally needs a runner spec in `TOOLS`. A third-party website sets `hosted: true`, empty `bin`/`pkg` and optionally `links` (outside sites run by someone else): KSC links to it and never calls it. Adding a comparison = one object in compare.json (rows k ∈ purpose/env/data/output/use/edu).
 Adding an Easy scenario = one object in easy.json (steps reuse existing endpoints). `tests/test_discovery.py` checks all references.
 
 Step-through diagrams: `_viz_<name>.html` (`data-steps`, shared `m.viz_controls()`), reused by cards and Easy steps.

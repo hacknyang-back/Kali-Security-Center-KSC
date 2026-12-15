@@ -9,7 +9,7 @@ KSC는 강의 보조교재로 쓰이므로 설명마다 **어떻게 확인했는
 | **대조(재확인 필요)** | 표준·공식 문서 내용과 일치한다고 판단했으나, 이번 회차에 원문을 다시 열지는 않음 |
 | **미확인** | 추가 검토 대상 |
 
-갱신: 2026-12-05 (KSC 1.3.0)
+갱신: 2026-12-05 (KSC 1.3.0), 2026-12-15 (§7 OSINT 8종)
 
 | 구분 | 의미 |
 |---|---|
@@ -106,3 +106,20 @@ KSC는 강의 보조교재로 쓰이므로 설명마다 **어떻게 확인했는
 1. KISA 상세가이드 최신 판: 공식 사이트(kisa.or.kr 법령·가이드라인)에서 최신 판 발간 연도를 확인하지 못함. 검색에서는 2021년 판과 '2026 가이드라인'을 언급하는 2차 자료만 확인됨 → KSC는 항목 번호를 쓰지 않고 범주만 연결(기존 방침 유지), KB 문구에 확인하지 못했음을 명시.
 2. 학습 카드 본문과 각 원문의 문장 단위 대조(링크 접속은 완료).
 3. RockYou: 항목 수는 이 Kali의 `/usr/share/wordlists/rockyou.txt.gz`를 직접 세어 14,344,392줄로 **실행 확인**(카드의 "약 1,400만 개"와 일치). 2009년 유출 시점은 원문 출처를 열지 않음(대조).
+
+## 7. OSINT 웹 서비스 8종 (2026-12-15)
+공식 페이지를 직접 열어 확인한 내용만 카드에 적었다. KSC는 이 서비스들에 요청을 보내지 않는다. 요금·한도·화면은 바뀔 수 있다.
+
+| 도구 | 원문 확인 (2026-12-15) | 출처 | 미확인 |
+|---|---|---|---|
+| urlscan.io | 공개 범위 3종(Public·Unlisted·Private)의 의미, Unlisted는 urlscan Pro의 검증된 보안 연구자·기업에게 보임, Private은 보존 기간 뒤 삭제, 운영 urlscan GmbH | docs.urlscan.io/pages/visibility, urlscan.io/about, /terms | 무료·비로그인 상태에서 Private·Unlisted 사용 가능 여부 |
+| Netlas | 자료 5종과 수집 주기(응답 약 14일 등), 검색 문법, 무료 Community 하루 50회 요청, 운영 Netlas LLC | docs.netlas.io, netlas.io/pricing | 로그인 없이 검색 가능한지 |
+| Epieos | 없음 — 공식 사이트가 자동 접근을 403으로 거부 | (제3자 소개만 확인) | 무료·유료 범위, 계정, 운영자, 조회 사실의 대상 통지 여부 |
+| WhatsMyName | 2026-11-09 유지보수 종료·저장소 보관, 691개 사이트, CC BY-SA 4.0, README가 whatsmyname.app을 OSINT Combine 팀의 화면으로 소개 | github.com/WebBreacher/WhatsMyName | whatsmyname.app 자체의 운영자 표기·로그인·이용 조건(자동 접근 차단, HTTP 464) |
+| Forensically | 이미지를 서버로 보내지 않음, 기능 목록, ELA·C2PA 해석 주의, 오프라인 사용, 제작 Jonas Wagner | 29a.ch/photo-forensics, 29a.ch 소개 글 | 계정이 필요 없다는 명시 문구 |
+| Blacklight | 검사 항목, 검사 위치·기기·캐시 옵션, 24시간 저장, 결과는 최종 결론이 아니라는 안내, 서버 로그 무기한 보관, blacklight-query(GPL-3.0) | themarkup.org/blacklight, 방법론 글, /privacy | 서버 로그에 검사 주소가 남는지 |
+| GrayHatWarfare | 대상 클라우드 5종, 비로그인 500건·무료 가입 2,000건, 마지막 갱신 2026-11-20 표시 | buckets.grayhatwarfare.com, /faq, grayhatwarfare.com/packages | 운영 법인, 삭제 요청 방법, 수집 방법 |
+| Overpass Turbo | 관리 Martin Raifer(MIT), 기본 서버 운영 FOSSGIS, 공개 서버는 작은 프로젝트용, ODbL 출처 표시 | wiki.openstreetmap.org(Overpass_turbo, Overpass_API), openstreetmap.org/copyright | 계정이 필요 없다는 명시 문구 |
+
+분야(area)는 새 메뉴를 만들지 않고 기존 11개에서 골랐다: urlscan.io 웹·위협, Netlas 탐색·웹, Blacklight 웹, GrayHatWarfare 컨테이너·클라우드, Forensically 포렌식.
+Epieos·WhatsMyName·Overpass Turbo는 딱 맞는 분야가 없어 "공개된 흔적을 모아 해석한다"는 점이 가장 가까운 디지털 포렌식에 두었다.

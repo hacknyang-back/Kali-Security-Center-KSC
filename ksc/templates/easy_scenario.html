@@ -144,7 +144,7 @@
       <pre class="term" style="max-height:220px"></pre>
     </section>
     {% elif j.status != 'success' %}
-      <div class="alert error">{{ m.icon('alert') }}<span>{{ m.status(j.status) }} {{ t('cov.failed.d') }} {{ t('evr.' ~ j.error) if t('evr.' ~ j.error) != 'evr.' ~ j.error else (j.error or '') }} — <a href="/jobs/{{ j.id }}">{{ t('easy.see_log') }}</a></span></div>
+      <div class="alert error">{{ m.icon('alert') }}<span>{{ m.status(j.status) }} {{ t('cov.failed.d') }} {{ m.job_error(j.error) }} — <a href="/jobs/{{ j.id }}">{{ t('easy.see_log') }}</a></span></div>
     {% elif j.tool == 'nmap' %}{% set hs = j.summary.hosts if j.summary else [] %}
       <p class="lead">{{ t('easy.nmap.hosts', n=hs | length) }}{% if st.id == 'ports' %} · {{ t('easy.nmap.open', n=(svcs or []) | length) }}{% endif %}</p>
       {% if st.id != 'ports' %}<div class="nodes found">{% for h in hs %}<div class="node static">{{ m.icon('server') }}<b class="mono">{{ h.ip }}</b><span>{{ h.hostname or '—' }}</span></div>{% endfor %}</div>

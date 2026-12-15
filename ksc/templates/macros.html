@@ -21,6 +21,9 @@
 {% macro outcome_badge(o) %}<span class="badge {{ {'failed':'st-failed','partial':'warn','findings':'sev-high','none':'sev-low','running':'st-running'}.get(o, 'sev-info') }}">{{ t('cov.' ~ o) }}</span>{% endmacro %}
 {% macro outcome_note(o) %}{% if o in ('failed','partial','none') %}<div class="alert {{ {'failed':'error','partial':'warn'}.get(o, '') }}" data-outcome="{{ o }}">{{ icon('info' if o == 'none' else 'alert') }}<span>{{ t('cov.' ~ o ~ '.d') }}</span></div>{% endif %}{% endmacro %}
 
+{# job error: the plain sentence for a known code, plus the raw text when it says more #}
+{% macro job_error(e) %}{% set k = 'evr.' ~ (e or '').split(':')[0] %}{% if t(k) != k %}{{ t(k) }}{% if ':' in e %} <span class="mono">{{ e }}</span>{% endif %}{% else %}{{ e or '' }}{% endif %}{% endmacro %}
+
 {# finding event: badge + plain reason when a re-check could not decide (evr.* codes from findings.reconcile/hold) #}
 {% macro event(kind) %}<span class="badge {{ {'reverified':'ok','regressed':'st-failed','not_detected':'warn','not_verified':'st-failed','created':'sev-low'}.get(kind, 'sev-info') }}">{{ t('ev.' ~ kind) }}</span>{% endmacro %}
 {% macro event_why(detail) %}{% set k = 'evr.' ~ detail %}{% if detail and t(k) != k %}<span class="help" style="margin:0">{{ t(k) }}</span>{% endif %}{% endmacro %}
@@ -53,7 +56,7 @@
 <{{ 'a' if href else 'span' }} class="mtag md-{{ mode }}" data-capability="{{ mode }}" title="{{ t('mode.' ~ mode ~ '.d') }}"{% if href %} href="{{ href }}"{% endif %}>{{ icon(ic, 'sm') }}{{ t('mode.' ~ mode) }}</{{ 'a' if href else 'span' }}>{% endmacro %}
 
 {# HostedNotice: a third-party website (tools.json "hosted"): KSC only links to it. #}
-{% macro hosted_notice(tl) %}{% if tl.hosted %}<div class="alert" data-component="hosted-notice">{{ icon('external') }}<div class="grow"><b>{{ t('td.hosted') }}</b><span>{{ t('td.hosted.d') }}</span></div></div>{% endif %}{% endmacro %}
+{% macro hosted_notice(tl) %}{% if tl.hosted %}<div class="alert" data-component="hosted-notice">{{ icon('external') }}<div class="grow"><b>{{ t('td.hosted') }}</b><br>{{ t('td.hosted.d') }}</div></div>{% endif %}{% endmacro %}
 {% macro tool_links(tl) %}{% if tl.links %}<span class="label-tag">{{ t('td.links') }}</span><ul class="refs" style="font-size:.88rem">{% for x in tl.links %}<li><a href="{{ x.url }}" target="_blank" rel="noopener noreferrer">{{ L(x.label) }}</a></li>{% endfor %}</ul>{% endif %}{% endmacro %}
 
 {# GuidedStepCard: discover -> experience -> understand -> master (the Easy Center learning flow; content in easy.j.* strings). #}

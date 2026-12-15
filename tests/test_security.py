@@ -1,11 +1,14 @@
 """Security Assurance (1.4.2): access control over every registered route, and input-validation regressions."""
+import ipaddress
 import re
+import time
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 from starlette.routing import Route
 
-from ksc import app as appmod, db, evidence
+from ksc import app as appmod, db, evidence, findings, i18n, launch, runner, scope
 from ksc.app import app
 
 PUBLIC = ("/login", "/static", "/favicon.ico")
@@ -121,3 +124,37 @@ def test_login_attempts_are_limited_per_ip(client, monkeypatch):
 @pytest.mark.parametrize("body", [b"", b"{bad", b"[]", b'"x"', b"\xff"])
 def test_malformed_json_is_a_client_error(client, path, body):
     assert client.post(path, content=body, headers={"Content-Type": "application/json"}).status_code == 400
+
+
+@pytest.mark.parametrize("change", ["dns_moved", "entry_removed"])
+def test_target_that_left_the_scope_before_exec_is_never_contacted(client, project, monkeypatch, change):
+    """The check at submit time is repeated inside the job: a DNS change or a narrowed scope in between stops the tool."""
+    ip = ["127.0.0.1"]
+    monkeypatch.setattr(scope, "resolve", lambda host: [ipaddress.ip_address(ip[0])])
+    entry = scope.add_entry(project, "lab.test")
+    findings.upsert(project, None, "nmap", "lab.test", "127.0.0.1", 80, "r", "x", "low")
+    fid = db.one("SELECT id FROM findings WHERE project_id=?", project)["id"]
+    findings.set_status(fid, "resolved", "", "t")
+    real = runner.submit
+
+    def submit(*a, pre=None, **kw):
+        def changed():
+            if change == "dns_moved":
+                ip[0] = "203.0.113.9"
+            else:
+                db.run("DELETE FROM scope WHERE id=?", entry)
+            pre()
+        return real(*a, pre=changed, **kw)
+    monkeypatch.setattr(runner, "submit", submit)
+    ran = []
+    monkeypatch.setattr(runner, "subprocess", SimpleNamespace(Popen=lambda argv, **kw: ran.append(argv), STDOUT=-2, DEVNULL=-3))
+    jid = launch.submit({"id": project}, "nmap", "lab.test", {}, "t")
+    for _ in range(100):
+        j = db.one("SELECT * FROM jobs WHERE id=?", jid)
+        if j["status"] not in ("queued", "running"):
+            break
+        time.sleep(0.05)
+    assert j["status"] == "failed" and j["error"].startswith("ScopeError") and ran == []
+    assert db.one("SELECT status FROM findings WHERE id=?", fid)["status"] == "resolved"
+    client.cookies.set("lang", "ko")
+    assert i18n.t("ko", "evr.ScopeError") != "evr.ScopeError" and i18n.t("ko", "evr.ScopeError") in client.get(f"/jobs/{jid}").text

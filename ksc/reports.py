@@ -16,7 +16,7 @@ def outcome(j) -> str:
     """What one recorded run says: running | failed | partial | findings | none | done (a tool that reports no findings)."""
     s = j.get("summary") or {}
     s = json.loads(s) if isinstance(s, str) else s
-    n = s.get("findings")
+    n = s.get("findings") or s.get("alerts", s.get("findings"))  # Suricata alerts are events, not findings, but still a detection
     if j["status"] in ("queued", "running"):
         return "running"
     if j["status"] != "success":

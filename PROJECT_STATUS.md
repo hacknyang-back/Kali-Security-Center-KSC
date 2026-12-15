@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` · Updated: 2026-12-12
+Version: see `VERSION` · Updated: 2026-12-15
 
 ## 개발 진행도 (Roadmap)
 
@@ -32,7 +32,8 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 | 1.1 UI/UX·교육 접근성 | ✅ 완료·검증 (Kali 시스템 대시보드, 프로젝트 없는 교육 모드·샘플, 디자인 개선) |
 | M4 확장 영역 | ✅ 완료·검증 (7개 영역 실제 실행/가져오기 + 증거 보관소 + 교육 카드 8) |
 | 1.2 Easy Center·교육 경험 | ✅ 완료·검증 (가이드 실습 11종, 학습/Pro 통합, 시각화 14종, 콘텐츠 검증 기록) |
-| 1.3 Tool Discovery·1차 마무리 | ✅ 완료·검증 (도구 88·비교 10, 11개 메뉴 관련 도구, 활용 방식 4종, 링크·출력 형식 검증) |
+| 1.5.0-dev 재검증 신뢰성·OSINT·근거 흐름 | ✅ 로컬 브랜치 `feature/osint-evidence-status`에서 완료(2026-12-15, 미병합·미푸시) — CHANGELOG 맨 위 |
+| 1.3 Tool Discovery·1차 마무리 | ✅ 완료·검증 (당시 도구 88·비교 10, 11개 메뉴 관련 도구, 활용 방식 4종, 링크·출력 형식 검증) |
 | 1.4.1 기능 실증 감사·결함 수정 | ✅ 완료·검증 (70개 기능 6단계 실측, 결함 12건 수정·재검증, 회귀 테스트 19 — docs/verification/) |
 | 1.4 엔터프라이즈 UI/UX 고도화 | ✅ 완료·검증 (디자인 토큰 통합·로컬 글꼴, 메뉴 재분류·아이콘 레일, 대시보드 위계, 표 정렬/필터/페이지, 알림·모달·로딩, 420px — docs/ui/) |
 
@@ -43,9 +44,9 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 - 프로젝트·범위(IP/CIDR/호스트/URL, 제외, 공인 IP 확인, 호스트 IP 고정), 감사 로그
 - Network Discovery(Nmap 허용 옵션 목록, 실시간 명령어 미리보기=실행 argv, 옵션 설명, 실시간 출력, 스캔 비교)
 - Assets(목록·검색·정렬·상세), Dashboard(실데이터 집계, 스캐너 관점 토폴로지, 포트→학습 카드)
-- Tool Center(88개 도구, 활용 방식 4종, 설치 여부·버전 감지, 설치 명령 복사, 다시 감지)
+- Tool Center(96개 도구, 활용 방식 4종, 설치 여부·버전 감지, 설치 명령 복사, 다시 감지)
 - Learning Center(카드 검색, 퀴즈, 프로젝트 내 발견 위치 연동)
-- Findings 엔진: 7단계 상태, 도구 간 병합(dedup_key), 재진단 시 자동 재검증/재발 감지, 이벤트 이력
+- Findings 엔진: 7단계 상태, 도구 간 병합(dedup_key), 같은 범위의 재진단이 끝까지 성공했을 때만 자동 재검증, 재발 감지, 이벤트 이력, 발견 사항별 근거 흐름
 - Web Security(/web): HTTP 헤더·쿠키(curl), TLS(sslscan), 기술 식별(WhatWeb), 리다이렉트 미추적, 호스트→검증 IP 고정
 - Vulnerability Assessment(/vulns): Nuclei(침투적·DoS·퍼징·무차별 대입 태그 제외, interactsh 끔), Nikto(Tuning 123be)
 - Remediation(/remediation): 상태 보드, 유형별 체크리스트, 재진단 전후 비교 · Finding 상세(근거/9.2 분석/이력/상태 변경)
@@ -87,7 +88,7 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 ## 1.3 추가 (2026-12-05) — 1차 개발 마무리
 - 단일 데이터: `content/tools.json`(도구) + `content/compare.json`(비교) → `tools.catalog()`가 감지 결과·활용 방식(mode)·설치 상태(status)·설치 명령을 붙여
   도구센터·도구 상세·비교·영역 화면의 관련 도구·Easy Center 준비물/다른 도구·대시보드·학습 카드가 모두 같은 값을 사용
-- 도구 88개(활용 방식: 직접 실습 13 · 결과 가져오기 8 · 외부 프로그램 44 · 학습 23), 분야 다중 지정(areas), 환경(env: kali/windows/service/source/hardware/dataset)
+- 도구 96개(활용 방식: 직접 실습 13 · 결과 가져오기 8 · 외부 프로그램 52 · 학습 23; 2026-12-15 OSINT 8종 추가 전에는 88개), 분야 다중 지정(areas), 환경(env: kali/windows/service/source/hardware/dataset)
 - 설치 상태는 `shutil.which`/파일 존재로 실측(설치됨·미설치), 실측할 수 없는 것은 환경으로 표시(Windows 필요·별도 환경 필요·확인 필요)
 - 새 패키지명은 pkg.kali.org와 Debian 파일 목록으로 확인한 것만 기록. Kali 패키지가 없는 도구(kube-bench·Prowler·Falco·Volatility 3·NetworkMiner·Wazuh·MobSF·PingCastle)는 공식 문서 링크만 제공
 - 비교 10쌍, 기준 6개(목적·환경·데이터·출력·활용·학습 포인트)
@@ -103,7 +104,7 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 - 기록: docs/ui/README.md(개선 내역·전후 캡처·검증·미해결)
 
 ## 준비 중 (이유)
-- Lynis/Trivy/Checkov/Suricata 직접 실행: 미설치(USER_ACTIONS) — 결과 가져오기는 동작
+- Trivy·Checkov·Suricata 직접 실행: 미구현 — 결과 가져오기는 동작(2026-12-15 기준 이 Kali에 Lynis·Trivy 설치됨, Checkov·Suricata 미설치). Lynis는 이 PC 점검을 직접 실행함
 - BloodHound·Kismet·MobSF 가져오기: 미구현(PingCastle·airodump로 대표), Netdiscover: ARP raw 권한 필요 → nmap ARP 탐색으로 대체
 
 ## 다음 작업
@@ -113,10 +114,14 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 **개발 종료(2026-12-11):** 로컬 연구 버전으로 보존하고 단독 사용 기간에 들어간다. 사용 경험과 개선 후보는 `docs/USER_FEEDBACK.md`에 모은다. Python 보안 업데이트는 별도 작업이다.
 
 다음에 이어서 할 때:
+- **브랜치 `feature/osint-evidence-status` 검토 후 main 병합 여부 결정**(push·릴리스는 사용자 결정). 병합 뒤 보안 검증 도구 재실행 여부도 결정
+- 사람이 브라우저로 확인: Epieos의 무료·유료 범위와 운영자, whatsmyname.app의 운영자 표기·이용 조건(자동 확인이 차단됨) → docs/CONTENT_VERIFICATION.md §7
+- nuclei 템플릿이 이 Kali에 없어 nuclei 검사는 "실패"로 끝남. 템플릿 설치 후 성공한 재검사 흐름을 실물로 확인
+- 향후 확장(데이터가 없어 만들지 않음): 작업 간 인과 연결, 실행별 자산·포트 이력, 검사 계획(미실행 표시)
 - 디자인: Scout는 고해상도 PNG(`scout-ksc-*`)로 교체 완료, 브랜드/안내자에만 사용(규칙: docs/brand/PROVENANCE.md). 최종 원본(SVG)이 따로 있으면 `scout-ksc-master.png` 교체, README 스크린샷 41장 재촬영(남은 과제: docs/design/README.md §7)
 - STEP 08: 실험 기록 형식(`hacknyang.experiment/1`)을 FAC Aegis와 합의, 실험 ID 공유·시계 동기화, Mission 01 네트워크(현재 Kali 트래픽은 Aegis를 거치지 않음), 정상 서비스 유지율 측정기
 - 공개 전 필수: AI 제공사 약관 확인(배포 적합성 BLOCKED), 세션 중 로그인 토큰 갱신·실제 사용 한도·로그인 만료 확인
-- 작은 개선 후보: 대상이 연결을 거부해도 whatweb이 종료 코드 0을 내어 작업이 "성공"으로 표시됨(1.4.2와 동일)
+- 완료(2026-12-15): 대상이 연결을 거부해도 whatweb 작업이 "성공"으로 표시되던 문제 → 응답이 없으면 실패로 기록(1.4.2에는 남아 있음)
 - CLI 업데이트 시 docs/AI_BOARDING.md의 격리 확인을 다시 하고 `agent.py`의 `tested` 갱신
 
 v1.4.2 기준선 이후 후보:

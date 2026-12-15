@@ -49,5 +49,6 @@
 "evr.no_report": ["도구가 결과 파일을 만들지 않았습니다.", "The tool wrote no result file."],
 "evr.no_capture": ["캡처 파일이 만들어지지 않았습니다.", "No capture file was produced."],
 "evr.json_incomplete": ["결과 파일이 중간에 끊겼습니다.", "The result file was cut off."],
-"evr.tool_not_installed": ["도구가 설치되어 있지 않습니다.", "The tool is not installed."]
+"evr.tool_not_installed": ["도구가 설치되어 있지 않습니다.", "The tool is not installed."],
+"evr.ScopeError": ["실행 직전 범위 재검증에서 대상이 승인 범위를 벗어나 도구를 실행하지 않았습니다.", "The scope re-check right before execution found the target outside the authorized scope, so the tool was not started."]
 }

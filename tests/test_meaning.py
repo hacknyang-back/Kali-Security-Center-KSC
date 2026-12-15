@@ -4,11 +4,12 @@ import csv
 import io
 import json
 import time
+from pathlib import Path
 
 import pytest
 
 from conftest import use_project
-from ksc import db, findings, i18n, reports
+from ksc import db, findings, i18n, imports, reports
 
 URL = "http://127.0.0.1:8099/"
 ORIGIN = "http://127.0.0.1:8099"
@@ -154,3 +155,23 @@ def test_knowledge_base_shows_both_axes(client, project):
     client.cookies.set("lang", "ko")
     html = client.get("/kb").text
     assert i18n.t("ko", "conf.tentative") in html and "conf." not in html
+
+
+def test_live_job_page_can_show_a_failure(client, project):
+    """The page polls /api/jobs/<id>: a job's own error must not look like a lost connection, and the badge text is translated."""
+    jid = failed(project)
+    r = client.get(f"/api/jobs/{jid}").json()
+    assert r["status"] == "failed" and r["error"] == "no_response"
+    assert "status" not in client.get("/api/jobs/99999999").json()  # what app.js uses to tell the two apart
+    client.cookies.set("lang", "ko")
+    page = client.get(f"/jobs/{jid}").text
+    for s in ("queued", "running", "success", "failed", "cancelled", "interrupted"):
+        assert f'data-l-{s}="{i18n.t("ko", "job." + s)}"' in page  # dataset.lFailed
+
+
+def test_suricata_alerts_are_a_detection_even_though_they_create_no_finding(client, project):
+    eve = Path(__file__).parent / "fixtures" / "import" / "eve.json"
+    job(project, summary={"alerts": 0, "findings": 0}, tool="suricata", target="quiet.json")
+    alerts = job(project, summary={**imports.suricata(eve)[0], "findings": 0}, tool="suricata", target="eve.json")
+    assert {c["target"]: c["outcome"] for c in reports.coverage(project)} == {"quiet.json": "none", "eve.json": "findings"}
+    assert i18n.t("ko", "cov.none.d") not in client.get(f"/jobs/{alerts}").text
