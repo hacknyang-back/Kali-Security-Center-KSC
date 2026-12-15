@@ -897,7 +897,7 @@ def tool_center(req: Request, q: str = "", area: str = "", mode: str = "", statu
     allt = tools.catalog()
     rows = []
     for t in allt:
-        hay = " ".join([t["id"], t["name"], i18n.L(t["purpose"], lang), *t.get("areas", []), *(o["flag"] for o in t.get("options", []))]).lower()
+        hay = " ".join([t["id"], t["name"], i18n.L(t["purpose"], lang), *t.get("areas", []), t["cat"], *(i18n.t(x, f"cat.{t['cat']}") for x in i18n.LANGS), *(o["flag"] for o in t.get("options", []))]).lower()
         if (q and q.lower() not in hay or area and area not in t.get("areas", []) or mode and t["mode"] != mode
                 or status and t["status"] != status or env and t.get("env", "kali") != env):
             continue

@@ -2393,5 +2393,200 @@
    "ko": "Windows용 프로그램이며 Linux에서는 Mono로 실행할 수 있습니다. Kali 패키지가 없습니다.",
    "en": "A Windows program that can run on Linux with Mono; not a Kali package."
   }
+ },
+ {
+  "id": "urlscan",
+  "name": "urlscan.io",
+  "grade": "C",
+  "cat": "osint",
+  "areas": [
+   "web",
+   "threat"
+  ],
+  "bin": "",
+  "pkg": "",
+  "kind": "service",
+  "home": "https://urlscan.io",
+  "docs": "https://docs.urlscan.io/pages/visibility",
+  "learn": "tool-urlscan",
+  "mode": "external",
+  "env": "service",
+  "hosted": true,
+  "purpose": {
+   "ko": "의심스러운 URL을 내 PC 대신 격리된 브라우저로 열고, 그때 일어난 통신을 기록해 보여 주는 웹 서비스입니다.",
+   "en": "A web service that opens a suspicious URL in its own browser instead of yours and shows what the page did."
+  },
+  "options": []
+ },
+ {
+  "id": "netlas",
+  "name": "Netlas",
+  "grade": "C",
+  "cat": "osint",
+  "areas": [
+   "discovery",
+   "web"
+  ],
+  "bin": "",
+  "pkg": "",
+  "kind": "service",
+  "home": "https://netlas.io",
+  "docs": "https://docs.netlas.io/",
+  "learn": "tool-netlas",
+  "mode": "external",
+  "env": "service",
+  "hosted": true,
+  "purpose": {
+   "ko": "인터넷 전체를 미리 스캔해 둔 결과(응답·DNS·WHOIS·인증서)를 검색하는 서비스입니다. 내 공개 자산이 밖에서 어떻게 보이는지 확인할 때 씁니다.",
+   "en": "Searches results of internet-wide scans made earlier (responses, DNS, WHOIS, certificates): how your public assets look from outside."
+  },
+  "options": []
+ },
+ {
+  "id": "epieos",
+  "name": "Epieos",
+  "grade": "C",
+  "cat": "osint",
+  "areas": [
+   "forensics"
+  ],
+  "bin": "",
+  "pkg": "",
+  "kind": "service",
+  "home": "https://epieos.com",
+  "docs": "https://epieos.com",
+  "learn": "tool-epieos",
+  "mode": "external",
+  "env": "service",
+  "hosted": true,
+  "purpose": {
+   "ko": "이메일 주소나 전화번호에 연결된 공개 계정 흔적을 찾는 서비스입니다. 실습은 본인 정보로만 합니다.",
+   "en": "Looks for public account traces linked to an email address or phone number. Practise only with your own."
+  },
+  "options": []
+ },
+ {
+  "id": "whatsmyname",
+  "name": "WhatsMyName",
+  "grade": "C",
+  "cat": "osint",
+  "areas": [
+   "forensics"
+  ],
+  "bin": "",
+  "pkg": "",
+  "kind": "service",
+  "home": "https://github.com/WebBreacher/WhatsMyName",
+  "docs": "https://github.com/WebBreacher/WhatsMyName#readme",
+  "learn": "tool-whatsmyname",
+  "mode": "external",
+  "env": "service",
+  "hosted": true,
+  "purpose": {
+   "ko": "같은 사용자명이 어느 사이트에 있는지 찾는 데 쓰는 사이트 목록 데이터입니다. 2026-11-09에 유지보수가 끝나 더 갱신되지 않습니다.",
+   "en": "A site list used to find where a username exists. Maintenance ended on 2026-11-09, so it is no longer updated."
+  },
+  "options": [],
+  "links": [
+   {
+    "url": "https://whatsmyname.app",
+    "label": {
+     "ko": "whatsmyname.app — WhatsMyName 데이터를 쓰는 외부 웹 도구 (운영: OSINT Combine)",
+     "en": "whatsmyname.app — an outside web tool that uses WhatsMyName data (run by OSINT Combine)"
+    }
+   }
+  ]
+ },
+ {
+  "id": "forensically",
+  "name": "Forensically",
+  "grade": "C",
+  "cat": "osint",
+  "areas": [
+   "forensics"
+  ],
+  "bin": "",
+  "pkg": "",
+  "kind": "service",
+  "home": "https://29a.ch/photo-forensics/",
+  "docs": "https://29a.ch/2015/08/16/forensically-photo-forensics-for-the-web",
+  "learn": "tool-forensically",
+  "mode": "external",
+  "env": "service",
+  "hosted": true,
+  "purpose": {
+   "ko": "사진의 숨은 흔적(복제 영역, 압축 차이, 메타데이터)을 브라우저 안에서 살펴보는 이미지 분석 도구입니다.",
+   "en": "Examines a photo for hidden traces (cloned areas, compression differences, metadata) inside your browser."
+  },
+  "options": []
+ },
+ {
+  "id": "blacklight",
+  "name": "Blacklight",
+  "grade": "C",
+  "cat": "osint",
+  "areas": [
+   "web"
+  ],
+  "bin": "",
+  "pkg": "",
+  "kind": "service",
+  "home": "https://themarkup.org/blacklight",
+  "docs": "https://themarkup.org/blacklight/2020/09/22/how-we-built-a-real-time-privacy-inspector",
+  "learn": "tool-blacklight",
+  "mode": "external",
+  "env": "service",
+  "hosted": true,
+  "purpose": {
+   "ko": "웹사이트가 방문자를 어떻게 추적하는지(광고 추적기, 제3자 쿠키, 세션 녹화 등) 검사해 보여 주는 서비스입니다.",
+   "en": "Inspects how a website tracks its visitors: ad trackers, third-party cookies, session recording and more."
+  },
+  "options": []
+ },
+ {
+  "id": "grayhatwarfare",
+  "name": "GrayHatWarfare",
+  "grade": "C",
+  "cat": "osint",
+  "areas": [
+   "container"
+  ],
+  "bin": "",
+  "pkg": "",
+  "kind": "service",
+  "home": "https://buckets.grayhatwarfare.com",
+  "docs": "https://buckets.grayhatwarfare.com/faq",
+  "learn": "tool-grayhatwarfare",
+  "mode": "external",
+  "env": "service",
+  "hosted": true,
+  "purpose": {
+   "ko": "누구나 읽을 수 있게 열린 클라우드 저장소(버킷)의 색인입니다. 내 조직의 버킷이 노출되었는지 확인하는 관점으로 배웁니다.",
+   "en": "An index of cloud storage buckets that anyone can read. Learn it from the owner's side: is one of our buckets exposed?"
+  },
+  "options": []
+ },
+ {
+  "id": "overpass-turbo",
+  "name": "Overpass Turbo",
+  "grade": "C",
+  "cat": "osint",
+  "areas": [
+   "forensics"
+  ],
+  "bin": "",
+  "pkg": "",
+  "kind": "service",
+  "home": "https://overpass-turbo.eu",
+  "docs": "https://wiki.openstreetmap.org/wiki/Overpass_turbo",
+  "learn": "tool-overpass-turbo",
+  "mode": "external",
+  "env": "service",
+  "hosted": true,
+  "purpose": {
+   "ko": "OpenStreetMap에서 조건에 맞는 장소(예: 강 옆의 다리)를 찾아 지도에 보여 주는 조회 도구입니다. 사진의 장소를 추정할 때 씁니다.",
+   "en": "Queries OpenStreetMap for places matching conditions (for example a bridge near a river) and shows them on a map; used to work out where a photo was taken."
+  },
+  "options": []
  }
 ]

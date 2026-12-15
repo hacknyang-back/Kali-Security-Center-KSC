@@ -44,6 +44,10 @@
 {% macro capability(mode, href='') %}{% set ic = {'run': 'play', 'import': 'layers', 'external': 'external', 'learn': 'book'}[mode] %}
 <{{ 'a' if href else 'span' }} class="mtag md-{{ mode }}" data-capability="{{ mode }}" title="{{ t('mode.' ~ mode ~ '.d') }}"{% if href %} href="{{ href }}"{% endif %}>{{ icon(ic, 'sm') }}{{ t('mode.' ~ mode) }}</{{ 'a' if href else 'span' }}>{% endmacro %}
 
+{# HostedNotice: a third-party website (tools.json "hosted"): KSC only links to it. #}
+{% macro hosted_notice(tl) %}{% if tl.hosted %}<div class="alert" data-component="hosted-notice">{{ icon('external') }}<div class="grow"><b>{{ t('td.hosted') }}</b><span>{{ t('td.hosted.d') }}</span></div></div>{% endif %}{% endmacro %}
+{% macro tool_links(tl) %}{% if tl.links %}<span class="label-tag">{{ t('td.links') }}</span><ul class="refs" style="font-size:.88rem">{% for x in tl.links %}<li><a href="{{ x.url }}" target="_blank" rel="noopener noreferrer">{{ L(x.label) }}</a></li>{% endfor %}</ul>{% endif %}{% endmacro %}
+
 {# GuidedStepCard: discover -> experience -> understand -> master (the Easy Center learning flow; content in easy.j.* strings). #}
 {% macro guided_steps() %}<ol class="guided-steps" data-component="guided-step-card" aria-label="{{ t('easy.journey') }}">{% for k in ('discover','experience','understand','master') %}<li><span class="gs-n">{{ loop.index }}</span><div><b>{{ t('easy.j.' ~ k) }}</b><span>{{ t('easy.j.' ~ k ~ '.d') }}</span></div></li>{% endfor %}</ol>{% endmacro %}
 

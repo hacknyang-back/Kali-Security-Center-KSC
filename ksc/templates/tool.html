@@ -5,10 +5,11 @@
   <div class="grow"><div class="crumb"><a href="/tools">{{ m.icon('toolbox','sm') }} {{ t('nav.tools') }}</a> {{ m.icon('chevron','sm') }} {% for a in tl.areas or [] %}<a href="/tools?area={{ a }}">{{ t('nav.' ~ a) }}</a>{{ ' · ' if not loop.last }}{% endfor %}</div>
     <h1>{{ tl.name }}</h1><p class="lead-in">{{ L(tl.purpose) }}</p>
     <div class="row wrap" style="gap:.4rem;margin-top:.5rem">
-      <span class="tst tst-{{ tl.status }}"><i></i>{{ t('tst.' ~ tl.status) }}</span>
+      <span class="tst tst-{{ tl.status }}"><i></i>{{ t('tst.web' if tl.hosted else 'tst.' ~ tl.status) }}</span>
       {{ m.capability(tl.mode) }}
       <span class="chip">{{ t('env.' ~ (tl.env or 'kali')) }}</span>
       <span class="chip">{{ t('kind.' ~ tl.kind) }}</span>
+      <span class="chip">{{ t('cat.' ~ tl.cat) }}</span>
     </div>
   </div>
   {% if tl.page and tl.mode in ('run','import') %}<a class="btn primary" href="{{ tl.page }}">{{ m.icon('play','sm') }} {{ t('tool.open_page') }}</a>{% endif %}
@@ -17,7 +18,7 @@
   <div>
     <section class="card">
       <div class="card-head">{{ m.icon('spark') }}<h2>{{ t('td.in_ksc') }}</h2></div>
-      <p style="margin:0">{{ t('mode.' ~ tl.mode ~ '.long') }}</p>
+      {% if tl.hosted %}{{ m.hosted_notice(tl) }}{% else %}<p style="margin:0">{{ t('mode.' ~ tl.mode ~ '.long') }}</p>{% endif %}
       {% if scens %}<div class="concept-cards" style="margin:.9rem 0 0">{% for sc in scens %}<a class="concept" href="/easy/{{ sc.id }}"><b>{{ m.icon('spark','sm') }} {{ L(sc.title) }}</b><span>{{ L(sc.tagline) }}</span></a>{% endfor %}</div>{% endif %}
     </section>
 
@@ -25,13 +26,13 @@
       <div class="card-head">{{ m.icon('toolbox') }}<h2>{{ t('tool.status') }}</h2><span class="spacer"></span>
         <form method="post" action="/tools/redetect"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="btn sm">{{ m.icon('refresh','sm') }} {{ t('easy.redetect') }}</button></form></div>
       <dl class="kv">
-        <dt>{{ t('tools.status') }}</dt><dd><span class="tst tst-{{ tl.status }}"><i></i>{{ t('tst.' ~ tl.status) }}</span> <span class="help" style="margin:0">{{ t('tst.' ~ tl.status ~ '.d') }}</span></dd>
+        <dt>{{ t('tools.status') }}</dt><dd><span class="tst tst-{{ tl.status }}"><i></i>{{ t('tst.web' if tl.hosted else 'tst.' ~ tl.status) }}</span> <span class="help" style="margin:0">{{ t('td.hosted.install' if tl.hosted else 'tst.' ~ tl.status ~ '.d') }}</span></dd>
         <dt>{{ t('tools.version') }}</dt><dd class="mono">{{ tl.version or '-' }} {% if tl.pkg %}<span class="help">({{ t('td.pkg') }}: {{ tl.pkg }})</span>{% endif %}</dd>
         <dt>{{ t('tool.path') }}</dt><dd class="mono">{{ tl.path or '-' }}</dd>
         <dt>{{ t('td.env') }}</dt><dd>{{ t('env.' ~ (tl.env or 'kali')) }}{% if tl.req %}<span class="help" style="margin:.2rem 0 0;display:block">{{ L(tl.req) }}</span>{% endif %}</dd>
         {% if raw is not none %}<dt>raw socket</dt><dd>{{ t('yes') if raw else t('no') }} <span class="help">(getcap /usr/lib/nmap/nmap)</span></dd>{% endif %}
       </dl>
-      {% if not tl.installed %}{% if tl.install_cmd %}<span class="label-tag">{{ t('tool.install') }}</span>{{ m.cmd(tl.install_cmd) }}<p class="help">{{ t('tool.install.help') }}</p>
+      {% if not tl.installed and not tl.hosted %}{% if tl.install_cmd %}<span class="label-tag">{{ t('tool.install') }}</span>{{ m.cmd(tl.install_cmd) }}<p class="help">{{ t('tool.install.help') }}</p>
       {% else %}<p class="help">{{ m.icon('info','sm') }} {{ t('td.no_pkg') }}</p>{% endif %}{% endif %}
     </section>
 
@@ -42,6 +43,7 @@
         {% if tl.docs and tl.docs != tl.home %}<li>{{ t('td.docs') }}: <a href="{{ tl.docs }}" target="_blank" rel="noopener noreferrer">{{ tl.docs }}</a></li>{% endif %}
         {% if tl.pkg and (tl.env or 'kali') != 'source' %}<li>{{ t('td.pkginfo') }}: <a href="https://pkg.kali.org/pkg/{{ tl.pkg }}" target="_blank" rel="noopener noreferrer">pkg.kali.org/pkg/{{ tl.pkg }}</a></li>{% endif %}
       </ul>
+      {{ m.tool_links(tl) }}
     </section>
 
     {% if comps %}<section class="card">

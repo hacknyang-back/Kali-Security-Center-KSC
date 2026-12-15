@@ -971,5 +971,881 @@
   "refs": [
    "https://www.kismetwireless.net/docs/"
   ]
+ },
+ {
+  "id": "tool-urlscan",
+  "type": "tool",
+  "tool": "urlscan",
+  "areas": [
+   "web",
+   "threat"
+  ],
+  "nyang": "learn",
+  "title": {
+   "ko": "urlscan.io — 의심스러운 URL을 대신 열어 보기",
+   "en": "urlscan.io — let a sandbox open the suspicious URL"
+  },
+  "summary": {
+   "ko": "피싱이 의심되는 링크를 직접 누르지 않고 조사할 때 씁니다. 제출 전에 공개 범위를 고르는 것이 이 도구에서 가장 중요한 결정입니다.",
+   "en": "For investigating a suspected phishing link without clicking it. Choosing the visibility before you submit is the most important decision."
+  },
+  "sections": [
+   {
+    "h": {
+     "ko": "무엇인가",
+     "en": "What it is"
+    },
+    "body": {
+     "ko": "URL을 대신 방문해 기록을 남기는 샌드박스(격리된 분석 환경)입니다. 공식 소개는 '일반 사용자처럼 URL을 방문하고, 페이지 이동 중에 생긴 모든 것을 기록한다'고 설명합니다.",
+     "en": "A sandbox (an isolated analysis environment) that visits a URL for you and keeps a record. Its own description: it browses to a URL like a regular user and records everything the page navigation creates."
+    }
+   },
+   {
+    "h": {
+     "ko": "언제 쓰는가",
+     "en": "When to use it"
+    },
+    "body": {
+     "ko": "- 메일·문자로 받은 링크가 피싱인지 확인할 때\n- 내 사이트가 예상하지 못한 외부 도메인과 통신하는지 볼 때\n- 이미 다른 사람이 공개로 검사한 기록이 있는지 찾을 때",
+     "en": "- Checking whether a link from an email or text message is phishing\n- Seeing whether your own site talks to unexpected third-party domains\n- Looking for a public scan someone already made"
+    }
+   },
+   {
+    "h": {
+     "ko": "작동 원리",
+     "en": "How it works"
+    },
+    "body": {
+     "ko": "urlscan 쪽 브라우저가 URL을 열고 그 과정에서 생긴 통신을 저장합니다. 내 PC는 대상 사이트에 접속하지 않지만, 대상 서버에는 방문 기록이 남습니다. 로그인해야 보이는 화면이나 특정 국가·기기에만 다른 내용을 주는 페이지는 실제와 다르게 보일 수 있습니다.",
+     "en": "urlscan's browser opens the URL and stores the traffic it caused. Your PC never contacts the site, but the target server does see a visit. Pages behind a login, or pages that answer differently by country or device, may look different from what a victim sees."
+    }
+   },
+   {
+    "h": {
+     "ko": "사용 순서",
+     "en": "Steps"
+    },
+    "body": {
+     "ko": "1. URL에 토큰·이메일·주문번호 같은 값이 들어 있는지 먼저 봅니다. 있으면 그 부분을 지우거나 제출하지 않습니다.\n2. 같은 주소의 기존 공개 결과가 있는지 검색합니다. 있으면 새로 제출할 필요가 없습니다.\n3. 공개 범위를 고릅니다.\n   · Public: 첫 화면과 공개 검색에 나와 누구나 봅니다.\n   · Unlisted: 공개 검색에는 없지만 urlscan Pro를 쓰는 보안 연구자·기업에게 보입니다.\n   · Private: 나와, 검사 ID를 받은 사람만 봅니다. 일정 기간 뒤 삭제됩니다.\n4. 제출하고 결과 화면을 읽습니다.\n5. 실습은 본인이 운영하는 사이트나 example.com처럼 문제없는 주소로 합니다.",
+     "en": "1. Look for tokens, email addresses or order numbers in the URL. Remove them, or do not submit.\n2. Search for an existing public scan of the same address. If there is one you need not submit at all.\n3. Choose the visibility.\n   · Public: on the front page and in public search, visible to everyone.\n   · Unlisted: not in public search, but visible to security researchers and companies on urlscan Pro.\n   · Private: visible to you and to people you give the scan ID to. Deleted after a retention period.\n4. Submit and read the result.\n5. Practise with a site you run, or a harmless address such as example.com."
+    }
+   },
+   {
+    "h": {
+     "ko": "결과에서 볼 것",
+     "en": "Reading the result"
+    },
+    "body": {
+     "ko": "- 최종 주소: 처음 URL과 다르면 리다이렉트(다른 주소로 보내기)가 있었다는 뜻입니다. 정상 서비스도 자주 씁니다.\n- 접속한 도메인·IP: 은행 화면인데 은행과 관계없는 도메인이 입력을 받는다면 강한 의심 근거입니다.\n- 화면: 유명 로그인 화면을 흉내 냈는데 주소가 다르면 피싱을 의심합니다.\n- 악성 판정 표시: 자동 판단이므로 '표시 없음'을 안전으로 읽지 않습니다.",
+     "en": "- Final address: if it differs from the submitted URL there was a redirect. Legitimate sites do this too.\n- Contacted domains and IPs: a bank page whose form goes to an unrelated domain is strong evidence.\n- The page itself: a well-known login screen on the wrong address suggests phishing.\n- Malicious verdict: an automated opinion. No verdict does not mean safe."
+    }
+   },
+   {
+    "h": {
+     "ko": "주의할 점",
+     "en": "Cautions"
+    },
+    "body": {
+     "ko": "- 비밀번호 재설정 링크, 초대 링크, 세션 토큰, 개인정보가 든 URL은 Public으로 제출하지 않습니다. 제출하는 순간 누구나 그 링크를 열 수 있습니다. Unlisted도 제3자에게 보입니다.\n- 이용약관은 Public·Unlisted로 제출하면 다른 사람이 그 URL을 보고 처리하는 데 동의한 것으로 봅니다.\n- 회사 내부 주소는 회사의 허락을 받고 제출합니다.\n- 피싱 페이지는 검사를 알아채고 정상 화면을 보여 주기도 합니다(미탐).",
+     "en": "- Never submit password-reset links, invitations, session tokens or personal data as Public: anyone could open that link right away. Unlisted is also visible to third parties.\n- Under the terms, submitting as Public or Unlisted means you agree that others may view and process the URL.\n- Get permission before submitting internal company addresses.\n- Phishing pages sometimes detect scanners and show a harmless page (a miss)."
+    }
+   },
+   {
+    "h": {
+     "ko": "설치·계정",
+     "en": "Install & account"
+    },
+    "body": {
+     "ko": "설치가 필요 없는 웹 서비스입니다. API는 계정과 API 키를 만들어 쓰도록 안내하며, 로그인하지 않은 API 사용은 할당량이 적습니다.\n미확인(확인일 2026-12-15): 무료 계정이나 비로그인 상태에서 Private·Unlisted를 쓸 수 있는지.",
+     "en": "A web service, nothing to install. The API docs ask you to create an account and an API key; unauthenticated API use only gets a small quota.\nNot confirmed (checked 2026-12-15): whether Private or Unlisted is available to free accounts or without signing in."
+    }
+   },
+   {
+    "h": {
+     "ko": "운영자·확인 날짜",
+     "en": "Operator & date checked"
+    },
+    "body": {
+     "ko": "운영: urlscan GmbH(독일). 공개 범위·약관·소개 페이지 확인일: 2026-12-15.",
+     "en": "Operated by urlscan GmbH (Germany). Visibility, terms and about pages checked on 2026-12-15."
+    }
+   }
+  ],
+  "related": [
+   "concept-http",
+   "concept-dns",
+   "concept-tls",
+   "vuln-info-disclosure"
+  ],
+  "refs": [
+   "https://urlscan.io",
+   "https://docs.urlscan.io/pages/visibility",
+   "https://urlscan.io/about/",
+   "https://urlscan.io/terms/"
+  ]
+ },
+ {
+  "id": "tool-netlas",
+  "type": "tool",
+  "tool": "netlas",
+  "areas": [
+   "discovery",
+   "web"
+  ],
+  "nyang": "learn",
+  "title": {
+   "ko": "Netlas — 인터넷 스캔 기록에서 내 자산 찾기",
+   "en": "Netlas — find your assets in internet scan records"
+  },
+  "summary": {
+   "ko": "대상에 패킷을 보내지 않고, 이미 수집된 기록을 검색합니다. 그래서 결과는 '과거에 관측된 모습'이며 지금의 상태나 취약점을 확정하지 않습니다.",
+   "en": "It searches records collected earlier and sends nothing to the target. A result is what was observed in the past, not the current state and not a confirmed vulnerability."
+  },
+  "sections": [
+   {
+    "h": {
+     "ko": "무엇인가",
+     "en": "What it is"
+    },
+    "body": {
+     "ko": "공개 IPv4 주소와 알려진 도메인을 계속 스캔해 모아 두고 검색하게 해 주는 서비스입니다. 응답(Responses), DNS, IP WHOIS, 도메인 WHOIS, 인증서의 다섯 가지 자료가 있습니다. WHOIS는 주소나 도메인의 등록 정보입니다.",
+     "en": "A service that continuously scans public IPv4 addresses and known domain names and lets you search the data: Responses, DNS, IP WHOIS, Domain WHOIS and Certificates. WHOIS is registration information for an address or domain."
+    }
+   },
+   {
+    "h": {
+     "ko": "언제 쓰는가",
+     "en": "When to use it"
+    },
+    "body": {
+     "ko": "- 우리 조직의 공개 서버 가운데 잊고 있던 것이 있는지 볼 때\n- 인증서나 도메인으로 관련 호스트를 넓혀 볼 때\n- 직접 스캔하기 전에 밖에서 보이는 모습을 먼저 파악할 때",
+     "en": "- Finding public servers your organisation forgot about\n- Expanding from a certificate or domain to related hosts\n- Getting the outside view before you scan anything yourself"
+    }
+   },
+   {
+    "h": {
+     "ko": "작동 원리",
+     "en": "How it works"
+    },
+    "body": {
+     "ko": "Netlas가 스스로 정한 주기로 스캔하고, 사용자는 저장된 자료를 검색합니다. 문서에 적힌 일반적인 수집 주기는 응답 약 14일, DNS 약 21일, IP WHOIS 약 30일, 도메인 WHOIS 약 60일입니다. 기본 검색은 '가장 최근에 수집이 끝난 자료'를 보여 줍니다.",
+     "en": "Netlas scans on its own schedule and you search the stored data. Typical collection cycles in its docs: responses about 14 days, DNS about 21, IP WHOIS about 30, domain WHOIS about 60. A default search uses the most recently completed collection."
+    }
+   },
+   {
+    "h": {
+     "ko": "사용 순서",
+     "en": "Steps"
+    },
+    "body": {
+     "ko": "1. 본인 또는 허가받은 조직의 도메인·IP만 정합니다.\n2. host:도메인 으로 검색합니다. 문서의 문법 예: host:google.com, port:<=1000, ip:\"1.1.0.0/16\", http.status_code:200, prot7:ssh AND NOT port:22\n3. 결과마다 관측 시각을 먼저 봅니다.\n4. 지금도 그런지는 KSC의 네트워크 탐색(Nmap)으로 승인 범위 안에서 직접 확인합니다.",
+     "en": "1. Choose only domains and IPs that are yours or that you are authorized to assess.\n2. Search with host:yourdomain. Syntax examples from the docs: host:google.com, port:<=1000, ip:\"1.1.0.0/16\", http.status_code:200, prot7:ssh AND NOT port:22\n3. Read the observation time of each result first.\n4. Confirm the present state yourself with KSC's Network Discovery (Nmap), inside the authorized scope."
+    }
+   },
+   {
+    "h": {
+     "ko": "결과에서 볼 것",
+     "en": "Reading the result"
+    },
+    "body": {
+     "ko": "- 관측 시각: 몇 주 전 기록이면 이미 닫힌 포트일 수 있습니다.\n- 포트·프로토콜·배너(서비스가 스스로 알리는 이름과 버전): 예상하지 못한 관리 화면이나 DB 포트가 있는지 봅니다.\n- 버전 정보: 배너만으로 취약점을 확정하지 않습니다. 배포판이 버전 번호를 그대로 두고 패치하는 경우가 있습니다.\n- 검색되지 않음: 노출이 없다는 증명이 아닙니다.",
+     "en": "- Observation time: a port seen weeks ago may be closed now.\n- Port, protocol and banner (the name and version a service announces): look for unexpected admin pages or database ports.\n- Version: a banner alone never confirms a vulnerability; distributions patch without changing the version number.\n- No result is not proof that nothing is exposed."
+    }
+   },
+   {
+    "h": {
+     "ko": "주의할 점",
+     "en": "Cautions"
+    },
+    "body": {
+     "ko": "- 기록에 보이는 다른 사람의 시스템에 접속하거나 로그인을 시도하지 않습니다. 검색이 가능하다는 것은 허락이 아닙니다.\n- IP는 주인이 바뀝니다. 예전 기록이 지금의 사용자와 다를 수 있습니다.\n- 검색어는 외부 서비스에 남을 수 있으니 공개하면 안 되는 내부 이름을 넣지 않습니다.",
+     "en": "- Never connect to or log in to other people's systems you find. Searchable is not the same as authorized.\n- IP addresses change hands; an old record may describe a previous user.\n- Your queries go to an outside service: do not type internal names that must stay private."
+    }
+   },
+   {
+    "h": {
+     "ko": "설치·계정",
+     "en": "Install & account"
+    },
+    "body": {
+     "ko": "설치가 필요 없습니다. 무료 Community 요금제가 있으며 하루 50회 요청, 월 2,500건 검색 결과로 안내합니다(2026-12-15 기준, 바뀔 수 있음). 요금제는 새 계정에 적용된다고 적혀 있습니다.\n미확인(확인일 2026-12-15): 로그인 없이 검색할 수 있는지.",
+     "en": "Nothing to install. A free Community plan is listed with 50 requests a day and 2.5K search results a month (as of 2026-12-15, may change); it applies to every new account.\nNot confirmed (checked 2026-12-15): whether you can search without signing in."
+    }
+   },
+   {
+    "h": {
+     "ko": "운영자·확인 날짜",
+     "en": "Operator & date checked"
+    },
+    "body": {
+     "ko": "운영: Netlas LLC. 요금제·수집 주기·검색 문법 문서 확인일: 2026-12-15.",
+     "en": "Operated by Netlas LLC. Pricing, data collection and query language pages checked on 2026-12-15."
+    }
+   }
+  ],
+  "related": [
+   "tool-nmap",
+   "concept-open-port",
+   "concept-dns",
+   "vuln-outdated-version"
+  ],
+  "refs": [
+   "https://netlas.io",
+   "https://docs.netlas.io/",
+   "https://docs.netlas.io/knowledge-base/data-collection/",
+   "https://docs.netlas.io/knowledge-base/query-language/",
+   "https://netlas.io/pricing/"
+  ]
+ },
+ {
+  "id": "tool-epieos",
+  "type": "tool",
+  "tool": "epieos",
+  "areas": [
+   "forensics"
+  ],
+  "nyang": "learn",
+  "title": {
+   "ko": "Epieos — 내 이메일이 남긴 공개 흔적 확인",
+   "en": "Epieos — public traces of your own email address"
+  },
+  "summary": {
+   "ko": "이메일·전화번호 하나로 무엇이 드러나는지 직접 확인하며 개인정보 노출을 배우는 도구입니다. 다른 사람을 조회하는 용도로 쓰지 않습니다.",
+   "en": "Shows how much a single email address or phone number reveals, to learn about personal exposure. Not for looking up other people."
+  },
+  "sections": [
+   {
+    "h": {
+     "ko": "무엇인가",
+     "en": "What it is"
+    },
+    "body": {
+     "ko": "이메일이나 전화번호를 넣으면 관련된 공개 계정 정보를 찾아 주는 역조회(값에서 주인 쪽으로 거슬러 찾는 검색) 서비스입니다.",
+     "en": "A reverse lookup (searching from a value back to accounts) for email addresses and phone numbers."
+    }
+   },
+   {
+    "h": {
+     "ko": "언제 쓰는가",
+     "en": "When to use it"
+    },
+    "body": {
+     "ko": "내 주소가 어떤 서비스에 연결되어 보이는지 확인하고, 쓰지 않는 계정을 정리할 때 씁니다.",
+     "en": "To see which services your own address appears on, and to clean up accounts you no longer use."
+    }
+   },
+   {
+    "h": {
+     "ko": "작동 원리",
+     "en": "How it works"
+    },
+    "body": {
+     "ko": "공개된 정보와 각 서비스의 응답을 모아 보여 주는 방식으로 소개됩니다. 어떤 서비스에 어떤 요청을 보내는지 자세한 내용은 확인하지 못했습니다.",
+     "en": "It is described as collecting public information and the answers of various services. Which requests it sends to which services could not be confirmed."
+    }
+   },
+   {
+    "h": {
+     "ko": "사용 순서",
+     "en": "Steps"
+    },
+    "body": {
+     "ko": "1. 본인 이메일 또는 전화번호만 준비합니다.\n2. 사이트에서 이용 조건을 먼저 읽습니다.\n3. 조회한 뒤, 연결된 서비스의 공개 설정을 점검합니다.",
+     "en": "1. Use only your own email address or phone number.\n2. Read the site's terms first.\n3. After the lookup, review the privacy settings of the services it lists."
+    }
+   },
+   {
+    "h": {
+     "ko": "결과에서 볼 것",
+     "en": "Reading the result"
+    },
+    "body": {
+     "ko": "어떤 서비스에 계정이 있다고 나오는지, 이름·사진처럼 의도하지 않게 공개된 정보가 있는지 봅니다. 결과가 없다고 흔적이 없는 것은 아니며, 나온 결과도 본인 것인지 확인해야 합니다.",
+     "en": "Which services report an account, and whether a name or photo is public by accident. No result does not mean no trace, and a hit still has to be checked."
+    }
+   },
+   {
+    "h": {
+     "ko": "주의할 점",
+     "en": "Cautions"
+    },
+    "body": {
+     "ko": "- 다른 사람의 이메일·전화번호를 조회하지 않습니다. 동의 없는 개인정보 수집은 법을 어길 수 있고 스토킹에 쓰일 수 있습니다.\n- 입력한 값은 외부 서비스로 전달됩니다.\n- 미확인: 조회 사실이 대상에게 알려지는지.",
+     "en": "- Do not look up other people. Collecting personal data without consent can break the law and can enable stalking.\n- What you type is sent to an outside service.\n- Not confirmed: whether the person being looked up is notified."
+    }
+   },
+   {
+    "h": {
+     "ko": "설치·계정",
+     "en": "Install & account"
+    },
+    "body": {
+     "ko": "설치가 필요 없는 웹 서비스입니다.\n미확인(확인일 2026-12-15): 무료·유료 범위, 계정 필요 여부. 공식 사이트가 자동 확인을 차단해(HTTP 403) 직접 브라우저로 확인해야 합니다.",
+     "en": "A web service, nothing to install.\nNot confirmed (checked 2026-12-15): free and paid limits, whether an account is needed. The official site refuses automated checks (HTTP 403); look at it in a browser."
+    }
+   },
+   {
+    "h": {
+     "ko": "운영자·확인 날짜",
+     "en": "Operator & date checked"
+    },
+    "body": {
+     "ko": "운영자: 미확인(확인일 2026-12-15). 공식 사이트를 자동으로 읽을 수 없었습니다.",
+     "en": "Operator: not confirmed (checked 2026-12-15). The official site could not be read automatically."
+    }
+   }
+  ],
+  "related": [
+   "concept-forensics",
+   "concept-mfa",
+   "concept-authn-authz"
+  ],
+  "refs": [
+   "https://epieos.com"
+  ]
+ },
+ {
+  "id": "tool-whatsmyname",
+  "type": "tool",
+  "tool": "whatsmyname",
+  "areas": [
+   "forensics"
+  ],
+  "nyang": "learn",
+  "title": {
+   "ko": "WhatsMyName — 같은 사용자명 찾기와 그 한계",
+   "en": "WhatsMyName — finding a username, and what it cannot prove"
+  },
+  "summary": {
+   "ko": "사용자명 하나가 여러 사이트에 남기는 흔적을 배웁니다. 가장 중요한 원칙은 '같은 사용자명이 같은 사람이라는 뜻은 아니다'입니다.",
+   "en": "Learn what traces one username leaves across sites. The key rule: the same username is not the same person."
+  },
+  "sections": [
+   {
+    "h": {
+     "ko": "무엇인가",
+     "en": "What it is"
+    },
+    "body": {
+     "ko": "프로젝트의 실체는 wmn-data.json이라는 JSON 파일 하나입니다. '이 주소에 사용자명을 넣었을 때 어떤 응답이면 계정이 있다'는 규칙이 사이트별로 들어 있습니다. 마지막 데이터는 691개 사이트입니다.\nwhatsmyname.app은 이 데이터를 쓰는 외부 웹 도구이며, 프로젝트 README는 OSINT Combine 팀이 만든 화면이라고 소개합니다.",
+     "en": "The project is one JSON file, wmn-data.json: for each site, a rule saying which answer to a username means an account exists. The final dataset has 691 sites.\nwhatsmyname.app is an outside web tool that uses this data; the project README describes it as the interface by the OSINT Combine team."
+    }
+   },
+   {
+    "h": {
+     "ko": "언제 쓰는가",
+     "en": "When to use it"
+    },
+    "body": {
+     "ko": "내 사용자명이 어디에 남아 있는지 확인하고, 잊은 계정을 정리할 때 씁니다.",
+     "en": "To see where your own username remains and to clean up forgotten accounts."
+    }
+   },
+   {
+    "h": {
+     "ko": "작동 원리",
+     "en": "How it works"
+    },
+    "body": {
+     "ko": "각 사이트의 프로필 주소를 열어 보고 응답 코드나 문구로 계정 유무를 추정합니다. 사이트가 화면을 바꾸면 규칙이 맞지 않게 됩니다.",
+     "en": "It opens each site's profile address and guesses from the status code or text whether the account exists. When a site changes its pages the rule stops working."
+    }
+   },
+   {
+    "h": {
+     "ko": "사용 순서",
+     "en": "Steps"
+    },
+    "body": {
+     "ko": "1. 본인이 쓰는 사용자명만 준비합니다.\n2. 웹 도구에서 조회하거나, JSON 파일을 직접 열어 규칙이 어떻게 생겼는지 읽어 봅니다.\n3. 나온 주소를 하나씩 열어 정말 내 계정인지 확인합니다.",
+     "en": "1. Use only a username of your own.\n2. Search in the web tool, or open the JSON file and read how a rule looks.\n3. Open each address found and check that the account is really yours."
+    }
+   },
+   {
+    "h": {
+     "ko": "결과에서 볼 것",
+     "en": "Reading the result"
+    },
+    "body": {
+     "ko": "'있음'은 그 주소에 같은 이름의 계정이 있다는 뜻까지입니다. 다른 사람이 같은 이름을 쓰는 경우가 흔합니다. '없음'은 규칙이 낡아서 놓친 것일 수 있습니다.",
+     "en": "A hit only means an account with that name exists at that address; other people often use the same name. A miss may just be an outdated rule."
+    }
+   },
+   {
+    "h": {
+     "ko": "주의할 점",
+     "en": "Cautions"
+    },
+    "body": {
+     "ko": "- 저장소는 2026-11-09에 보관(읽기 전용) 처리되었습니다. 데이터가 더 이상 갱신되지 않아 시간이 갈수록 오탐과 미탐이 늘어납니다.\n- 다른 사람의 사용자명을 모아 신상을 추적하지 않습니다.\n- 비슷한 이름의 사이트가 많고, README도 그중 일부는 프로젝트와 관련이 없다고 밝힙니다.",
+     "en": "- The repository was archived (read-only) on 2026-11-09. The data no longer changes, so wrong hits and misses grow over time.\n- Do not collect other people's usernames to track them.\n- Many sites have similar names; the README says some are not connected to the project."
+    }
+   },
+   {
+    "h": {
+     "ko": "설치·계정",
+     "en": "Install & account"
+    },
+    "body": {
+     "ko": "웹 도구는 설치가 필요 없습니다. 데이터 파일은 CC BY-SA 4.0 라이선스로 계속 받을 수 있습니다.\n미확인(확인일 2026-12-15): whatsmyname.app의 로그인 필요 여부와 이용 조건(자동 확인이 차단됨).",
+     "en": "The web tool needs no install. The data file stays available under CC BY-SA 4.0.\nNot confirmed (checked 2026-12-15): whether whatsmyname.app needs a login, and its terms (it blocks automated checks)."
+    }
+   },
+   {
+    "h": {
+     "ko": "운영자·확인 날짜",
+     "en": "Operator & date checked"
+    },
+    "body": {
+     "ko": "데이터 프로젝트: WebBreacher의 GitHub 저장소(2026-11-09 유지보수 종료·보관). 웹 도구 whatsmyname.app 운영: OSINT Combine(프로젝트 README 기준, 사이트 자체 표기는 미확인). 확인일: 2026-12-15.",
+     "en": "Data project: WebBreacher's GitHub repository (maintenance ended and archived 2026-11-09). Web tool whatsmyname.app run by: OSINT Combine (per the project README; the site's own statement was not confirmed). Checked on 2026-12-15."
+    }
+   }
+  ],
+  "related": [
+   "concept-forensics",
+   "concept-http",
+   "concept-authn-authz"
+  ],
+  "refs": [
+   "https://github.com/WebBreacher/WhatsMyName"
+  ]
+ },
+ {
+  "id": "tool-forensically",
+  "type": "tool",
+  "tool": "forensically",
+  "areas": [
+   "forensics"
+  ],
+  "nyang": "learn",
+  "title": {
+   "ko": "Forensically — 사진 속 흔적을 돋보기로 보기",
+   "en": "Forensically — a magnifying glass for photos"
+  },
+  "summary": {
+   "ko": "사진을 서버로 보내지 않고 브라우저에서 분석합니다. 도구는 '이상한 부분'을 보여 줄 뿐, 조작 여부를 판정하지 않습니다.",
+   "en": "Analyses a photo in your browser without uploading it. It shows unusual areas; it does not decide whether a photo was manipulated."
+  },
+  "sections": [
+   {
+    "h": {
+     "ko": "무엇인가",
+     "en": "What it is"
+    },
+    "body": {
+     "ko": "여러 이미지 분석 기능을 모은 웹 페이지입니다. 공식 FAQ는 '이미지는 내 컴퓨터에 남으며 어떤 서버에도 업로드되지 않는다'고 밝힙니다.",
+     "en": "A web page that bundles several image analysis tools. Its FAQ states that all images stay on your computer and are never uploaded to a server."
+    }
+   },
+   {
+    "h": {
+     "ko": "언제 쓰는가",
+     "en": "When to use it"
+    },
+    "body": {
+     "ko": "- 사진에 위치·기기 정보가 들어 있는지 공유 전에 확인할 때\n- 복사해 붙인 부분이 있는지 의심될 때\n- 압축·잡음 같은 디지털 사진의 성질을 배울 때",
+     "en": "- Checking for location or device data before sharing a photo\n- Suspecting that an area was copied and pasted\n- Learning how compression and noise behave in digital photos"
+    }
+   },
+   {
+    "h": {
+     "ko": "작동 원리",
+     "en": "How it works"
+    },
+    "body": {
+     "ko": "브라우저의 자바스크립트가 픽셀과 파일 구조를 계산합니다. 주요 기능:\n- Clone Detection: 이미지 안에서 서로 비슷한 영역을 표시\n- Error Level Analysis(ELA): 다시 압축한 이미지와 원본의 차이를 표시\n- Noise Analysis: 그림을 지우고 잡음만 남겨 보기\n- Level Sweep·Luminance Gradient·PCA: 밝기와 색의 변화를 다른 방식으로 강조\n- Metadata·Geo Tags·Thumbnail: 파일에 든 EXIF(촬영 정보), 위치, 미리보기 이미지\n- C2PA: 콘텐츠 출처 서명 정보\n- JPEG Analysis·String Extraction: 파일 구조와 파일 안의 글자",
+     "en": "JavaScript in your browser computes over the pixels and the file. Main tools:\n- Clone Detection: highlights similar regions within the image\n- Error Level Analysis (ELA): difference between the original and a recompressed copy\n- Noise Analysis: removes the picture and keeps the noise\n- Level Sweep, Luminance Gradient, PCA: emphasise brightness and colour changes in other ways\n- Metadata, Geo Tags, Thumbnail: EXIF (capture data), location and preview image stored in the file\n- C2PA: content provenance signature data\n- JPEG Analysis, String Extraction: file structure and text inside the file"
+    }
+   },
+   {
+    "h": {
+     "ko": "사용 순서",
+     "en": "Steps"
+    },
+    "body": {
+     "ko": "1. 직접 찍은 사진을 하나 고르고 사본을 만듭니다.\n2. 사본의 작은 부분을 그림 편집기로 복사해 다른 곳에 붙여 저장합니다.\n3. 원본과 사본을 각각 열어 Clone Detection, ELA 순서로 비교합니다.\n4. Metadata와 Geo Tags에서 위치·기기 정보가 있는지 봅니다.\n5. 원본도 '이상하게' 보이는 부분이 있는지 적어 둡니다. 이것이 오탐을 이해하는 핵심입니다.\n6. KSC의 디지털 포렌식 화면에서 같은 파일을 ExifTool로 확인해 비교합니다.",
+     "en": "1. Take a photo of your own and make a copy.\n2. In an image editor, copy a small area of the copy, paste it elsewhere and save.\n3. Open the original and the copy and compare them with Clone Detection, then ELA.\n4. Check Metadata and Geo Tags for location and device data.\n5. Note which parts of the untouched original also look odd. That is the key to understanding false positives.\n6. Check the same file with ExifTool on KSC's Digital Forensics page and compare."
+    }
+   },
+   {
+    "h": {
+     "ko": "결과에서 볼 것",
+     "en": "Reading the result"
+    },
+    "body": {
+     "ko": "- Clone Detection: 하늘·벽·글자처럼 원래 비슷한 무늬도 표시됩니다.\n- ELA: 밝게 보이는 곳이 조작이라는 뜻은 아닙니다. 윤곽선과 다시 저장한 이미지도 밝게 나옵니다. 공식 설명도 이 결과가 오해를 부를 수 있다고 경고합니다.\n- 메타데이터: 없다고 조작은 아닙니다. 메신저와 SNS가 지우는 경우가 많고, 값은 고칠 수도 있습니다.\n- C2PA: 서명이 있어도 그 자체로 믿을 수 있는 것은 아니라고 공식 설명에 적혀 있습니다.",
+     "en": "- Clone Detection also marks naturally repeating patterns such as sky, walls or text.\n- ELA: a bright area is not proof of editing; edges and re-saved images are bright too. The official text warns the results can be misleading.\n- Missing metadata is not manipulation: messengers and social networks often strip it, and values can be edited.\n- C2PA: the official text says signed metadata still isn't inherently trustworthy."
+    }
+   },
+   {
+    "h": {
+     "ko": "주의할 점",
+     "en": "Cautions"
+    },
+    "body": {
+     "ko": "- 한 가지 결과로 조작을 확정하지 않습니다. 여러 기능의 결과, 원본 파일, 촬영 상황이 함께 맞아야 합니다.\n- 공식 설명: 돋보기처럼 참과 거짓을 구별해 주지는 않습니다.\n- 실습에는 직접 만든 이미지만 씁니다. 다른 사람의 사진을 '조작'이라고 공개하면 명예훼손이 될 수 있습니다.",
+     "en": "- Never conclude manipulation from one result. Several tools, the original file and the circumstances must agree.\n- In its own words: like a magnifying glass, it can't tell true from false.\n- Practise with images you made. Publicly calling someone's photo fake can be defamation."
+    }
+   },
+   {
+    "h": {
+     "ko": "설치·계정",
+     "en": "Install & account"
+    },
+    "body": {
+     "ko": "설치가 필요 없고, 페이지를 연 뒤에는 오프라인에서도 쓸 수 있다고 안내합니다. 계정 안내는 페이지에 없습니다. RAW 파일은 지원하지 않습니다.",
+     "en": "Nothing to install; once loaded, the page says it also works offline. The page mentions no account. RAW files are not supported."
+    }
+   },
+   {
+    "h": {
+     "ko": "운영자·확인 날짜",
+     "en": "Operator & date checked"
+    },
+    "body": {
+     "ko": "제작: Jonas Wagner(29a.ch). 도구 페이지·FAQ 확인일: 2026-12-15.",
+     "en": "Made by Jonas Wagner (29a.ch). Tool page and FAQ checked on 2026-12-15."
+    }
+   }
+  ],
+  "related": [
+   "concept-forensics",
+   "tool-exiftool",
+   "tool-file",
+   "tool-sha256sum"
+  ],
+  "refs": [
+   "https://29a.ch/photo-forensics/",
+   "https://29a.ch/2015/08/16/forensically-photo-forensics-for-the-web"
+  ]
+ },
+ {
+  "id": "tool-blacklight",
+  "type": "tool",
+  "tool": "blacklight",
+  "areas": [
+   "web"
+  ],
+  "nyang": "learn",
+  "title": {
+   "ko": "Blacklight — 내 사이트의 추적 기술 확인",
+   "en": "Blacklight — which trackers does a site use?"
+  },
+  "summary": {
+   "ko": "사이트에 들어 있는 추적 기술을 찾아 줍니다. 추적기가 발견되었다는 사실이 곧 위법이나 침해를 뜻하지는 않습니다.",
+   "en": "Finds tracking technology on a website. Finding a tracker does not by itself mean anything illegal or a breach."
+  },
+  "sections": [
+   {
+    "h": {
+     "ko": "무엇인가",
+     "en": "What it is"
+    },
+    "body": {
+     "ko": "뉴스 매체 The Markup이 만든 실시간 웹 개인정보 검사기입니다. 주소를 넣으면 실제 브라우저로 방문해 추적 기술을 찾습니다.",
+     "en": "A real-time website privacy inspector by the newsroom The Markup. Enter an address and it visits the site with a real browser and looks for tracking technology."
+    }
+   },
+   {
+    "h": {
+     "ko": "언제 쓰는가",
+     "en": "When to use it"
+    },
+    "body": {
+     "ko": "- 내가 운영하는 사이트에 어떤 외부 스크립트가 붙어 있는지 점검할 때\n- 개인정보처리방침에 적은 내용과 실제 동작이 맞는지 볼 때\n- 제3자 쿠키, 핑거프린팅 같은 용어를 실제 예로 배울 때",
+     "en": "- Reviewing which third-party scripts your own site loads\n- Comparing your privacy policy with what the site really does\n- Learning terms such as third-party cookies and fingerprinting from a real example"
+    }
+   },
+   {
+    "h": {
+     "ko": "작동 원리",
+     "en": "How it works"
+    },
+    "body": {
+     "ko": "서비스 쪽 브라우저가 첫 화면과 무작위로 고른 안쪽 페이지를 열고, 그동안의 통신과 스크립트 동작을 관찰합니다. 검사 항목:\n- 광고 추적기, 제3자 쿠키(방문한 사이트가 아닌 다른 회사가 심는 쿠키)\n- 키 입력 수집: 입력칸에 정해진 글자를 넣고 전송 버튼을 누르기 전에 새어 나가는지 확인\n- 세션 녹화(마우스·스크롤 기록), 캔버스 핑거프린팅(그림을 그리게 해 기기를 구별하는 기법)\n- Facebook·TikTok·X 픽셀, Google Analytics 광고 기능",
+     "en": "The service's browser opens the homepage and a randomly chosen inner page and watches traffic and script behaviour. Tests:\n- Ad trackers and third-party cookies (set by a company other than the site you visit)\n- Key logging: types fixed text into fields and checks whether it leaks before anything is submitted\n- Session recording (mouse and scroll) and canvas fingerprinting (telling devices apart by how they draw)\n- Facebook, TikTok and X pixels, Google Analytics advertising features"
+    }
+   },
+   {
+    "h": {
+     "ko": "사용 순서",
+     "en": "Steps"
+    },
+    "body": {
+     "ko": "1. 본인이 운영하거나 공개된 일반 사이트의 첫 화면 주소를 씁니다. 로그인 후 주소나 토큰이 든 주소는 넣지 않습니다.\n2. 검사 위치(미국 2곳·유럽)와 기기(모바일·데스크톱)를 고릅니다. 나라에 따라 동의 화면이 달라 결과도 달라집니다.\n3. 검사는 보통 30초~1분 걸립니다.\n4. 설정을 고친 뒤 다시 볼 때는 저장된 결과 대신 새로 검사하는 옵션을 고릅니다. 결과는 24시간 저장됩니다.\n5. 같은 주소를 KSC 웹 보안 화면의 헤더·쿠키 점검으로 비교합니다(승인 범위에 등록된 사이트만).",
+     "en": "1. Use the homepage address of a site you run or an ordinary public site. Never enter logged-in addresses or addresses with tokens.\n2. Choose the location (two in the U.S., Europe) and the device (mobile, desktop). Consent screens differ by country, so results do too.\n3. A scan normally takes 30 seconds to a minute.\n4. After changing your site, choose the no-cache option; results are cached for 24 hours.\n5. Compare with KSC's header and cookie check on the Web Security page (only for sites in your authorized scope)."
+    }
+   },
+   {
+    "h": {
+     "ko": "결과에서 볼 것",
+     "en": "Reading the result"
+    },
+    "body": {
+     "ko": "- 항목별 '있음/없음'과 통신 상대 회사 이름을 봅니다.\n- 내가 넣지 않은 회사가 보이면 광고·채팅·통계 위젯이 다시 불러온 것인지 확인합니다.\n- '없음'은 이번 방문에서 보이지 않았다는 뜻입니다. 로그인 후 화면이나 다른 페이지는 검사하지 않았습니다.",
+     "en": "- For each test, read found / not found and which companies received traffic.\n- If you see a company you did not add, check whether an ad, chat or analytics widget pulled it in.\n- Not found means not seen in this visit: pages behind a login and other pages were not checked."
+    }
+   },
+   {
+    "h": {
+     "ko": "주의할 점",
+     "en": "Cautions"
+    },
+    "body": {
+     "ko": "- 추적기 탐지는 위법 판단이 아닙니다. 법적 판단은 동의 절차와 목적, 나라별 법에 따라 다릅니다.\n- 제작진도 결과를 최종 결론으로 받아들이지 말라고 적었습니다. 정상 용도의 캔버스 사용이 핑거프린팅으로 잡히는 오탐이 있고, 클라우드에서 방문하기 때문에 봇 차단으로 결과가 달라질 수 있습니다.\n- 제출한 주소는 공유를 선택하지 않으면 저장하지 않는다고 설명합니다. 다만 개인정보처리방침은 서버 로그(IP 주소 포함 가능)를 기한 없이 보관한다고 적고 있고, 로그에 검사 주소가 남는지는 미확인입니다.",
+     "en": "- Detecting a tracker is not a legal judgement; that depends on consent, purpose and local law.\n- The makers say results should not be taken as the final word. Legitimate canvas use can be flagged as fingerprinting, and because visits come from a cloud, bot protection can change the result.\n- They say submitted addresses are not saved unless you choose to share. The privacy policy, however, keeps server logs (which may include your IP address) indefinitely; whether scanned addresses appear in those logs is not confirmed."
+    }
+   },
+   {
+    "h": {
+     "ko": "설치·계정",
+     "en": "Install & account"
+    },
+    "body": {
+     "ko": "설치도 계정도 안내되어 있지 않은 웹 서비스입니다. 여러 주소를 내 컴퓨터에서 검사하는 명령줄 도구 blacklight-query(GPL-3.0)가 따로 공개되어 있습니다.",
+     "en": "A web service; no install or account is mentioned. A separate command-line tool, blacklight-query (GPL-3.0), scans a list of addresses on your own computer."
+    }
+   },
+   {
+    "h": {
+     "ko": "운영자·확인 날짜",
+     "en": "Operator & date checked"
+    },
+    "body": {
+     "ko": "운영: The Markup(2024년 4월 CalMatters와 합류 발표). 검사 화면·방법론·개인정보처리방침 확인일: 2026-12-15.",
+     "en": "Operated by The Markup (announced joining CalMatters in April 2024). Scan page, methodology and privacy policy checked on 2026-12-15."
+    }
+   }
+  ],
+  "related": [
+   "concept-http",
+   "vuln-cookie-flags",
+   "vuln-missing-headers"
+  ],
+  "refs": [
+   "https://themarkup.org/blacklight",
+   "https://themarkup.org/blacklight/2020/09/22/how-we-built-a-real-time-privacy-inspector",
+   "https://themarkup.org/privacy",
+   "https://github.com/the-markup/blacklight-query"
+  ]
+ },
+ {
+  "id": "tool-grayhatwarfare",
+  "type": "tool",
+  "tool": "grayhatwarfare",
+  "areas": [
+   "container"
+  ],
+  "nyang": "learn",
+  "title": {
+   "ko": "GrayHatWarfare — 열린 클라우드 저장소 노출 점검",
+   "en": "GrayHatWarfare — are our cloud buckets exposed?"
+  },
+  "summary": {
+   "ko": "설정 실수로 공개된 클라우드 저장소가 실제로 검색된다는 사실을 보여 줍니다. 본인 테스트 버킷만 확인하고, 다른 사람의 파일은 열지 않습니다.",
+   "en": "Shows that cloud storage opened by mistake really is searchable. Check only your own test bucket and never open other people's files."
+  },
+  "sections": [
+   {
+    "h": {
+     "ko": "무엇인가",
+     "en": "What it is"
+    },
+    "body": {
+     "ko": "공개된 데이터를 찾는 검색 엔진 모음이며, 그중 버킷 검색은 AWS, Azure Blob, DigitalOcean Spaces, Google Cloud, Alibaba Cloud의 열린 저장소를 색인합니다. 버킷은 클라우드에서 파일을 담는 저장 공간입니다.",
+     "en": "A set of search engines for publicly exposed data. The bucket search indexes open storage on AWS, Azure Blob, DigitalOcean Spaces, Google Cloud and Alibaba Cloud. A bucket is a cloud container for files."
+    }
+   },
+   {
+    "h": {
+     "ko": "언제 쓰는가",
+     "en": "When to use it"
+    },
+    "body": {
+     "ko": "우리 조직 이름이나 버킷 이름이 색인에 있는지 확인하고, 공개 설정 실수를 교육할 때 씁니다.",
+     "en": "To check whether your organisation's or bucket's name is in the index, and to teach about public-access mistakes."
+    }
+   },
+   {
+    "h": {
+     "ko": "작동 원리",
+     "en": "How it works"
+    },
+    "body": {
+     "ko": "이름을 추측하거나 수집해 찾은 버킷 중 목록을 공개하는 것을 색인에 넣는 방식으로 이해하면 됩니다. 자세한 수집 방법은 확인하지 못했습니다. 색인 시점의 기록이므로 지금은 닫혔을 수 있습니다(확인일에 표시된 마지막 갱신: 2026-11-20).",
+     "en": "Think of it as a list of buckets whose contents could be listed by anyone. How they are collected could not be confirmed. Records are from indexing time, so a bucket may be closed now (last update shown on the day we checked: 2026-11-20)."
+    }
+   },
+   {
+    "h": {
+     "ko": "사용 순서",
+     "en": "Steps"
+    },
+    "body": {
+     "ko": "1. 본인 클라우드 계정에 빈 테스트 버킷을 만듭니다. 중요한 파일은 넣지 않습니다.\n2. 우리 조직 이름이나 버킷 이름만 검색합니다.\n3. 우리 것이 나오면 파일을 열지 말고 클라우드 관리 화면에서 공개 차단을 켭니다.\n4. 공개 설정을 막은 뒤 로그에서 누가 읽었는지 확인합니다.",
+     "en": "1. Create an empty test bucket in your own cloud account. Put nothing important in it.\n2. Search only for your organisation's or bucket's name.\n3. If one of yours appears, do not browse it here: block public access in the cloud console.\n4. Then check the access logs to see who read it."
+    }
+   },
+   {
+    "h": {
+     "ko": "결과에서 볼 것",
+     "en": "Reading the result"
+    },
+    "body": {
+     "ko": "버킷 이름과 우리 조직의 관련성, 색인 시점을 봅니다. 이름이 비슷해도 다른 회사 것일 수 있습니다. 검색되지 않아도 공개 상태일 수 있으니 클라우드 설정을 직접 확인합니다.",
+     "en": "Look at whether the bucket is really yours and when it was indexed. A similar name may belong to another company. A bucket that is not listed can still be public, so check the cloud settings themselves."
+    }
+   },
+   {
+    "h": {
+     "ko": "주의할 점",
+     "en": "Cautions"
+    },
+    "body": {
+     "ko": "- 다른 사람의 노출된 파일을 열거나 내려받지 않습니다. 열려 있다는 사실은 허락이 아니며, 개인정보 열람은 법을 어길 수 있습니다.\n- 우연히 남의 노출을 알게 되면 내용을 보지 말고 소유자나 클라우드 사업자에게 알립니다.",
+     "en": "- Never open or download other people's exposed files. Open is not permission, and viewing personal data can break the law.\n- If you come across someone else's exposure, do not look inside; tell the owner or the cloud provider."
+    }
+   },
+   {
+    "h": {
+     "ko": "설치·계정",
+     "en": "Install & account"
+    },
+    "body": {
+     "ko": "설치가 필요 없습니다. 요금제 페이지 기준으로 비로그인은 목록 500건, 무료 가입은 2,000건까지 보이고 API는 가입이 필요합니다(2026-12-15 기준, 바뀔 수 있음).",
+     "en": "Nothing to install. The packages page lists 500 results without an account and 2k with a free one; the API needs an account (as of 2026-12-15, may change)."
+    }
+   },
+   {
+    "h": {
+     "ko": "운영자·확인 날짜",
+     "en": "Operator & date checked"
+    },
+    "body": {
+     "ko": "운영: grayhatwarfare.com(법인·운영자 이름은 미확인). FAQ에는 요청받은 민감한 버킷을 제외한다고 적혀 있으나 삭제 요청 방법은 미확인입니다. 확인일: 2026-12-15.",
+     "en": "Operated by grayhatwarfare.com (legal entity or person not confirmed). The FAQ says sensitive buckets are excluded on request; how to request it was not confirmed. Checked on 2026-12-15."
+    }
+   }
+  ],
+  "related": [
+   "concept-container",
+   "concept-authn-authz",
+   "vuln-dir-listing"
+  ],
+  "refs": [
+   "https://buckets.grayhatwarfare.com",
+   "https://buckets.grayhatwarfare.com/faq",
+   "https://grayhatwarfare.com/packages"
+  ]
+ },
+ {
+  "id": "tool-overpass-turbo",
+  "type": "tool",
+  "tool": "overpass-turbo",
+  "areas": [
+   "forensics"
+  ],
+  "nyang": "learn",
+  "title": {
+   "ko": "Overpass Turbo — 지도 데이터로 장소 추정",
+   "en": "Overpass Turbo — narrowing down a place with map data"
+  },
+  "summary": {
+   "ko": "사진에 보이는 건물·시설의 조합으로 장소 후보를 좁힙니다. 지도에 없는 곳은 결과에도 나오지 않습니다.",
+   "en": "Narrows down places from a combination of visible features. What nobody mapped will not appear."
+  },
+  "sections": [
+   {
+    "h": {
+     "ko": "무엇인가",
+     "en": "What it is"
+    },
+    "body": {
+     "ko": "OpenStreetMap(누구나 편집하는 공개 지도)을 조회하는 웹 화면입니다. Overpass API라는 조회 서버에 질의를 보내고 결과를 지도에 그립니다.",
+     "en": "A web front end for querying OpenStreetMap, the public map anyone can edit. It sends a query to an Overpass API server and draws the answer on a map."
+    }
+   },
+   {
+    "h": {
+     "ko": "언제 쓰는가",
+     "en": "When to use it"
+    },
+    "body": {
+     "ko": "내가 찍은 사진의 장소를 단서만으로 찾아보거나, 특정 지역의 시설 분포를 볼 때 씁니다.",
+     "en": "To practise locating a photo you took from clues alone, or to see how facilities are spread over an area."
+    }
+   },
+   {
+    "h": {
+     "ko": "작동 원리",
+     "en": "How it works"
+    },
+    "body": {
+     "ko": "지도의 모든 대상에는 amenity=restaurant 같은 태그가 붙어 있습니다. 질의는 '이 영역에서 이 태그를 가진 대상'을 요청합니다. {{bbox}}는 지금 화면에 보이는 영역을 뜻합니다.",
+     "en": "Every object on the map has tags such as amenity=restaurant. A query asks for objects with a tag inside an area. {{bbox}} means the area currently shown on the map."
+    }
+   },
+   {
+    "h": {
+     "ko": "사용 순서",
+     "en": "Steps"
+    },
+    "body": {
+     "ko": "1. 지도를 작은 지역으로 옮깁니다.\n2. 아래 예를 넣고 실행합니다(OpenStreetMap 위키의 예).\n   node[\"amenity\"=\"restaurant\"]({{bbox}});\n   out;\n3. 태그를 바꿔 조건을 좁힙니다.\n4. 후보를 위성 사진이나 거리 사진과 비교합니다.",
+     "en": "1. Move the map to a small area.\n2. Run this example (from the OpenStreetMap wiki).\n   node[\"amenity\"=\"restaurant\"]({{bbox}});\n   out;\n3. Change the tag to narrow the conditions.\n4. Compare the candidates with satellite or street images."
+    }
+   },
+   {
+    "h": {
+     "ko": "결과에서 볼 것",
+     "en": "Reading the result"
+    },
+    "body": {
+     "ko": "표시된 점의 태그와 위치를 봅니다. 여러 조건이 함께 맞는 후보가 남아야 의미가 있습니다. 결과 0건은 '없다'가 아니라 '이 태그로 등록된 것이 없다'입니다.",
+     "en": "Look at the tags and position of each point. A candidate matters when several conditions agree. Zero results means nothing is mapped with this tag, not that nothing exists."
+    }
+   },
+   {
+    "h": {
+     "ko": "주의할 점",
+     "en": "Cautions"
+    },
+    "body": {
+     "ko": "- 자원봉사 데이터라 누락과 오래된 정보가 있습니다.\n- 공개 조회 서버는 작은 프로젝트용이며 자주 과부하가 걸립니다. 넓은 지역을 반복해서 조회하지 않습니다.\n- 다른 사람의 사진으로 집이나 동선을 추적하지 않습니다.\n- 결과를 공개할 때는 OpenStreetMap 출처를 표시합니다(ODbL 라이선스).",
+     "en": "- Volunteer data: expect gaps and outdated entries.\n- Public query servers are meant for small projects and are often overloaded. Do not query large areas repeatedly.\n- Do not use other people's photos to track their home or movements.\n- Credit OpenStreetMap when you publish results (ODbL licence)."
+    }
+   },
+   {
+    "h": {
+     "ko": "설치·계정",
+     "en": "Install & account"
+    },
+    "body": {
+     "ko": "설치가 필요 없습니다. 질의는 내 브라우저나 OpenStreetMap 계정에 저장할 수 있어 로그인은 선택으로 보입니다(계정이 필요 없다는 명시 문구는 미확인).",
+     "en": "Nothing to install. Queries can be saved locally or on an OpenStreetMap account, so signing in appears optional (no explicit statement was found)."
+    }
+   },
+   {
+    "h": {
+     "ko": "운영자·확인 날짜",
+     "en": "Operator & date checked"
+    },
+    "body": {
+     "ko": "관리: Martin Raifer(오픈소스, MIT). 지도 데이터: OpenStreetMap 기여자. 기본 조회 서버 overpass-api.de 운영: FOSSGIS. 확인일: 2026-12-15.",
+     "en": "Maintained by Martin Raifer (open source, MIT). Map data: OpenStreetMap contributors. Main query server overpass-api.de run by FOSSGIS. Checked on 2026-12-15."
+    }
+   }
+  ],
+  "related": [
+   "concept-forensics",
+   "tool-exiftool"
+  ],
+  "refs": [
+   "https://overpass-turbo.eu",
+   "https://wiki.openstreetmap.org/wiki/Overpass_turbo",
+   "https://wiki.openstreetmap.org/wiki/Overpass_API",
+   "https://www.openstreetmap.org/copyright"
+  ]
  }
 ]

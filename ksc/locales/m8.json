@@ -1,4 +1,10 @@
 {
+"cat.osint": ["오신트·공개정보", "OSINT"],
+"tst.web": ["웹 서비스", "Web service"],
+"td.hosted": ["외부 웹 서비스 · KSC가 실행하지 않음 · 열면 해당 사이트로 이동", "External web service · KSC does not run it · opening it takes you to that site"],
+"td.hosted.d": ["KSC는 이 서비스에 아무 데이터도 보내지 않습니다. 사이트에 직접 입력한 내용은 그 운영자에게 전달되니, 본인 것이거나 허가받은 대상만 입력하세요.", "KSC sends nothing to this service. Whatever you type there goes to its operator, so enter only your own data or targets you are authorized to check."],
+"td.hosted.install": ["설치할 것이 없습니다. 브라우저에서 사용하는 서비스입니다.", "Nothing to install: it runs in your browser."],
+"td.links": ["운영 주체가 다른 외부 도구", "Outside tools run by someone else"],
 "ev.not_verified": ["재검사 실패 — 판단 보류", "Re-check failed — no verdict"],
 "evr.scope_differs": ["이 검사는 처음 탐지한 검사의 범위(대상 경로·옵션·응답 종류)를 포함하지 않아 해결로 판단하지 않았습니다.", "This run did not cover what the detecting run checked (URL path, options or kind of response), so it is no proof of a fix."],
 "evr.scope_unknown": ["가져온 보고서만으로는 같은 범위를 검사했는지 알 수 없어 해결로 판단하지 않았습니다.", "An imported report does not show whether the same scope was checked, so it is no proof of a fix."],
