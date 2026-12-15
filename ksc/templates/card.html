@@ -63,7 +63,7 @@
     <section class="card"><div class="card-head">{{ m.icon('toolbox') }}<h3>{{ tl.name }}</h3>{{ m.capability(tl.mode) }}</div>
       <p class="help">{{ L(tl.purpose) }}</p>
       {{ m.hosted_notice(tl) }}{{ m.tool_links(tl) }}
-      <dl class="kv"><dt>{{ t('tools.status') }}</dt><dd><span class="tst tst-{{ tl.status }}"><i></i>{{ t('tst.web' if tl.hosted else 'tst.' ~ tl.status) }}</span> <span class="mono help">{{ tl.version }}</span></dd></dl>
+      <dl class="kv"><dt>{{ t('tools.status') }}</dt><dd><span class="tst tst-{{ 'web' if tl.hosted else tl.status }}"><i></i>{{ t('tst.web' if tl.hosted else 'tst.' ~ tl.status) }}</span> <span class="mono help">{{ tl.version }}</span></dd></dl>
       {% if tl.options %}<span class="label-tag">{{ t('tool.options') }}</span><ul class="explain">{% for o in tl.options %}<li><code>{{ o.flag }}</code><span>{{ L(o) }}</span></li>{% endfor %}</ul>{% endif %}
       <div class="row" style="margin-top:.8rem"><a class="btn sm" href="/tools/{{ tl.id }}">{{ t('nav.tools') }} →</a>{% if tl.page and tl.mode in ('run','import') %}<a class="btn sm primary" href="{{ tl.page }}">{{ t('tool.open_page') }}</a>{% endif %}</div>
     </section>

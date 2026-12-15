@@ -1,7 +1,14 @@
 {% extends 'base.html' %}{% import 'macros.html' as m with context %}
 {% block title %}{{ t('nav.learn') }}{% endblock %}
 {% block content %}
-<div class="page-head"><div class="grow"><h1>{{ t('nav.learn') }}</h1><p>{{ t('learn.desc') }}</p></div>{{ m.scout('hero') }}</div>
+<section class="easy-hero">
+  {{ m.scout('hero') }}
+  <div class="grow">
+    <div class="crumb">{{ m.icon('cap','sm') }} {{ t('navg.' ~ nav_group) }}</div>
+    <h1>{{ t('nav.learn') }}</h1>
+    <p>{{ t('learn.desc') }}</p>
+  </div>
+</section>
 <div class="card" style="margin-bottom:1rem">
   <div class="row" style="gap:.4rem">
     <span class="help" style="margin:0">{{ t('learn.cycle') }}</span>

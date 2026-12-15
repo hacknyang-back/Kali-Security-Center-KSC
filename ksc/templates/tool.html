@@ -5,7 +5,7 @@
   <div class="grow"><div class="crumb"><a href="/tools">{{ m.icon('toolbox','sm') }} {{ t('nav.tools') }}</a> {{ m.icon('chevron','sm') }} {% for a in tl.areas or [] %}<a href="/tools?area={{ a }}">{{ t('nav.' ~ a) }}</a>{{ ' · ' if not loop.last }}{% endfor %}</div>
     <h1>{{ tl.name }}</h1><p class="lead-in">{{ L(tl.purpose) }}</p>
     <div class="row wrap" style="gap:.4rem;margin-top:.5rem">
-      <span class="tst tst-{{ tl.status }}"><i></i>{{ t('tst.web' if tl.hosted else 'tst.' ~ tl.status) }}</span>
+      <span class="tst tst-{{ 'web' if tl.hosted else tl.status }}"><i></i>{{ t('tst.web' if tl.hosted else 'tst.' ~ tl.status) }}</span>
       {{ m.capability(tl.mode) }}
       <span class="chip">{{ t('env.' ~ (tl.env or 'kali')) }}</span>
       <span class="chip">{{ t('kind.' ~ tl.kind) }}</span>
@@ -26,7 +26,7 @@
       <div class="card-head">{{ m.icon('toolbox') }}<h2>{{ t('tool.status') }}</h2><span class="spacer"></span>
         <form method="post" action="/tools/redetect"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="btn sm">{{ m.icon('refresh','sm') }} {{ t('easy.redetect') }}</button></form></div>
       <dl class="kv">
-        <dt>{{ t('tools.status') }}</dt><dd><span class="tst tst-{{ tl.status }}"><i></i>{{ t('tst.web' if tl.hosted else 'tst.' ~ tl.status) }}</span> <span class="help" style="margin:0">{{ t('td.hosted.install' if tl.hosted else 'tst.' ~ tl.status ~ '.d') }}</span></dd>
+        <dt>{{ t('tools.status') }}</dt><dd><span class="tst tst-{{ 'web' if tl.hosted else tl.status }}"><i></i>{{ t('tst.web' if tl.hosted else 'tst.' ~ tl.status) }}</span> <span class="help" style="margin:0">{{ t('td.hosted.install' if tl.hosted else 'tst.' ~ tl.status ~ '.d') }}</span></dd>
         <dt>{{ t('tools.version') }}</dt><dd class="mono">{{ tl.version or '-' }} {% if tl.pkg %}<span class="help">({{ t('td.pkg') }}: {{ tl.pkg }})</span>{% endif %}</dd>
         <dt>{{ t('tool.path') }}</dt><dd class="mono">{{ tl.path or '-' }}</dd>
         <dt>{{ t('td.env') }}</dt><dd>{{ t('env.' ~ (tl.env or 'kali')) }}{% if tl.req %}<span class="help" style="margin:.2rem 0 0;display:block">{{ L(tl.req) }}</span>{% endif %}</dd>

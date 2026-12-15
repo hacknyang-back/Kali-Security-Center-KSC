@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf" content="{{ sess.csrf }}">
-<title>{% block title %}{% endblock %} · HackNyang KSC</title>
+<title>{% block title %}{% endblock %} · HackNyang KSC Scout</title>
 <link rel="icon" href="/static/img/scout/scout-ksc-32.png" type="image/png">
 <link rel="preload" href="/static/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/hn/hn-tokens.css?v={{ version }}"><link rel="stylesheet" href="/static/hn/ksc.css?v={{ version }}">
+<link rel="stylesheet" href="/static/hn/css/hn-tokens.css?v={{ version }}"><link rel="stylesheet" href="/static/hn/css/brands/ksc.css?v={{ version }}">
 <link rel="stylesheet" href="/static/app.css?v={{ version }}">
 </head>
 <body data-l-copied="{{ t('ui.copied') }}" data-l-neterr="{{ t('ui.net_error') }}" data-l-srverr="{{ t('ui.server_error') }}" data-l-close="{{ t('ui.close') }}"
@@ -17,7 +17,7 @@
 <a class="skip" href="#main">{{ t('ui.skip') }}</a>
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="{{ t('nav.main') }}">
-    <a class="brand" href="/" title="HackNyang KSC"><img src="{{ SCOUT_IMG_SM }}" alt="" width="40" height="37"><span><b>HackNyang <em>KSC</em></b><small>Kali Security Center</small></span></a>
+    <a class="brand" href="/" title="HackNyang KSC Scout · Kali Security Center"><img src="{{ SCOUT_IMG_SM }}" alt="" width="40" height="37"><span><small>HackNyang</small><b>KSC <em>Scout</em></b></span></a>
     <nav class="nav">
       {% for group, items in nav %}
       <div class="nav-group"><span>{{ t('navg.' ~ group) }}</span>

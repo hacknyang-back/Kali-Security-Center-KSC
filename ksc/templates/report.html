@@ -2,48 +2,65 @@
 <html lang="{{ lang }}" data-theme="light">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ t('rep.title') }} — {{ d.project.name }}</title>
-<link rel="stylesheet" href="/static/hn/hn-tokens.css?v={{ version }}"><link rel="stylesheet" href="/static/hn/ksc.css?v={{ version }}">
+<link rel="stylesheet" href="/static/hn/css/hn-tokens.css?v={{ version }}"><link rel="stylesheet" href="/static/hn/css/brands/ksc.css?v={{ version }}">
 <link rel="stylesheet" href="/static/app.css?v={{ version }}">
 <style>
-  body { background: #fff; } .rep { max-width: 980px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
-  .rep h2 { margin-top: 2rem; border-bottom: 2px solid var(--border); padding-bottom: .3rem; }
-  .rep .f { border: 1px solid var(--border); border-radius: 8px; padding: .9rem 1rem; margin: .8rem 0; break-inside: avoid; }
+  /* a printable document: one sheet on screen, plain pages on paper; every table may wrap, none can push the page wider */
+  body { background: var(--hn-bg-page); }
+  .rep { max-width: 980px; margin: 1.5rem auto 3rem; padding: 2.2rem 2.4rem 3rem; background: var(--hn-bg-surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--hn-shadow-2); }
+  .rep-head { display: flex; gap: 1rem; align-items: center; padding-bottom: 1.2rem; border-bottom: 3px solid var(--rail-bg); }
+  .rep-head h1 { margin: 0 0 .2rem; font-size: 1.45rem; overflow-wrap: anywhere; } .rep-head .help { margin: 0; }
+  .rep-head > div { min-width: 0; }
+  .rep h2 { margin-top: 2.2rem; font-size: 1.1rem; border-bottom: 1px solid var(--border-strong); padding-bottom: .4rem; }
+  .rep h3 { margin-top: 1.3rem; }
+  .rep table { font-size: .83rem; } .rep th { white-space: normal; } .rep td { overflow-wrap: break-word; } .rep td.mono, .rep td .mono { overflow-wrap: anywhere; }
+  .rep .table-wrap { margin: .4rem 0 1rem; }
+  .rep td .badge { white-space: normal; }
+  .rep-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: .5rem; margin: 0 0 1rem; }
+  .rep-kpis div { border: 1px solid var(--border); border-radius: 8px; padding: .55rem .7rem; background: var(--hn-bg-panel); min-width: 0; }
+  .rep-kpis dt { font-size: .74rem; font-weight: 620; color: var(--muted); overflow-wrap: anywhere; }
+  .rep-kpis dd { margin: .15rem 0 0; font-size: 1.35rem; font-weight: 720; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .rep .f { border: 1px solid var(--border); border-radius: 8px; padding: .9rem 1rem; margin: .8rem 0; break-inside: avoid; background: var(--hn-bg-panel); min-width: 0; }
+  .rep .f h3 { margin-top: 0; display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; overflow-wrap: anywhere; }
+  .rep .f p, .rep li { overflow-wrap: anywhere; }
   .tag-fact { color: var(--ok); } .tag-an { color: var(--learn); }
-  @media print { .noprint { display: none; } .rep { padding: 0; } a { color: inherit; } }
+  @media (max-width: 700px) { .rep { margin: 0; padding: 1.2rem .9rem 2rem; border: 0; border-radius: 0; box-shadow: none; } .rep-head h1 { font-size: 1.2rem; } .rep table { font-size: .78rem; } .rep th, .rep td { padding: .4rem .45rem; } }
+  @media print { body { background: #fff; } .noprint { display: none; } .rep { margin: 0; padding: 0; max-width: none; border: 0; box-shadow: none; } .rep .f, .rep-kpis div { background: none; } a { color: inherit; } .table-wrap { overflow: visible; } }
 </style></head>
 <body><div class="rep">
-  <div class="row noprint" style="justify-content:flex-end"><button class="btn" data-print>PDF / {{ t('rep.print') }}</button></div>
-  <div class="row" style="gap:1rem;align-items:center">{{ m.scout("md") }}<div>
-    <h1 style="margin:0">{{ t('rep.title') }}: {{ d.project.name }}</h1>
-    <p class="help" style="margin:0">{{ d.generator }} · {{ d.generated }} · Product Design — HackNyang</p></div></div>
+  <div class="row noprint" style="justify-content:flex-end;margin-bottom:.8rem"><button class="btn" data-print>PDF / {{ t('rep.print') }}</button></div>
+  <header class="rep-head">{{ m.scout("md") }}<div>
+    <h1>{{ t('rep.title') }}: {{ d.project.name }}</h1>
+    <p class="help">HackNyang KSC Scout · {{ d.generator }} · {{ d.generated }} · Product Design — HackNyang</p></div></header>
 
   <h2>1. {{ t('rep.purpose') }}</h2><p>{{ d.project.purpose or '-' }}</p><p style="white-space:pre-line">{{ d.project.description or '' }}</p>
   <h2>2. {{ t('rep.scope') }}</h2>
   <ul>{% for s in d.scope %}<li><span class="mono">{{ s.value }}</span> ({{ s.kind }}){% if s.exclude %} <b>{{ t('scope.exclude') }}</b>{% endif %} {{ s.note or '' }}</li>{% endfor %}</ul>
   <h2>3. {{ t('rep.summary') }}</h2>
-  <table><thead><tr><th>{{ t('kpi.assets') }}</th><th>{{ t('kpi.services') }}</th>{% for k in d.severity %}<th>{{ t('sev.' ~ k) }}</th>{% endfor %}<th>{{ t('fs.resolved') }}</th><th>{{ t('fs.reverified') }}</th><th>{{ t('fs.false_positive') }}</th></tr></thead>
-    <tbody><tr><td>{{ d.assets|length }}</td><td>{{ d.open_services }}</td>{% for k, n in d.severity.items() %}<td>{{ n }}</td>{% endfor %}<td>{{ d.status.resolved }}</td><td>{{ d.status.reverified }}</td><td>{{ d.status.false_positive }}</td></tr></tbody></table>
+  <dl class="rep-kpis"><div><dt>{{ t('kpi.assets') }}</dt><dd>{{ d.assets|length }}</dd></div><div><dt>{{ t('kpi.services') }}</dt><dd>{{ d.open_services }}</dd></div>
+    {% for k, n in d.severity.items() %}<div><dt>{{ t('sev.' ~ k) }}</dt><dd>{{ n }}</dd></div>{% endfor %}
+    <div><dt>{{ t('fs.resolved') }}</dt><dd>{{ d.status.resolved }}</dd></div><div><dt>{{ t('fs.reverified') }}</dt><dd>{{ d.status.reverified }}</dd></div><div><dt>{{ t('fs.false_positive') }}</dt><dd>{{ d.status.false_positive }}</dd></div></dl>
   <h3>{{ t('cov.title') }}</h3>
   {% with coverage = d.coverage %}{% include '_coverage.html' %}{% endwith %}
   <h3>{{ t('legend.title') }}</h3><p class="help">{{ t('legend.d') }}</p>
-  <table><tbody>{% for s in statuses %}<tr><td>{{ t('finding.status') }}</td><td>{{ m.fstatus(s) }}</td><td>{{ t('fs.' ~ s ~ '.desc') }}</td></tr>{% endfor %}
-  {% for c in confidences %}<tr><td>{{ t('finding.confidence') }}</td><td>{{ m.conf(c) }}</td><td>{{ t('conf.' ~ c ~ '.desc') }}</td></tr>{% endfor %}</tbody></table>
+  <div class="table-wrap"><table><tbody>{% for s in statuses %}<tr><td>{{ t('finding.status') }}</td><td>{{ m.fstatus(s) }}</td><td>{{ t('fs.' ~ s ~ '.desc') }}</td></tr>{% endfor %}
+  {% for c in confidences %}<tr><td>{{ t('finding.confidence') }}</td><td>{{ m.conf(c) }}</td><td>{{ t('conf.' ~ c ~ '.desc') }}</td></tr>{% endfor %}</tbody></table></div>
   <p class="help">{{ t('rep.fact_vs_analysis') }}</p>
   <h2>4. {{ t('rep.assets') }}</h2>
-  <table><thead><tr><th>IP</th><th>{{ t('asset.hostname') }}</th><th>{{ t('asset.os') }}</th><th>{{ t('asset.open_ports') }}</th></tr></thead><tbody>
-  {% for a in d.assets %}<tr><td class="mono">{{ a.ip }}</td><td>{{ a.hostname or '-' }}</td><td>{{ a.os or '-' }}</td><td>{% for s in a.services %}{{ s.port }}/{{ s.proto }} {{ s.name }} {{ s.product or '' }} {{ s.version or '' }}<br>{% endfor %}</td></tr>{% endfor %}</tbody></table>
+  <div class="table-wrap"><table><thead><tr><th>IP</th><th>{{ t('asset.hostname') }}</th><th>{{ t('asset.os') }}</th><th>{{ t('asset.open_ports') }}</th></tr></thead><tbody>
+  {% for a in d.assets %}<tr><td class="mono">{{ a.ip }}</td><td>{{ a.hostname or '-' }}</td><td>{{ a.os or '-' }}</td><td>{% for s in a.services %}{{ s.port }}/{{ s.proto }} {{ s.name }} {{ s.product or '' }} {{ s.version or '' }}<br>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
   <h2>5. {{ t('rep.findings') }}</h2>
   {% for f in d.findings %}<div class="f">
     <h3><span class="badge sev-{{ f.severity }}">{{ t('sev.' ~ f.severity) }}</span> {{ f.title_l }}</h3>
     <p class="help mono" style="margin:0">{{ f.target }}{% if f.port %} · port {{ f.port }}{% endif %} · {{ t('fs.' ~ f.status) }} · {{ t('finding.confidence') }}: {{ t('conf.' ~ f.confidence) }} · {{ f.source_tool }}</p>
     {% if f.cve or f.cwe or f.cvss %}<p class="help">CVE {{ f.cve or '-' }} · CWE {{ f.cwe or '-' }} · CVSS {{ f.cvss or '-' }} ({{ t('rep.from_tool') }})</p>{% endif %}
-    <p><b class="tag-fact">■ {{ t('rep.fact') }}</b></p><pre class="term" style="max-height:none">{{ f.evidence or '-' }}</pre>
+    <p><b class="tag-fact">■ {{ t('rep.fact') }}</b></p><pre class="term" style="max-height:none;white-space:pre-wrap;overflow-wrap:anywhere">{{ f.evidence or '-' }}</pre>
     {% if f.analysis %}<p><b class="tag-an">■ {{ t('rep.analysis') }}</b></p><ul>{% for k, v in f.analysis.items() %}<li><b>{{ t('steps92.' ~ k) }}:</b> {{ v }}</li>{% endfor %}</ul>{% endif %}
     {% if f.note %}<p><i>{{ t('finding.note') }}: {{ f.note }}</i></p>{% endif %}
     {% set vv = f.events | selectattr('kind','in',['reverified','regressed','not_detected','not_verified']) | list %}
     {% if vv %}<p><b>{{ t('rep.verification') }}:</b> {% for e in vv %}{{ t('ev.' ~ e.kind) }} (#{{ e.job_id }}, {{ fmt_ts(e.ts) }}){{ ' ' }}{{ m.event_why(e.detail) }}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
   </div>{% else %}<p>{{ t('findings.empty') }}</p>{% endfor %}
   <h2>6. {{ t('rep.jobs') }}</h2>
-  <table><thead><tr><th>#</th><th>{{ t('job.tool') }}</th><th>{{ t('cmd.executed') }}</th><th>{{ t('job.status') }}</th><th>{{ t('job.exit') }}</th><th>{{ t('job.started') }}</th></tr></thead><tbody>
-  {% for j in d.jobs %}<tr><td>{{ j.id }}</td><td>{{ j.tool }}</td><td class="mono" style="font-size:.75rem;overflow-wrap:anywhere">{{ j.display_cmd }}</td><td>{{ t('job.' ~ j.status) }}</td><td>{{ j.exit_code if j.exit_code is not none else '-' }}</td><td>{{ fmt_ts(j.started) }}</td></tr>{% endfor %}</tbody></table>
+  <div class="table-wrap"><table><thead><tr><th>#</th><th>{{ t('job.tool') }}</th><th>{{ t('cmd.executed') }}</th><th>{{ t('job.status') }}</th><th>{{ t('job.exit') }}</th><th>{{ t('job.started') }}</th></tr></thead><tbody>
+  {% for j in d.jobs %}<tr><td>{{ j.id }}</td><td>{{ j.tool }}</td><td class="mono" style="font-size:.75rem;overflow-wrap:anywhere">{{ j.display_cmd }}</td><td>{{ t('job.' ~ j.status) }}</td><td>{{ j.exit_code if j.exit_code is not none else '-' }}</td><td>{{ fmt_ts(j.started) }}</td></tr>{% endfor %}</tbody></table></div>
 </div><script src="/static/app.js?v={{ version }}"></script></body></html>

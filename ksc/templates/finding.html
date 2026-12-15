@@ -30,21 +30,21 @@
       {% macro norec() %}<p class="help">{{ t('trail.none') }}</p>{% endmacro %}
       {% macro jobref(id, known, tool) %}{% if known %}<a href="/jobs/{{ id }}">#{{ id }}</a> {{ tool }}{% elif id %}<span class="help">#{{ id }} {{ t('trail.job_gone') }}</span>{% endif %}{% endmacro %}
       <ol class="trail">
-        <li><h3>{{ m.icon('server','sm') }} {{ t('trail.target') }}</h3>
-          {% if trail.asset %}<p><a class="mono" href="/assets/{{ trail.asset.id }}">{{ trail.asset.ip }}</a>{% if trail.asset.hostname %} {{ trail.asset.hostname }}{% endif %}{% if f.port %} · port {{ f.port }}{% endif %}</p>{% else %}{{ norec() }}{% endif %}</li>
-        <li><h3>{{ m.icon('search','sm') }} {{ t('trail.first' if trail.first_known or not trail.first else 'trail.last_job') }}</h3>
-          {% if trail.first %}<p>{{ jobref(trail.first.id, true, trail.first.tool) }} {{ m.status(trail.first.status) }} <span class="help">{{ fmt_ts(trail.first.started or trail.first.created) }}</span></p>{{ m.cmd(trail.first.display_cmd) }}{% else %}{{ norec() }}{% endif %}</li>
-        <li><h3>{{ m.icon('file','sm') }} {{ t('trail.evidence') }}</h3>
+        <li><span class="tr-ic">{{ m.icon('server','sm') }}</span><div class="tr-body"><h3>{{ t('trail.target') }}</h3>
+          {% if trail.asset %}<p><a class="mono" href="/assets/{{ trail.asset.id }}">{{ trail.asset.ip }}</a>{% if trail.asset.hostname %} {{ trail.asset.hostname }}{% endif %}{% if f.port %} · port {{ f.port }}{% endif %}</p>{% else %}{{ norec() }}{% endif %}</div></li>
+        <li><span class="tr-ic">{{ m.icon('search','sm') }}</span><div class="tr-body"><h3>{{ t('trail.first' if trail.first_known or not trail.first else 'trail.last_job') }}</h3>
+          {% if trail.first %}<p>{{ jobref(trail.first.id, true, trail.first.tool) }} {{ m.status(trail.first.status) }} <span class="help">{{ fmt_ts(trail.first.started or trail.first.created) }}</span></p>{{ m.cmd(trail.first.display_cmd) }}{% else %}{{ norec() }}{% endif %}</div></li>
+        <li><span class="tr-ic">{{ m.icon('file','sm') }}</span><div class="tr-body"><h3>{{ t('trail.evidence') }}</h3>
           {% if f.evidence %}<pre class="term" style="max-height:120px">{{ f.evidence }}</pre><p class="help">{{ t('trail.evidence.d') }}</p>{% endif %}
           {% for e in trail.evidence %}<div class="row" style="gap:.5rem"><span class="mono" style="overflow-wrap:anywhere">{{ e.name }}<br><span class="help">SHA-256 {{ e.sha256 }}</span></span>
             <form method="post" action="/evidence/{{ e.id }}/verify"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="btn sm">{{ m.icon('check','sm') }} {{ t('evd.verify') }}</button></form></div>
             {% if checked and checked.id == e.id %}<div data-verify-result class="alert {{ '' if checked_ok else 'error' }}">{{ m.icon('check' if checked_ok else 'alert') }}<span>{{ t('evd.verify_ok') if checked_ok else t('evd.verify_bad') }}</span></div>{% endif %}{% endfor %}
-          {% if not f.evidence and not trail.evidence %}{{ norec() }}{% endif %}</li>
-        <li><h3>{{ m.icon('wrench','sm') }} {{ t('trail.status') }}</h3>
-          {% for e in trail.status %}<p>{{ fmt_ts(e.ts) }} · {{ t('fs.' ~ e.detail.from) }} → <b>{{ t('fs.' ~ e.detail.to) }}</b> ({{ e.detail.by }}){% if e.detail.note %}: {{ e.detail.note }}{% endif %}</p>{% else %}{{ norec() }}{% endfor %}</li>
-        <li><h3>{{ m.icon('refresh','sm') }} {{ t('trail.checks') }}</h3>
+          {% if not f.evidence and not trail.evidence %}{{ norec() }}{% endif %}</div></li>
+        <li><span class="tr-ic">{{ m.icon('wrench','sm') }}</span><div class="tr-body"><h3>{{ t('trail.status') }}</h3>
+          {% for e in trail.status %}<div class="tr-line"><span class="help nowrap">{{ fmt_ts(e.ts) }}</span><span>{{ t('fs.' ~ e.detail.from) }} → <b>{{ t('fs.' ~ e.detail.to) }}</b> ({{ e.detail.by }}){% if e.detail.note %}: {{ e.detail.note }}{% endif %}</span></div>{% else %}{{ norec() }}{% endfor %}</div></li>
+        <li><span class="tr-ic">{{ m.icon('refresh','sm') }}</span><div class="tr-body"><h3>{{ t('trail.checks') }}</h3>
           {% if trail.checks | length > 10 %}<p class="help">{{ t('trail.more', n=trail.checks | length - 10) }}</p>{% endif %}
-          {% for e in trail.checks[-10:] %}<p>{{ m.event(e.kind) }} {{ jobref(e.job_id, e.job, e.tool) }} <span class="help">{{ fmt_ts(e.ts) }}</span> {{ m.event_why(e.detail) }}</p>{% else %}{{ norec() }}{% endfor %}</li>
+          {% for e in trail.checks[-10:] %}<div class="tr-line">{{ m.event(e.kind) }} <span>{{ jobref(e.job_id, e.job, e.tool) }}</span> <span class="help nowrap">{{ fmt_ts(e.ts) }}</span> {{ m.event_why(e.detail) }}</div>{% else %}{{ norec() }}{% endfor %}</div></li>
       </ol>
     </section>
 
