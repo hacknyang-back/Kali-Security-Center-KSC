@@ -31,6 +31,7 @@
 - 화면 감사 `scripts/ui_audit.py`(신규): 67개 화면 × 1440·768·390 × 라이트·다크 × 한국어·English = 804회 방문, 콘솔 오류·HTTP 오류·가로 넘침·카드 밖 넘침·세로 글자 검사
 - 회귀: `scripts/ui_check.py`(로컬 연습 서버 2개에 실제 실행 → 조치 → 재검증 → 보고서, 명령 미리보기 == 실행 명령, 콘솔·HTTP 오류 0)를 변경 전 코드와 변경 후 코드에서 각각 새 인스턴스로 통과. Nuclei 단계는 두 번 모두 건너뜀(이 Kali에 템플릿 없음)
 - README와 `docs/SCREENSHOTS.md`의 이미지 65장을 새 UI로 다시 촬영(`scripts/readme_shots.py`, 신규). 전후 비교: `docs/design/scout-blue/`
+- 이 재촬영이 같은 파일명으로 덮어썼던 v1.4.2 시점 증거 화면 41개 파일은 git 이력(`4edf9b7`)에서 원본 그대로 `docs/screenshots/v1.4.2-evidence/`에 복원했고(해시 일치), 새 UI 화면 중 같은 이름을 쓰던 것은 `scout-*`로 바꿨다. 갤러리는 둘을 구분해 링크한다
 - 하지 않은 것: 실제 AI 세션, 외부 대상 진단, Bandit·ZAP 등 보안 검증 도구 재실행, Chromium 외 브라우저. 자세한 내용: `docs/design/README.md` §10
 
 ## 1.5.0-dev — 재검증 신뢰성 · OSINT 8종 · 상태 표현 · 근거 흐름 (2026-12-15, 작업 브랜치 `feature/osint-evidence-status`, push·태그·릴리스 없음)

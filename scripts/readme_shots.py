@@ -1,4 +1,5 @@
-"""Re-shoot every image that README.md and docs/SCREENSHOTS.md show (docs/screenshots/*.webp, 1440x900) from two real instances.
+"""Re-shoot every image that README.md and docs/SCREENSHOTS.md show (docs/screenshots/ksc-*.webp and scout-*.webp, 1440x900) from two real instances.
+(docs/screenshots/v1.4.2-evidence/ holds the old v1.4.2-era images restored from git; this script never writes there.)
 
 Usage:
   KSC_URL=http://127.0.0.1:8012 KSC_PASS=...                      # instance with a seeded practice project (scripts/ui_check.py, KSC_LAB_*)
@@ -46,33 +47,33 @@ SHOTS = {
     "ksc-trust": ("lab", "/trust", "ko", "dark", None),
     "ksc-osint": ("lab", "/tools?q=osint", "ko", "light", None), "ksc-evidence-trail": ("lab", "finding:reverified", "ko", "light", "[data-component=evidence-trail]"),
     # getting started
-    "login": ("anon", "/login", "ko", "dark", None), "project-scope": ("lab", "project:", "ko", "light", None),
+    "scout-login": ("anon", "/login", "ko", "dark", None), "scout-project-scope": ("lab", "project:", "ko", "light", None),
     # Easy Center
-    "kali-easy-center": ("lab", "/easy", "ko", "dark", ".easy-grid"), "easy-network": ("lab", "/easy/network?step=1", "ko", "dark", None),
-    "easy-crypto": ("lab", "/easy/crypto?step=0", "ko", "dark", None), "easy-container": ("lab", "/easy/container?step=0", "ko", "dark", None),
+    "scout-kali-easy-center": ("lab", "/easy", "ko", "dark", ".easy-grid"), "scout-easy-network": ("lab", "/easy/network?step=1", "ko", "dark", None),
+    "scout-easy-crypto": ("lab", "/easy/crypto?step=0", "ko", "dark", None), "scout-easy-container": ("lab", "/easy/container?step=0", "ko", "dark", None),
     # run and read results
-    "web-preview": ("lab", "/web", "ko", "dark", "form[data-tool-form=webcheck]"), "job-result": ("lab", "job:webcheck@8443", "ko", "dark", None),
-    "web-results": ("lab", "job:webcheck@8443", "ko", "dark", "h2:has-text('파싱')"),
+    "scout-web-preview": ("lab", "/web", "ko", "dark", "form[data-tool-form=webcheck]"), "scout-job-result": ("lab", "job:webcheck@8443", "ko", "dark", None),
+    "scout-web-results": ("lab", "job:webcheck@8443", "ko", "dark", "h2:has-text('파싱')"),
     # findings -> remediation -> re-check -> report
-    "findings": ("lab", "/vulns", "ko", "dark", "h2:has-text('발견 사항')"), "finding-detail": ("lab", "finding:first", "ko", "dark", None),
-    "remediation": ("lab", "/remediation", "ko", "dark", None), "reverified": ("lab", "finding:reverified", "ko", "dark", None),
-    "reports": ("lab", "/reports", "ko", "dark", None), "report-html": ("lab", "report:", "ko", "light", None),
-    "dashboard-project": ("lab", "/", "ko", "dark", ".donut-wrap"), "kali-security-assessment": ("empty", "/vulns", "ko", "dark", None),
+    "scout-findings": ("lab", "/vulns", "ko", "dark", "h2:has-text('발견 사항')"), "scout-finding-detail": ("lab", "finding:first", "ko", "dark", None),
+    "scout-remediation": ("lab", "/remediation", "ko", "dark", None), "scout-reverified": ("lab", "finding:reverified", "ko", "dark", None),
+    "scout-reports": ("lab", "/reports", "ko", "dark", None), "scout-report-html": ("lab", "report:", "ko", "light", None),
+    "scout-dashboard-project": ("lab", "/", "ko", "dark", ".donut-wrap"), "scout-kali-security-assessment": ("empty", "/vulns", "ko", "dark", None),
     # imports
-    "import-openvas": ("lab", "job:openvas", "ko", "dark", None), "import-pingcastle": ("lab", "job:pingcastle", "ko", "dark", None),
-    "import-suricata": ("lab", "job:suricata", "ko", "dark", None), "import-trivy": ("lab", "job:trivy", "ko", "dark", None),
-    "import-checkov": ("lab", "job:checkov", "ko", "dark", None), "import-lynis": ("lab", "job:lynis", "ko", "dark", None),
-    "import-airodump": ("lab", "job:airodump", "ko", "dark", None), "edu-sample": ("empty", "/traffic", "ko", "dark", ".sample-card"),
+    "scout-import-openvas": ("lab", "job:openvas", "ko", "dark", None), "scout-import-pingcastle": ("lab", "job:pingcastle", "ko", "dark", None),
+    "scout-import-suricata": ("lab", "job:suricata", "ko", "dark", None), "scout-import-trivy": ("lab", "job:trivy", "ko", "dark", None),
+    "scout-import-checkov": ("lab", "job:checkov", "ko", "dark", None), "scout-import-lynis": ("lab", "job:lynis", "ko", "dark", None),
+    "scout-import-airodump": ("lab", "job:airodump", "ko", "dark", None), "scout-edu-sample": ("empty", "/traffic", "ko", "dark", ".sample-card"),
     # learning and knowledge
-    "learn-center": ("lab", "/learn", "ko", "dark", ".learn-group"), "kali-learning": ("lab", "/learn/concept-tls", "ko", "dark", ".viz-box"),
-    "learn-dns": ("lab", "/learn/concept-dns", "ko", "dark", ".viz-box"), "learn-port": ("lab", "/learn/port-ssh", "ko", "dark", None),
-    "crypto-hash": ("lab", "/crypto", "ko", "dark", None), "crypto-cert": ("lab", "/crypto", "ko", "dark", "#pem"),
-    "kb": ("lab", "/kb", "ko", "dark", None), "tool-compare": ("lab", "/tools/compare/nmap-netdiscover", "ko", "dark", None),
-    "kali-dashboard": ("empty", "/", "ko", "dark", "[data-sysmon]"), "kali-tool-discovery": ("lab", "/tools", "ko", "dark", ".tool-grid"),
-    "trust": ("lab", "/trust", "ko", "light", None),
+    "scout-learn-center": ("lab", "/learn", "ko", "dark", ".learn-group"), "scout-kali-learning": ("lab", "/learn/concept-tls", "ko", "dark", ".viz-box"),
+    "scout-learn-dns": ("lab", "/learn/concept-dns", "ko", "dark", ".viz-box"), "scout-learn-port": ("lab", "/learn/port-ssh", "ko", "dark", None),
+    "scout-crypto-hash": ("lab", "/crypto", "ko", "dark", None), "scout-crypto-cert": ("lab", "/crypto", "ko", "dark", "#pem"),
+    "scout-kb": ("lab", "/kb", "ko", "dark", None), "scout-tool-compare": ("lab", "/tools/compare/nmap-netdiscover", "ko", "dark", None),
+    "scout-kali-dashboard": ("empty", "/", "ko", "dark", "[data-sysmon]"), "scout-kali-tool-discovery": ("lab", "/tools", "ko", "dark", ".tool-grid"),
+    "scout-trust": ("lab", "/trust", "ko", "light", None),
     # languages and themes
-    "light-ko": ("lab", "/learn/concept-tls", "ko", "light", None), "en-dark": ("lab", "/easy", "en", "dark", None),
-    "light-findings": ("lab", "/remediation", "ko", "light", None), "en-learn": ("lab", "/learn/port-ssh", "en", "dark", None),
+    "scout-light-ko": ("lab", "/learn/concept-tls", "ko", "light", None), "scout-en-dark": ("lab", "/easy", "en", "dark", None),
+    "scout-light-findings": ("lab", "/remediation", "ko", "light", None), "scout-en-learn": ("lab", "/learn/port-ssh", "en", "dark", None),
 }
 errors = []
 ROOT = Path(__file__).resolve().parent.parent
@@ -108,7 +109,7 @@ def banner(browser):
     html.write_text(BANNER % {"root": ROOT, "out": OUT.resolve()}, encoding="utf-8")
     pg = browser.new_context(viewport={"width": 1600, "height": 640}).new_page()
     pg.goto(html.as_uri()); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
-    Image.open(io.BytesIO(pg.screenshot())).convert("RGB").save(OUT / "banner.webp", "WEBP", quality=88, method=6)
+    Image.open(io.BytesIO(pg.screenshot())).convert("RGB").save(OUT / "scout-banner.webp", "WEBP", quality=88, method=6)
     html.unlink(); print("shot banner", flush=True)
 
 
@@ -185,7 +186,7 @@ def main():
             pg.evaluate(MASK, HIDE)
             Image.open(io.BytesIO(pg.screenshot())).convert("RGB").save(OUT / f"{name}.webp", "WEBP", quality=84, method=6)
             print("shot", name, flush=True)
-        if not ONLY or ONLY == "banner":
+        if not ONLY or ONLY in "scout-banner":
             banner(b)
         b.close()
     if errors:

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/screenshots/banner.webp" alt="HackNyang KSC Scout — Kali Security Center" width="100%">
+<img src="docs/screenshots/scout-banner.webp" alt="HackNyang KSC Scout — Kali Security Center" width="100%">
 
 # HackNyang KSC Scout
 
@@ -65,7 +65,7 @@
 </tr>
 </table>
 
-더 많은 화면 — Light·English 변형, 작업 이력·감사, 자산, 보안 검증, OSINT 카드, 근거 흐름, 분야별 결과 가져오기 — 은 **[스크린샷 갤러리](docs/SCREENSHOTS.md)** 에 있습니다. 전부 현재 UI로 다시 찍었습니다(2026-12-15).
+더 많은 화면 — Light·English 변형, 작업 이력·감사, 자산, 보안 검증, OSINT 카드, 근거 흐름, 분야별 결과 가져오기 — 은 **[스크린샷 갤러리](docs/SCREENSHOTS.md)** 에 있습니다. 전부 현재 UI로 다시 찍었습니다(2026-12-15). v1.4.2 시점의 이전 UI 증거 화면은 갤러리 맨 아래에 원래 그림 그대로 따로 구분해 두었습니다.
 
 ## Easy Center · 안내를 따라 하는 실습
 
@@ -318,7 +318,7 @@ AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
 | [선택 도구 안내](docs/USER_ACTIONS.md) · [문제 해결](TROUBLESHOOTING.md) | 실습 환경 준비, 선택 의존성, 설치·로그인 문제 |
 | [AI 탑승](docs/AI_BOARDING.md) · [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md) | AI Agent Boarding 설계·격리·한계(STEP 07), 보안·회귀 검증과 고친 문제·미검증 항목(STEP 09-A) |
 | [로컬 연구 릴리스](docs/LOCAL_RELEASE.md) · [사용 경험과 개선 요구](docs/USER_FEEDBACK.md) | 로컬 보존 버전(`v1.5.0-local.2`)의 설치본 확인, 사용 기록과 개선 후보 |
-| [스크린샷 갤러리](docs/SCREENSHOTS.md) | 현재 UI로 찍은 제품 화면 전체(2026-12-15 재촬영) |
+| [스크린샷 갤러리](docs/SCREENSHOTS.md) | 현재 UI로 찍은 제품 화면 전체(2026-12-15 재촬영)와, 별도 구분한 v1.4.2 시점 증거 화면(`docs/screenshots/v1.4.2-evidence/`, 이전 UI 원본) |
 | [디자인 시스템·Scout 통합](docs/design/README.md) · [Scout 자산 출처](docs/brand/PROVENANCE.md) · [냥이 자산 인벤토리](docs/design/SCOUT_ASSET_INVENTORY.md) | HackNyang Design System 1.0.0 적용 범위, Scout 자산 출처·사용 규칙, 변경 전후 캡처 |
 | [요구사항](docs/REQUIREMENTS.md) | 제품 요구와 개발 목표 |
 

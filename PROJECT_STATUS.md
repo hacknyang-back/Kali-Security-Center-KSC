@@ -135,7 +135,7 @@ v1.4.2 기준선 이후 후보:
 4. 후보: BloodHound/Kismet/MobSF 가져오기, 보고서에 Easy Center 실습 요약
 5. curl 7.81(Ubuntu 22.04) 실물에서 웹 점검 확인(1.4.1에서 파서 수정, 형식은 자동 테스트로만 확인)
 6. (완료 2026-12-15) README 스크린샷의 nmap 실행·자산 화면을 실제 Kali에서 촬영
-7. (완료 2026-12-15) README·`docs/SCREENSHOTS.md`의 이미지 65장을 새 UI로 다시 촬영. 이전 UI 화면은 git 이력과 `docs/design/`·`docs/ui/`의 비교 자료에 남아 있음
+7. (완료 2026-12-15) README·`docs/SCREENSHOTS.md`의 이미지 65장을 새 UI로 다시 촬영. v1.4.2 시점의 이전 UI 증거 화면 41개 파일은 `docs/screenshots/v1.4.2-evidence/`에 원본 그대로 복원(새 UI 화면은 `ksc-*`·`scout-*`)
 8. 보안 검증 BLOCKED 항목을 메모리 4GB 이상 환경에서 재실행: 수정 후 로그인 전 ZAP 전체 재스캔, ZAP DOM XSS 규칙, 전체 `scripts/ui_check.py`(/trust 포함)
 9. 재검사 후 `ksc/content/trust.json` 갱신 → `scripts/trust_md.py` → 지문은 `python -c "from ksc import trust; print(trust.fingerprint())"`
 10. 감사 미수정 Low(AUD-13): 조작된 요청(숫자 아닌 설정 값 등)에 FastAPI 기본 422 JSON — docs/verification/REMEDIATION_REPORT.md
