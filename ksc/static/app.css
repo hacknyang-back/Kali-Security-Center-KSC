@@ -381,6 +381,11 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .learn-panel ul { padding-left: 1.1rem; margin: .3rem 0 .7rem; }
 details.learn-more { border-top: 1px solid var(--learn-border); padding-top: .55rem; margin-top: .55rem; }
 .split > .learn-panel, .split > div > .learn-panel:only-child { position: sticky; top: 72px; max-height: calc(100vh - 90px); overflow: auto; scrollbar-width: thin; }
+.trail { list-style: none; margin: .8rem 0 0; padding: 0; }  /* evidence trail: vertical steps joined by a line */
+.trail > li { position: relative; padding: 0 0 1.1rem 1.4rem; border-left: 2px solid var(--border-strong); min-width: 0; }
+.trail > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.trail > li::before { content: ""; position: absolute; left: -7px; top: .3rem; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--primary); }
+.trail h3 { margin: 0 0 .35rem; font-size: .92rem; } .trail p { margin: .25rem 0; overflow-wrap: anywhere; } .trail p .help { margin: 0; }
 .steps92 { display: grid; gap: .7rem; }
 .steps92 section { border-left: 3px solid var(--border-strong); padding: .3rem 0 .3rem .95rem; }
 .steps92 section h3 { display: flex; gap: .5rem; align-items: center; }

@@ -552,9 +552,15 @@ def web(req: Request, target: str = ""):
                      rows=list({r["id"]: r for r in rows}.values()))
 
 
+def own_finding(req, fid):
+    """The finding if it belongs to the selected project: a screen never mixes two projects."""
+    p = current_project(req)
+    return db.one("SELECT * FROM findings WHERE id=? AND project_id=?", fid, p["id"]) if p else None
+
+
 @app.get("/findings/{fid}", response_class=HTMLResponse)
-def finding_detail(req: Request, fid: int):
-    f = db.one("SELECT * FROM findings WHERE id=?", fid)
+def finding_detail(req: Request, fid: int, verified: int = 0):
+    f = own_finding(req, fid)
     if not f:
         return RedirectResponse("/vulns", status_code=303)
     ev = db.q("SELECT e.*, j.tool, j.display_cmd FROM finding_events e LEFT JOIN jobs j ON j.id=e.job_id WHERE finding_id=? ORDER BY e.id", fid)
@@ -565,12 +571,16 @@ def finding_detail(req: Request, fid: int):
     jobs = db.q("SELECT DISTINCT j.* FROM jobs j JOIN finding_events e ON e.job_id=j.id WHERE e.finding_id=? ORDER BY j.id", fid)
     tool0 = f["source_tool"].split(",")[0]
     rerun = "/web" if tool0 in ("webcheck", "sslscan", "whatweb") else "/vulns"
-    return page(req, "finding.html", f=f, events=ev, a=a, jobs=jobs, kb=content.get(f["kb_id"]) if f["kb_id"] else None,
+    trail = findings.trail(f)
+    checked = next((e for e in trail["evidence"] if e["id"] == verified), None)
+    return page(req, "finding.html", f=f, events=ev, trail=trail, checked=checked, checked_ok=bool(checked and evidence.verify(checked)), a=a, jobs=jobs, kb=content.get(f["kb_id"]) if f["kb_id"] else None,
                 statuses=findings.STATUSES, rerun=f"{rerun}?target={f['target']}/")
 
 
 @app.post("/findings/{fid}/status")
 def finding_status(req: Request, fid: int, status: str = Form(...), note: str = Form("")):
+    if not own_finding(req, fid):
+        return RedirectResponse("/vulns", status_code=303)
     try:
         findings.set_status(fid, status, note, req.state.sess["username"])
     except ValueError:

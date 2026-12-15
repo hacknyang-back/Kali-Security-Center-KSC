@@ -137,6 +137,26 @@ def hold(job, reason):
             event(f["id"], "not_verified", job["id"], reason)
 
 
+def trail(f) -> dict:
+    """Where this finding came from and what happened to it, read only, from stored links: asset_id, event -> job, job -> evidence_id.
+    A missing row stays None/empty; nothing is inferred from similar times or addresses."""
+    ev = db.q("""SELECT e.id, e.ts, e.kind, e.job_id, e.detail, j.id job, j.tool, j.status FROM finding_events e
+                 LEFT JOIN jobs j ON j.id=e.job_id WHERE e.finding_id=? ORDER BY e.id""", f["id"])
+    made = next((e["job"] for e in ev if e["kind"] == "created"), None)
+    first = db.one("SELECT * FROM jobs WHERE id=?", made or f["job_id"])
+    files, ids = [], dict.fromkeys([first["id"]] if first else [])
+    ids.update(dict.fromkeys(e["job"] for e in ev if e["job"]))
+    for jid in ids:
+        eid = json.loads(db.one("SELECT options FROM jobs WHERE id=?", jid)["options"] or "{}").get("evidence_id")
+        row = db.one("SELECT id, name, sha256, path FROM evidence WHERE id=? AND project_id=?", eid, f["project_id"]) if eid else None
+        if row and row["id"] not in [x["id"] for x in files]:
+            files.append({**row, "job_id": jid})
+    return {"asset": db.one("SELECT id, ip, hostname FROM assets WHERE id=?", f["asset_id"]) if f["asset_id"] else None,
+            "first": first, "first_known": bool(made), "evidence": files,
+            "status": [{**e, "detail": json.loads(e["detail"])} for e in ev if e["kind"] == "status"],
+            "checks": [e for e in ev if e["kind"] not in ("created", "status")]}
+
+
 def event(fid, kind, job_id=None, detail=""):
     db.run("INSERT INTO finding_events(finding_id,ts,kind,job_id,detail) VALUES(?,?,?,?,?)",
            fid, time.time(), kind, job_id, detail[:500])
