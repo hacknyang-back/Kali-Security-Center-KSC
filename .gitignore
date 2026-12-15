@@ -5,3 +5,7 @@ __pycache__/
 data/
 *.db
 /screenshots/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+graphify-out/
+KSC_MASTER_PROMPT_v2.md
