@@ -19,7 +19,8 @@ ksc/
   i18n.py       locales/*.json {key: [ko, en]}
   templates/    Jinja2 pages, macros.html (badges, cmd block, learn panel), _viz_*.html concept diagrams
   static/       app.css (one token layer, dark/light), app.js (prefs, live jobs, command preview, quiz, step viz, toasts,
-                confirm <dialog>, busy buttons, data grids), icons.svg, img/, fonts/ (Pretendard + JetBrains Mono, OFL, local)
+                confirm <dialog>, busy buttons, data grids), icons.svg, img/, fonts/ (Pretendard + JetBrains Mono, OFL, local),
+                hn/ (HackNyang Design System package, unmodified + css/brands/ksc.css; load order tokens → brand → app.css)
 ```
 Flow of a tool run: form → `POST /api/<tool>/preview` (scope.check + build → argv/display/explain) →
 `POST /api/<tool>/run` → `runner.submit(argv, pre=re-check)` → thread runs argv → parser → DB → pages read DB only.

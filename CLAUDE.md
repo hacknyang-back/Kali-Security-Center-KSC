@@ -15,6 +15,8 @@ Full spec: `docs/REQUIREMENTS.md` (product requirements win over tooling prefere
 - Browser check: start an instance with a scratch `KSC_DATA` + `KSC_PORT=8010`, then
   `KSC_URL=http://127.0.0.1:8010 KSC_PASS=... [KSC_INIT_PASS=...] .venv/bin/python scripts/ui_check.py <outdir>`
   (Playwright Python + system `/usr/bin/chromium`; the Playwright MCP plugin needs Google Chrome, which is not installed)
+- Screen audit (67 screens × 1440/768/390 × light/dark × ko/en; console, HTTP, overflow): `scripts/ui_audit.py <outdir> [--shots]`.
+  README / gallery images: `scripts/readme_shots.py docs/screenshots` (same env vars; both need Playwright + Pillow in a separate venv)
 
 ## Decisions to keep
 - Stack: FastAPI + Jinja2 server-rendered + vanilla JS, SQLite (`~/.local/share/ksc/ksc.db`), no build step, works offline.

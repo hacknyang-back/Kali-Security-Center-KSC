@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/screenshots/banner.webp" alt="HackNyang KSC — Kali Security Center" width="100%">
+<img src="docs/screenshots/banner.webp" alt="HackNyang KSC Scout — Kali Security Center" width="100%">
 
-# HackNyang KSC
+# HackNyang KSC Scout
 
 **Kali Security Center** · 마스코트 **Scout** · Kali Linux 보안 진단 및 실습 교육 플랫폼<br>
 <sub>Run real security tools on authorized targets, and learn what they do.</sub>
@@ -22,7 +22,7 @@
 
 ---
 
-**HackNyang KSC**(Kali Security Center, 마스코트 Scout)는 **허가된 대상**을 점검하고, 결과의 의미와 조치 방법까지 익히는 로컬 웹 콘솔입니다. 실행 전에 실제 명령어와 옵션 설명을 보여 주고, 발견 사항을 조치·재검증·보고서로 이어 줍니다. KSC 자체가 하나의 살아 있는 정보보안 교재를 목표로 합니다.
+**HackNyang KSC Scout**(Kali Security Center, 마스코트 Scout)는 **허가된 대상**을 점검하고, 결과의 의미와 조치 방법까지 익히는 로컬 웹 콘솔입니다. 실행 전에 실제 명령어와 옵션 설명을 보여 주고, 발견 사항을 조치·재검증·보고서로 이어 줍니다. KSC 자체가 하나의 살아 있는 정보보안 교재를 목표로 합니다.
 
 > **이 저장소의 `main`은 KSC의 단일 공식 개발 기준선(`1.5.0-dev`)입니다.** 공개 릴리스 v1.4.2의 모든 기능에 **AI Agent Boarding(미공개 개발 기능)**, HackNyang Design System 1.0.0, 고해상도 Scout가 함께 들어 있습니다. 공개 안정 버전은 여전히 v1.4.2이며 AI 기능은 아직 공개하지 않았습니다.
 
@@ -39,12 +39,12 @@
 | 📚 | **Learning Center** | 학습 카드 88종, 퀴즈, 단계별 그림, CVE·CWE·CVSS·OWASP 지식 DB |
 | 🧰 | **Tool Discovery** | 도구 96개 검색·필터, 10쌍 비교, 설치 상태 감지 |
 | 🤖 | **AI 탑승 센터** *(개발 버전·미공개)* | 이 컴퓨터에 설치·로그인된 Claude Code 또는 Codex를 분석가로 태웁니다. AI는 실제 관측 데이터를 읽고 진단을 **제안**만 하며, 실행은 사람이 승인할 때만 일어납니다. AI 세션이 없으면 사용자 모드로 기존과 똑같이 동작합니다. |
-| 🎨 | **통일된 교육형 UI** | HackNyang Design System 1.0.0 기반 라이트·다크 테마, 한국어·English, 원리 카드·단계 안내·안전 실습 안내·도구 지원 형태 배지 |
+| 🎨 | **통일된 교육형 UI** | HackNyang Design System 1.0.0(LAC v1.1.0 패키지) 기반 라이트·다크 테마, 제품군 안에서 KSC를 구분하는 **Scout 블루**, 한국어·English, 원리 카드·단계 안내·안전 실습 안내·도구 지원 형태 배지 |
 | 🔍 | **Security & Trust** | 이 프로그램 자체의 보안 검사 결과·수정 이력·미검증 항목을 앱 안에서 확인(관리 → 보안 검증) |
 
 ## 화면 둘러보기
 
-> **촬영 환경** · 최신 이미지는 이 저장소의 현재 코드를 Kali Linux에서 실행해 촬영했습니다(1440×900). 프로젝트는 `127.0.0.1`만 범위로 둔 연습 프로젝트 하나이고 스캔은 그 대상에 한 번 실행한 것이 전부입니다. 데이터가 없는 화면은 빈 상태 그대로입니다. 이미지를 누르면 크게 볼 수 있습니다.
+> **촬영 환경** · 이미지는 이 저장소의 현재 코드(Scout 블루 UI)를 Kali Linux에서 실행해 촬영했습니다(1440×900, `scripts/readme_shots.py`). 데이터가 있는 화면은 `127.0.0.1`만 범위로 둔 연습 프로젝트에서 로컬 연습 서버 두 개(127.0.0.1:8099, 8443)에 실제로 실행한 결과와 저장소의 테스트용 샘플 파일을 가져온 결과입니다. "프로젝트 없음" 화면은 빈 인스턴스에서 찍었습니다. 호스트의 사설 IP는 가렸습니다. 이미지를 누르면 크게 볼 수 있습니다.
 
 <table>
 <tr>
@@ -53,7 +53,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="docs/screenshots/ksc-network-discovery.webp"><img src="docs/screenshots/ksc-network-discovery.webp" alt="네트워크 탐색" width="100%"></a><br><b>네트워크 탐색</b><br><sub>도구 지원 형태 배지 · 승인 범위 안내 · 원리 카드</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/ksc-vulnerabilities.webp"><img src="docs/screenshots/ksc-vulnerabilities.webp" alt="취약점 진단" width="100%"></a><br><b>취약점 진단</b><br><sub>결과가 없으면 없는 그대로(빈 상태)</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-vulnerabilities.webp"><img src="docs/screenshots/ksc-vulnerabilities.webp" alt="취약점 진단" width="100%"></a><br><b>취약점 진단</b><br><sub>승인 범위 안내 · 발견 사항 목록(탐지 신뢰도와 상태를 따로 표시)</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="docs/screenshots/ksc-learning-center.webp"><img src="docs/screenshots/ksc-learning-center.webp" alt="교육센터" width="100%"></a><br><b>교육센터</b><br><sub>원리 · 도구 · 취약점 카드</sub></td>
@@ -61,11 +61,11 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="docs/screenshots/ksc-ai-center.webp"><img src="docs/screenshots/ksc-ai-center.webp" alt="AI 탑승 센터" width="100%"></a><br><b>AI 탑승 센터</b><br><sub>사용자 모드 · AI 모드 · 설치·로그인 상태 감지 (개발 버전)</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/ksc-dashboard-project.webp"><img src="docs/screenshots/ksc-dashboard-project.webp" alt="대시보드(프로젝트)" width="100%"></a><br><b>대시보드 · 프로젝트</b><br><sub>127.0.0.1 연습 프로젝트의 실제 스캔 1회 결과</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-dashboard-project.webp"><img src="docs/screenshots/ksc-dashboard-project.webp" alt="대시보드(프로젝트)" width="100%"></a><br><b>대시보드 · 프로젝트</b><br><sub>127.0.0.1 연습 프로젝트의 실제 실행·가져오기 결과</sub></td>
 </tr>
 </table>
 
-더 많은 화면 — Light·English 변형, 작업 이력·감사, 자산, 보안 검증, **그리고 v1.4.2 시점에 찍은 41장의 기능 증거 화면** — 은 **[스크린샷 갤러리](docs/SCREENSHOTS.md)** 에 있습니다. 이전 41장은 그 뒤 디자인 통합으로 모양이 바뀐 화면이 많아 갤러리에서만 보여 줍니다(삭제하지 않았습니다).
+더 많은 화면 — Light·English 변형, 작업 이력·감사, 자산, 보안 검증, OSINT 카드, 근거 흐름, 분야별 결과 가져오기 — 은 **[스크린샷 갤러리](docs/SCREENSHOTS.md)** 에 있습니다. 전부 현재 UI로 다시 찍었습니다(2026-12-15).
 
 ## Easy Center · 안내를 따라 하는 실습
 
@@ -217,6 +217,7 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 > - 그 뒤의 **디자인 시스템·Scout 통합(STEP 11)은 새로 검증하지 않았고** 앞의 두 검증을 다시 실행하지도 않았습니다. 앱의 보안 검증 화면이 "검증한 빌드와 소스가 다름" 경고를 표시하는 이유입니다.
 > - 그 통합(STEP 11) 시점에 새로 수행한 것은 **자동 테스트 377개 통과**(기존 진단·교육·보안 테스트와 AI 테스트 전체 + 디자인 4)와 브라우저 점검(콘솔·HTTP 오류, 이미지 로딩, 라이트·다크, 한국어·English, 모바일 폭, AI 화면 포함)입니다. STEP 11이 서버 Python 코드에서 바꾼 것은 `ksc/app.py` 8줄(이미지 경로, 읽기 전용 범위 개수 조회, 파비콘 경로)뿐이며 범위 검증·실행·인증·감사 코드는 바꾸지 않았습니다. → [디자인 문서](docs/design/README.md)
 > - **2026-12-15 변경(재검증 규칙·OSINT 학습 자료·근거 흐름)은 진단 판단 코드를 바꿨습니다.** 새로 수행한 것은 자동 테스트 467개와 브라우저 점검이며, 위 보안 검증 도구는 다시 실행하지 않았습니다. → [변경 이력](CHANGELOG.md)
+> - **같은 날의 UI 개편(STEP 11-B)은 화면 계층(CSS·템플릿)만 바꿨고** 서버 Python 코드는 한 줄도 바꾸지 않았습니다. 새로 수행한 것은 자동 테스트 468개와 화면 감사(67개 화면 × 1440·768·390 × 라이트·다크 × 한국어·English)이며, 보안 검증 도구는 다시 실행하지 않았습니다.
 
 **기능 검증** ([docs/verification/](docs/verification/FUNCTIONAL_AUDIT.md))
 - 기능 70개를 실제 도구와 로컬 실습 대상(127.0.0.1)으로 검증하고 원본 출력과 화면·DB를 대조했습니다. 결함 12건(High 1 · Medium 6 · Low 5)을 수정하고 재검증했습니다.
@@ -299,8 +300,9 @@ AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
 | 10-A | Local AI Research Release | 로컬 전용, **미공개** |
 | 10 | AI-Integrated Public Release | On hold (AI 제공사 이용 조건 검토 후) |
 | **11** | **HackNyang Design System & Scout Branding** | **Completed** — Design System 1.0.0 통합 · 고해상도 Scout 교체 · 브랜드 캐릭터와 기능 아이콘 분리(반복 마스코트 제거) · 교육형 UI 컴포넌트 5종 · AI 통합 후 자동 테스트 377개 통과 |
+| **11-B** | **HackNyang KSC Scout UI 개편** | **Completed** (2026-12-15) — 제품군 공통 디자인 체계 패키지(LAC v1.1.0, Design System 1.0.0)를 원본 그대로 배치 · 브랜드 색 Scout 블루 · 전체 화면 정돈 · 67개 화면 × 12개 조합 감사 · 스크린샷 전체 재촬영 ([기록](docs/design/README.md)) |
 
-<sub>번호는 개발 이력 그대로이며 순서가 연속적이지 않습니다. STEP 11은 UI만 바꿨고 진단 실행·범위·인증 로직은 바꾸지 않았습니다. 이 저장소의 main이 이후 개발의 단일 기준선입니다.</sub>
+<sub>번호는 개발 이력 그대로이며 순서가 연속적이지 않습니다. STEP 11과 11-B는 UI만 바꿨고 진단 실행·범위·인증 로직은 바꾸지 않았습니다. 이 저장소의 main이 이후 개발의 단일 기준선입니다.</sub>
 
 - **STEP 08 계획:** HackNyang FAC Aegis(방화벽)와 연동한 Red Team / Blue Team 통합 검증.
 - 모든 AI 진단과 통합 실증은 **허가된 격리 실습 환경**과 **등록된 진단 범위** 안에서만 수행합니다.
@@ -316,7 +318,7 @@ AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
 | [선택 도구 안내](docs/USER_ACTIONS.md) · [문제 해결](TROUBLESHOOTING.md) | 실습 환경 준비, 선택 의존성, 설치·로그인 문제 |
 | [AI 탑승](docs/AI_BOARDING.md) · [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md) | AI Agent Boarding 설계·격리·한계(STEP 07), 보안·회귀 검증과 고친 문제·미검증 항목(STEP 09-A) |
 | [로컬 연구 릴리스](docs/LOCAL_RELEASE.md) · [사용 경험과 개선 요구](docs/USER_FEEDBACK.md) | 로컬 보존 버전(`v1.5.0-local.2`)의 설치본 확인, 사용 기록과 개선 후보 |
-| [스크린샷 갤러리](docs/SCREENSHOTS.md) | 최신 제품 화면과 v1.4.2 시점의 증거 화면 41장 |
+| [스크린샷 갤러리](docs/SCREENSHOTS.md) | 현재 UI로 찍은 제품 화면 전체(2026-12-15 재촬영) |
 | [디자인 시스템·Scout 통합](docs/design/README.md) · [Scout 자산 출처](docs/brand/PROVENANCE.md) · [냥이 자산 인벤토리](docs/design/SCOUT_ASSET_INVENTORY.md) | HackNyang Design System 1.0.0 적용 범위, Scout 자산 출처·사용 규칙, 변경 전후 캡처 |
 | [요구사항](docs/REQUIREMENTS.md) | 제품 요구와 개발 목표 |
 

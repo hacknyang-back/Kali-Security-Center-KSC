@@ -19,6 +19,7 @@ Version: see `VERSION` · Updated: 2026-12-15
 | 10-A | Local AI Research Release | 로컬 전용, 미공개 (태그 `v1.5.0-local.2`, 개인 연구·교육 준비용, 비공개 백업 있음) — docs/LOCAL_RELEASE.md |
 | 10 | AI-Integrated Public Release | On hold — AI 제공사 이용 조건 검토 후 |
 | 11 | HackNyang Design System & Scout Branding | Completed (2026-12-12, UI만 변경 · docs/design/README.md) |
+| 11-B | HackNyang KSC Scout UI 개편 (Scout 블루 · 디자인 체계 패키지 정식 배치) | Completed (2026-12-15, UI만 변경, 로컬 `main` 미푸시 · docs/design/README.md §10) |
 
 AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공개 릴리스 v1.4.2에는 AI 기능이 없다. AI 탑승(1.5.0-dev)은 이 main에 통합되어 있으며 미공개 개발 버전이다.
 
@@ -33,6 +34,7 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 | M4 확장 영역 | ✅ 완료·검증 (7개 영역 실제 실행/가져오기 + 증거 보관소 + 교육 카드 8) |
 | 1.2 Easy Center·교육 경험 | ✅ 완료·검증 (가이드 실습 11종, 학습/Pro 통합, 시각화 14종, 콘텐츠 검증 기록) |
 | 1.5.0-dev 재검증 신뢰성·OSINT·근거 흐름 | ✅ 완료, 로컬 `main`에 병합(2026-12-15, 미푸시) — CHANGELOG 맨 위 |
+| 1.5.0-dev HackNyang KSC Scout UI 개편 | ✅ 완료·검증 (Scout 블루, LAC v1.1.0의 디자인 체계 패키지 1.0.0 원본 배치, 화면 감사 804회, 스크린샷 65장 재촬영 — CHANGELOG 맨 위) |
 | 1.3 Tool Discovery·1차 마무리 | ✅ 완료·검증 (당시 도구 88·비교 10, 11개 메뉴 관련 도구, 활용 방식 4종, 링크·출력 형식 검증) |
 | 1.4.1 기능 실증 감사·결함 수정 | ✅ 완료·검증 (70개 기능 6단계 실측, 결함 12건 수정·재검증, 회귀 테스트 19 — docs/verification/) |
 | 1.4 엔터프라이즈 UI/UX 고도화 | ✅ 완료·검증 (디자인 토큰 통합·로컬 글꼴, 메뉴 재분류·아이콘 레일, 대시보드 위계, 표 정렬/필터/페이지, 알림·모달·로딩, 420px — docs/ui/) |
@@ -114,11 +116,13 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 **개발 종료(2026-12-11):** 로컬 연구 버전으로 보존하고 단독 사용 기간에 들어간다. 사용 경험과 개선 후보는 `docs/USER_FEEDBACK.md`에 모은다. Python 보안 업데이트는 별도 작업이다.
 
 다음에 이어서 할 때:
-- **`main` push 여부 결정**(릴리스도 사용자 결정). 2026-12-15 변경에 대한 보안 검증 도구(Bandit·ZAP 등) 재실행 여부도 결정
+- **`main` push 여부 결정**(릴리스도 사용자 결정). 2026-12-15 변경(재검증·OSINT·근거 흐름 + UI 개편)에 대한 보안 검증 도구(Bandit·ZAP 등) 재실행 여부도 결정
+- UI 개편 후 남은 확인: 프로젝트 없는 빈 인스턴스의 전체 감사 조합, Chromium 외 브라우저, HTML 보고서의 실제 인쇄(PDF) 결과, 브랜드색(213°)과 정보색이 가까운 점 — docs/design/README.md §10.5
+- 화면을 바꾸면 `scripts/ui_audit.py <outdir>`로 67개 화면 × 12개 조합을 다시 확인하고, README 이미지는 `scripts/readme_shots.py docs/screenshots`로 다시 찍는다
 - 사람이 브라우저로 확인: Epieos의 무료·유료 범위와 운영자, whatsmyname.app의 운영자 표기·이용 조건(자동 확인이 차단됨) → docs/CONTENT_VERIFICATION.md §7
 - nuclei 템플릿이 이 Kali에 없어 nuclei 검사는 "실패"로 끝남. 템플릿 설치 후 성공한 재검사 흐름을 실물로 확인
 - 향후 확장(데이터가 없어 만들지 않음): 작업 간 인과 연결, 실행별 자산·포트 이력, 검사 계획(미실행 표시)
-- 디자인: Scout는 고해상도 PNG(`scout-ksc-*`)로 교체 완료, 브랜드/안내자에만 사용(규칙: docs/brand/PROVENANCE.md). 최종 원본(SVG)이 따로 있으면 `scout-ksc-master.png` 교체, README 스크린샷 41장 재촬영(남은 과제: docs/design/README.md §7)
+- 디자인: Scout는 고해상도 PNG(`scout-ksc-*`), 브랜드/안내자에만 사용(규칙: docs/brand/PROVENANCE.md). 최종 원본(SVG)이 따로 있으면 `scout-ksc-master.png` 교체. README·갤러리 스크린샷은 2026-12-15에 새 UI로 전부 다시 촬영함
 - STEP 08: 실험 기록 형식(`hacknyang.experiment/1`)을 FAC Aegis와 합의, 실험 ID 공유·시계 동기화, Mission 01 네트워크(현재 Kali 트래픽은 Aegis를 거치지 않음), 정상 서비스 유지율 측정기
 - 공개 전 필수: AI 제공사 약관 확인(배포 적합성 BLOCKED), 세션 중 로그인 토큰 갱신·실제 사용 한도·로그인 만료 확인
 - 완료(2026-12-15): 대상이 연결을 거부해도 whatweb 작업이 "성공"으로 표시되던 문제 → 응답이 없으면 실패로 기록(1.4.2에는 남아 있음)
@@ -130,8 +134,8 @@ v1.4.2 기준선 이후 후보:
 3. Easy Center: HTTPS 실습 노드에서 sslscan 단계, Nuclei 재검증 단계, Trivy 직접 실행 시나리오
 4. 후보: BloodHound/Kismet/MobSF 가져오기, 보고서에 Easy Center 실습 요약
 5. curl 7.81(Ubuntu 22.04) 실물에서 웹 점검 확인(1.4.1에서 파서 수정, 형식은 자동 테스트로만 확인)
-6. README 스크린샷 중 nmap 실행·자산 화면은 실제 Kali에서 추가 촬영 필요
-7. README 대표 이미지는 STEP 11에서 최신 화면(`docs/screenshots/ksc-*.webp`)으로 교체. 이전 41장은 `docs/SCREENSHOTS.md`에 v1.4.2 시점 증거로 보존(필요하면 Kali에서 다시 촬영). 디자인 남은 과제: docs/design/README.md §7
+6. (완료 2026-12-15) README 스크린샷의 nmap 실행·자산 화면을 실제 Kali에서 촬영
+7. (완료 2026-12-15) README·`docs/SCREENSHOTS.md`의 이미지 65장을 새 UI로 다시 촬영. 이전 UI 화면은 git 이력과 `docs/design/`·`docs/ui/`의 비교 자료에 남아 있음
 8. 보안 검증 BLOCKED 항목을 메모리 4GB 이상 환경에서 재실행: 수정 후 로그인 전 ZAP 전체 재스캔, ZAP DOM XSS 규칙, 전체 `scripts/ui_check.py`(/trust 포함)
 9. 재검사 후 `ksc/content/trust.json` 갱신 → `scripts/trust_md.py` → 지문은 `python -c "from ksc import trust; print(trust.fingerprint())"`
 10. 감사 미수정 Low(AUD-13): 조작된 요청(숫자 아닌 설정 값 등)에 FastAPI 기본 422 JSON — docs/verification/REMEDIATION_REPORT.md
