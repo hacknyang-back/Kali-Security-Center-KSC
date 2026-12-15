@@ -9,6 +9,33 @@ from . import VERSION, content, db, findings, i18n
 
 FIELDS = ["id", "severity", "status", "title", "target", "port", "source_tool", "confidence", "cve", "cwe", "cvss",
           "first_seen", "last_seen", "evidence"]
+CONFIDENCE = ("confirmed", "firm", "tentative")
+
+
+def outcome(j) -> str:
+    """What one recorded run says: running | failed | partial | findings | none | done (a tool that reports no findings)."""
+    s = j.get("summary") or {}
+    s = json.loads(s) if isinstance(s, str) else s
+    n = s.get("findings")
+    if j["status"] in ("queued", "running"):
+        return "running"
+    if j["status"] != "success":
+        return "partial" if n else "failed"
+    if s.get("incomplete"):
+        return "partial"
+    return "done" if n is None else "findings" if n else "none"
+
+
+def coverage(project_id) -> list[dict]:
+    """Per target and tool: what was really run and how the last run ended. Built from job rows only, so a check that never
+    ran has no row (KSC has no scan plan to compare with)."""
+    rows = {}
+    for j in db.q("SELECT id, tool, target, status, summary, created, finished FROM jobs WHERE project_id=? ORDER BY id", project_id):
+        r = rows.setdefault((j["target"], j["tool"]), {"target": j["target"], "tool": j["tool"], "runs": 0, "last_success_job": None})
+        r.update(runs=r["runs"] + 1, last_job=j["id"], last_status=j["status"], last_time=j["finished"] or j["created"], outcome=outcome(j))
+        if j["status"] == "success":
+            r["last_success_job"] = j["id"]
+    return [rows[k] for k in sorted(rows)]
 
 
 def data(project_id: int, lang: str) -> dict:
@@ -29,8 +56,12 @@ def data(project_id: int, lang: str) -> dict:
     sev = {k: sum(1 for f in fs if f["severity"] == k and f["status"] != "false_positive") for k in findings.SEV_ORDER}
     st = {k: sum(1 for f in fs if f["status"] == k) for k in findings.STATUSES}
     return {"generator": f"Kali Security Center {VERSION}", "generated": time.strftime("%Y-%m-%d %H:%M:%S"),
-            "project": p, "scope": sc, "assets": assets, "findings": fs, "jobs": jobs, "severity": sev, "status": st,
+            "project": p, "scope": sc, "assets": assets, "findings": fs, "jobs": jobs, "severity": sev, "status": st, "coverage": coverage(project_id),
             "open_services": sum(len(a["services"]) for a in assets)}
+
+
+def _cell(s) -> str:
+    return str(s or "-").replace("|", "\\|").replace("\n", " ")
 
 
 def _event(e, t) -> str:
@@ -62,7 +93,17 @@ def to_md(d, t) -> str:
           f"| {t('kpi.assets')} | {t('kpi.services')} | {t('kpi.findings')} | Critical | High | Medium | Low | Info |",
           "|---|---|---|---|---|---|---|---|",
           f"| {len(d['assets'])} | {d['open_services']} | {len(d['findings'])} | " + " | ".join(str(d['severity'][k]) for k in findings.SEV_ORDER) + " |",
-          "", f"## 4. {t('rep.assets')}", "", f"| IP | {t('asset.hostname')} | {t('asset.os')} | {t('asset.open_ports')} |", "|---|---|---|---|"]
+          "", f"### {t('cov.title')}", ""]
+    if d["coverage"]:
+        L += [t("cov.help"), "", f"| {t('job.target')} | {t('job.tool')} | {t('cov.runs')} | {t('cov.last')} | {t('cov.outcome')} | {t('cov.last_ok')} |", "|---|---|---|---|---|---|"]
+        L += [f"| {_cell(c['target'])} | {c['tool']} | {c['runs']} | #{c['last_job']} {t('job.' + c['last_status'])} | {t('cov.' + c['outcome'])} | {'#%d' % c['last_success_job'] if c['last_success_job'] else '-'} |"
+              for c in d["coverage"]]
+    else:
+        L.append(t("cov.empty"))
+    L += ["", f"### {t('legend.title')}", "", t("legend.d"), ""]
+    L += [f"- {t('finding.status')} · **{t('fs.' + s)}**: {t(f'fs.{s}.desc')}" for s in findings.STATUSES]
+    L += [f"- {t('finding.confidence')} · **{t('conf.' + c)}**: {t(f'conf.{c}.desc')}" for c in CONFIDENCE]
+    L += ["", f"## 4. {t('rep.assets')}", "", f"| IP | {t('asset.hostname')} | {t('asset.os')} | {t('asset.open_ports')} |", "|---|---|---|---|"]
     L += [f"| {a['ip']} | {a['hostname'] or '-'} | {a['os'] or '-'} | " + ", ".join(f"{s['port']}/{s['proto']} {s['name']} {s['product'] or ''} {s['version'] or ''}".strip() for s in a["services"]) + " |" for a in d["assets"]]
     L += ["", f"## 5. {t('rep.findings')}", "", f"> {t('rep.fact_vs_analysis')}", ""]
     for f in d["findings"]:

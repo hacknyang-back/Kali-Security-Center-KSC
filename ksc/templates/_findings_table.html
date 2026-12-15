@@ -4,7 +4,7 @@
     <td>{{ m.sev(f.severity) }}</td>
     <td style="min-width:14rem"><a href="/findings/{{ f.id }}"><b>{{ ftitle(f) }}</b></a>{% if f.cve %} <span class="chip">{{ f.cve }}</span>{% endif %}</td>
     <td class="mono">{{ f.target }}</td><td>{{ m.fstatus(f.status) }}</td>
-    <td><span class="badge plain {{ 'ok' if f.confidence == 'confirmed' else ('sev-low' if f.confidence == 'firm' else 'warn') }}" title="{{ t('conf.' ~ f.confidence ~ '.desc') }}">{{ t('conf.' ~ f.confidence) }}</span></td>
+    <td>{{ m.conf(f.confidence) }}</td>
     <td>{% for tl in f.source_tool.split(',') %}<span class="chip">{{ tl }}</span> {% endfor %}</td>
     <td style="white-space:nowrap">{{ fmt_ts(f.last_seen) }}</td></tr>{% endfor %}</tbody>
 </table></div>

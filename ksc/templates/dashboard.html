@@ -62,7 +62,7 @@
   </div>
   <div class="card">
     <div class="card-head"><h3>{{ t('dash.remed') }}</h3><span class="spacer"></span><a href="/remediation" class="btn sm ghost">{{ t('view_all') }}</a></div>
-    {% for k in ['discovered','needs_review','confirmed','resolved','reverified','false_positive'] %}
+    {% for k in ['discovered','suspected','needs_review','confirmed','resolved','reverified','false_positive'] %}
       <div class="hbar"><span>{{ t('fs.' ~ k) }}</span><span class="track"><i style="width:{{ (100 * s.remed.get(k,0) / (s.findings or 1)) | round }}%"></i></span><b class="num">{{ s.remed.get(k, 0) }}</b></div>
     {% endfor %}
   </div>
@@ -111,8 +111,8 @@
   <div class="card">
     <div class="card-head"><h3>{{ t('dash.recent_findings') }}</h3><span class="spacer"></span><a class="btn sm ghost" href="/vulns">{{ t('view_all') }}</a></div>
     {% if findings %}<div class="table-wrap"><table><thead><tr><th>{{ t('sev') }}</th><th>{{ t('finding.title') }}</th><th>{{ t('finding.status') }}</th></tr></thead><tbody>
-    {% for f in findings %}<tr><td>{{ m.sev(f.severity) }}</td><td><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a><div class="help mono" style="margin:0">{{ f.target }} · {{ f.source_tool }}</div></td><td>{{ m.fstatus(f.status) }}</td></tr>{% endfor %}
-    </tbody></table></div>{% else %}<p class="help">{{ t('dash.findings.none') }}</p>{% endif %}
+    {% for f in findings %}<tr><td>{{ m.sev(f.severity) }}</td><td><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a><div class="help mono" style="margin:0">{{ f.target }} · {{ f.source_tool }}</div></td><td>{{ m.fstate(f) }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<p class="help">{{ t('dash.findings.none') if coverage else t('cov.empty') }}</p>{% endif %}
   </div>
   <div class="card">
     <div class="card-head"><h3>{{ t('dash.recent_jobs') }}</h3><span class="spacer"></span><a class="btn sm ghost" href="/jobs">{{ t('view_all') }}</a></div>
@@ -121,6 +121,10 @@
     </tbody></table></div>{% else %}<p class="help">{{ t('none_yet') }}</p>{% endif %}
   </div>
 </div>
+<section class="card" style="margin-top:1rem" id="coverage">
+  <div class="card-head">{{ m.icon('target') }}<h3>{{ t('cov.title') }}</h3><span class="spacer"></span><span class="badge ok plain">{{ t('real_data') }}</span></div>
+  {% include '_coverage.html' %}
+</section>
 {% endif %}
 {# ---------------- Kali host monitor (real /proc data, polled) ---------------- #}
 <section data-sysmon aria-labelledby="sys-title" style="margin-top:2rem">

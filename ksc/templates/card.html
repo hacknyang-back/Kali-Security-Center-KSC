@@ -55,7 +55,7 @@
     {% if c.type == 'vuln' %}
     <section class="card">
       <div class="card-head">{{ m.icon('bug') }}<h3>{{ t('card.seen') }}</h3><span class="spacer"></span><span class="badge ok plain">{{ t('real_data') }}</span></div>
-      {% if seen %}<ul style="padding-left:1.1rem;margin:0">{% for f in seen %}<li><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a> <span class="mono help">{{ f.target }}</span> {{ m.fstatus(f.status) }}</li>{% endfor %}</ul>
+      {% if seen %}<ul style="padding-left:1.1rem;margin:0">{% for f in seen %}<li><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a> <span class="mono help">{{ f.target }}</span> {{ m.fstate(f) }}</li>{% endfor %}</ul>
       {% else %}<p class="help">{{ t('card.seen.none_vuln') }}</p>{% endif %}
     </section>
     {% endif %}

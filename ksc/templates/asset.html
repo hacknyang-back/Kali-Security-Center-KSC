@@ -27,7 +27,7 @@
     <section class="card">
       <div class="card-head">{{ m.icon('bug') }}<h2>{{ t('asset.findings') }}</h2></div>
       {% if findings %}<div class="table-wrap" data-grid><table><thead><tr><th>{{ t('sev') }}</th><th>{{ t('finding.title') }}</th><th>{{ t('finding.status') }}</th><th>{{ t('finding.tool') }}</th></tr></thead><tbody>
-      {% for f in findings %}<tr><td>{{ m.sev(f.severity) }}</td><td>{{ f.title }}</td><td>{{ m.fstatus(f.status) }}</td><td>{{ f.source_tool }}</td></tr>{% endfor %}</tbody></table></div>
+      {% for f in findings %}<tr><td>{{ m.sev(f.severity) }}</td><td>{{ f.title }}</td><td>{{ m.fstate(f) }}</td><td>{{ f.source_tool }}</td></tr>{% endfor %}</tbody></table></div>
       {% else %}<p class="help">{{ t('asset.findings.none') }}</p>{% endif %}
     </section>
   </div>

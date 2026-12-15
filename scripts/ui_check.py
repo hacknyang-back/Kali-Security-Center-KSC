@@ -93,7 +93,7 @@ def m2_flow(pg):
         pg.goto(URL + f"/findings/{fid}")
         st = pg.inner_text(".kv dd .badge")
         print("  re-verification status:", st)
-        assert "재검증" in st or "Re-verified" in st, "finding was not re-verified"
+        assert "재검증: 재현 안 됨" in st or "Re-check: not reproduced" in st, "finding was not re-verified"
         pg.screenshot(path=OUT / "finding-reverified.png", full_page=True)
     pg.goto(URL + "/remediation"); pg.screenshot(path=OUT / "remediation.png", full_page=True)
     pg.goto(URL + "/web"); pg.screenshot(path=OUT / "web-results.png", full_page=True)

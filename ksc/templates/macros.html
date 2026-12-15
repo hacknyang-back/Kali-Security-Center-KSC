@@ -11,7 +11,15 @@
 
 {% macro status(s) %}<span class="badge st-{{ s }}">{{ t('job.' ~ s) }}</span>{% endmacro %}
 
-{% macro fstatus(s) %}<span class="badge {{ {'discovered':'sev-info','suspected':'warn','needs_review':'warn','confirmed':'sev-high','false_positive':'sev-info','resolved':'ok','reverified':'ok'}[s] or 'sev-info' }}">{{ t('fs.' ~ s) }}</span>{% endmacro %}
+{% macro fstatus(s) %}<span class="badge {{ {'discovered':'sev-info','suspected':'warn','needs_review':'warn','confirmed':'sev-high','false_positive':'sev-info','resolved':'sev-low','reverified':'ok'}[s] or 'sev-info' }}">{{ t('fs.' ~ s) }}</span>{% endmacro %}
+
+{# the two axes side by side: how strong the evidence is, and where the finding stands #}
+{% macro conf(c) %}<span class="badge plain {{ {'confirmed':'ok','firm':'sev-low'}.get(c, 'warn') }}" title="{{ t('finding.confidence') }}: {{ t('conf.' ~ c ~ '.desc') }}">{{ t('conf.' ~ c) }}</span>{% endmacro %}
+{% macro fstate(f) %}{{ conf(f.confidence) }} {{ fstatus(f.status) }}{% endmacro %}
+
+{# what a finished run does and does not prove (reports.outcome) #}
+{% macro outcome_badge(o) %}<span class="badge {{ {'failed':'st-failed','partial':'warn','findings':'sev-high','none':'sev-low','running':'st-running'}.get(o, 'sev-info') }}">{{ t('cov.' ~ o) }}</span>{% endmacro %}
+{% macro outcome_note(o) %}{% if o in ('failed','partial','none') %}<div class="alert {{ {'failed':'error','partial':'warn'}.get(o, '') }}" data-outcome="{{ o }}">{{ icon('info' if o == 'none' else 'alert') }}<span>{{ t('cov.' ~ o ~ '.d') }}</span></div>{% endif %}{% endmacro %}
 
 {# finding event: badge + plain reason when a re-check could not decide (evr.* codes from findings.reconcile/hold) #}
 {% macro event(kind) %}<span class="badge {{ {'reverified':'ok','regressed':'st-failed','not_detected':'warn','not_verified':'st-failed','created':'sev-low'}.get(kind, 'sev-info') }}">{{ t('ev.' ~ kind) }}</span>{% endmacro %}

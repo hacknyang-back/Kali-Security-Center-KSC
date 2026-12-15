@@ -26,7 +26,7 @@
       <div class="card-head">{{ m.icon('bug') }}<h2>{{ t('kb.tool_ids') }}</h2><span class="spacer"></span><span class="badge ok plain">{{ t('real_data') }}</span></div>
       {% if tool_ids %}<div class="table-wrap"><table><thead><tr><th>CVE</th><th>CWE</th><th>CVSS</th><th>{{ t('finding.title') }}</th><th>{{ t('finding.tool') }}</th><th>{{ t('finding.status') }}</th></tr></thead><tbody>
       {% for f in tool_ids %}<tr><td class="mono nowrap">{% if f.cve %}{% for cv in f.cve.split(',') %}<a href="https://www.cve.org/CVERecord?id={{ cv.strip() }}" target="_blank" rel="noopener noreferrer">{{ cv.strip() }}</a> {% endfor %}{% else %}-{% endif %}</td>
-        <td class="mono nowrap">{{ f.cwe or '-' }}</td><td class="mono">{{ f.cvss or '-' }}</td><td><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a></td><td>{{ f.source_tool }}</td><td>{{ m.fstatus(f.status) }}</td></tr>{% endfor %}
+        <td class="mono nowrap">{{ f.cwe or '-' }}</td><td class="mono">{{ f.cvss or '-' }}</td><td><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a></td><td>{{ f.source_tool }}</td><td>{{ m.fstate(f) }}</td></tr>{% endfor %}
       </tbody></table></div><p class="help">{{ t('kb.tool_ids.note') }}</p>
       {% else %}<p class="help">{{ t('kb.tool_ids.none') }}</p>{% endif %}
     </section>

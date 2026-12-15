@@ -40,8 +40,8 @@
     "en": "Add the headers in the web server or app-wide middleware. Start CSP as Content-Security-Policy-Report-Only to observe breakage before enforcing. Enable HSTS only once everything works over HTTPS, starting with a short max-age."
    },
    "verification": {
-    "ko": "같은 URL로 KSC 헤더 점검을 다시 실행해 해당 항목이 '재검증 완료'가 되는지 확인합니다. 브라우저 개발자 도구 Network 탭에서도 응답 헤더를 볼 수 있습니다.",
-    "en": "Re-run KSC's header check on the same URL and confirm the item becomes 'Re-verified'. The browser dev tools Network tab shows the response headers too."
+    "ko": "같은 URL로 KSC 헤더 점검을 다시 실행해 해당 항목이 '재검증: 재현 안 됨'으로 바뀌는지 확인합니다. 브라우저 개발자 도구 Network 탭에서도 응답 헤더를 볼 수 있습니다.",
+    "en": "Re-run KSC's header check on the same URL and confirm the item changes to 'Re-check: not reproduced'. The browser dev tools Network tab shows the response headers too."
    }
   },
   "cmds": {

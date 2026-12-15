@@ -115,7 +115,7 @@ def page(req: Request, name: str, **ctx):
                untranslated=lambda o: i18n.missing(o, lang),
                project=(proj := current_project(req)), scope_n=(db.one("SELECT COUNT(*) n FROM scope WHERE project_id=? AND exclude=0", proj["id"])["n"] if proj else 0), projects=db.q("SELECT id,name FROM projects ORDER BY id DESC"),
                ai=agent.current(), path=req.url.path, nav_group=nav_group(req.url.path), fmt_ts=fmt_ts, fmt_dur=fmt_dur, fmt_bytes=fmt_bytes, severities=SEVERITIES,
-               port_card=content.port_card, card=content.get, samples=content.samples, ftitle=lambda f: findings.title(f, lang),
+               outcome=reports.outcome, port_card=content.port_card, card=content.get, samples=content.samples, ftitle=lambda f: findings.title(f, lang),
                area_tools=tools.for_area, area_comps=lambda a: [c for c in content.comparisons()
                                                                  if any(a in (tools.get(x) or {}).get("areas", []) for x in c["tools"])])
     ctx.setdefault("area_icon", AREA_ICON)
@@ -284,7 +284,7 @@ def dashboard(req: Request):
     cat = tools.catalog()
     toolsum = {mo: (sum(1 for t in cat if t["mode"] == mo and t["installed"]), sum(1 for t in cat if t["mode"] == mo)) for mo in tools.MODES}
     return page(req, "dashboard.html", s=stats(pid), assets=assets, top_ports=top_ports, jobs=jobs,
-                findings=findings, toolsum=toolsum, topo=topology(assets), sys=sysinfo.snapshot(), active=active_jobs())
+                findings=findings, toolsum=toolsum, coverage=reports.coverage(pid) if pid else [], topo=topology(assets), sys=sysinfo.snapshot(), active=active_jobs())
 
 
 def active_jobs():
@@ -620,7 +620,7 @@ def report_export(req: Request, pid: int, fmt: str):
         return Response(reports.to_md(d, t), media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}.md"'})
     if fmt == "html":
         p = prefs(req)
-        return tpl.TemplateResponse(req, "report.html", {"d": d, "t": t, "L": lambda o: i18n.L(o, lang), "lang": lang,
+        return tpl.TemplateResponse(req, "report.html", {"d": d, "t": t, "statuses": findings.STATUSES, "confidences": reports.CONFIDENCE, "L": lambda o: i18n.L(o, lang), "lang": lang,
                                                          "fmt_ts": fmt_ts, "version": VERSION, "theme": p["theme"]})
     return Response("unknown format", status_code=400)
 
@@ -774,6 +774,7 @@ def job_api(jid: int, offset: int = 0):
     j = db.one("SELECT id,status,exit_code,started,finished,error,summary FROM jobs WHERE id=?", jid)
     if not j:
         return JSONResponse({"error": "not_found"}, status_code=404)
+    j["outcome"] = reports.outcome(j)
     out, nxt = runner.tail(jid, max(0, offset))
     j["summary"] = json.loads(j["summary"]) if j["summary"] else None
     return {**j, "output": out, "offset": nxt, "elapsed": fmt_dur(j["started"], j["finished"])}
@@ -958,7 +959,7 @@ def kb(req: Request, q: str = ""):
     if q:
         ql = q.lower()
         vulns = [c for c in vulns if ql in json.dumps([c["title"], c.get("cwe"), c.get("owasp"), c["summary"]], ensure_ascii=False).lower()]
-    tool_ids = db.q("""SELECT id, cve, cwe, cvss, severity, source_tool, target, title, rule_id, status FROM findings
+    tool_ids = db.q("""SELECT id, cve, cwe, cvss, severity, source_tool, target, title, rule_id, status, confidence FROM findings
                        WHERE project_id=? AND is_sample=0 AND (IFNULL(cve,'')!='' OR IFNULL(cwe,'')!='') ORDER BY cvss DESC""", p["id"]) if p else []
     counts = {r["kb_id"]: r["n"] for r in db.q("SELECT kb_id, COUNT(*) n FROM findings WHERE project_id=? AND kb_id!='' AND is_sample=0 GROUP BY kb_id", p["id"])} if p else {}
     return page(req, "kb.html", kb=content.kb(), vulns=vulns, tool_ids=tool_ids, counts=counts, q=q)

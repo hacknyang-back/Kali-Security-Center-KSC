@@ -23,6 +23,11 @@
   <h2>3. {{ t('rep.summary') }}</h2>
   <table><thead><tr><th>{{ t('kpi.assets') }}</th><th>{{ t('kpi.services') }}</th>{% for k in d.severity %}<th>{{ t('sev.' ~ k) }}</th>{% endfor %}<th>{{ t('fs.resolved') }}</th><th>{{ t('fs.reverified') }}</th><th>{{ t('fs.false_positive') }}</th></tr></thead>
     <tbody><tr><td>{{ d.assets|length }}</td><td>{{ d.open_services }}</td>{% for k, n in d.severity.items() %}<td>{{ n }}</td>{% endfor %}<td>{{ d.status.resolved }}</td><td>{{ d.status.reverified }}</td><td>{{ d.status.false_positive }}</td></tr></tbody></table>
+  <h3>{{ t('cov.title') }}</h3>
+  {% with coverage = d.coverage %}{% include '_coverage.html' %}{% endwith %}
+  <h3>{{ t('legend.title') }}</h3><p class="help">{{ t('legend.d') }}</p>
+  <table><tbody>{% for s in statuses %}<tr><td>{{ t('finding.status') }}</td><td>{{ m.fstatus(s) }}</td><td>{{ t('fs.' ~ s ~ '.desc') }}</td></tr>{% endfor %}
+  {% for c in confidences %}<tr><td>{{ t('finding.confidence') }}</td><td>{{ m.conf(c) }}</td><td>{{ t('conf.' ~ c ~ '.desc') }}</td></tr>{% endfor %}</tbody></table>
   <p class="help">{{ t('rep.fact_vs_analysis') }}</p>
   <h2>4. {{ t('rep.assets') }}</h2>
   <table><thead><tr><th>IP</th><th>{{ t('asset.hostname') }}</th><th>{{ t('asset.os') }}</th><th>{{ t('asset.open_ports') }}</th></tr></thead><tbody>

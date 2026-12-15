@@ -123,7 +123,7 @@
     </div>
     <div class="table-wrap"><table class="compact"><thead><tr><th>#</th><th>{{ t('job.tool') }}</th><th>{{ t('job.target') }}</th><th>{{ t('job.status') }}</th></tr></thead><tbody>
     {% for x in sjobs %}<tr><td><a href="/jobs/{{ x.id }}">#{{ x.id }}</a></td><td>{{ x.tool }}</td><td class="mono">{{ x.target }}</td><td>{{ m.status(x.status) }}</td></tr>{% endfor %}</tbody></table></div>
-    {% if sfind %}<h3 style="margin-top:1rem">{{ t('findings.title') }}</h3><ul class="flist">{% for f in sfind[:12] %}<li>{{ m.sev(f.severity) }} <a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a> <span class="help mono" style="margin:0">{{ f.target }}</span> {{ m.fstatus(f.status) }}</li>{% endfor %}</ul>{% endif %}
+    {% if sfind %}<h3 style="margin-top:1rem">{{ t('findings.title') }}</h3><ul class="flist">{% for f in sfind[:12] %}<li>{{ m.sev(f.severity) }} <a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a> <span class="help mono" style="margin:0">{{ f.target }}</span> {{ m.fstate(f) }}</li>{% endfor %}</ul>{% endif %}
     {% else %}<p class="lead">{{ t('easy.sum.empty') }}</p>{% endif %}
     <h3 style="margin-top:1.2rem">{{ t('easy.sum.next') }}</h3>
     <div class="row wrap">
@@ -144,7 +144,7 @@
       <pre class="term" style="max-height:220px"></pre>
     </section>
     {% elif j.status != 'success' %}
-      <div class="alert error">{{ m.icon('alert') }}<span>{{ m.status(j.status) }} {{ j.error or '' }} — <a href="/jobs/{{ j.id }}">{{ t('easy.see_log') }}</a></span></div>
+      <div class="alert error">{{ m.icon('alert') }}<span>{{ m.status(j.status) }} {{ t('cov.failed.d') }} {{ t('evr.' ~ j.error) if t('evr.' ~ j.error) != 'evr.' ~ j.error else (j.error or '') }} — <a href="/jobs/{{ j.id }}">{{ t('easy.see_log') }}</a></span></div>
     {% elif j.tool == 'nmap' %}{% set hs = j.summary.hosts if j.summary else [] %}
       <p class="lead">{{ t('easy.nmap.hosts', n=hs | length) }}{% if st.id == 'ports' %} · {{ t('easy.nmap.open', n=(svcs or []) | length) }}{% endif %}</p>
       {% if st.id != 'ports' %}<div class="nodes found">{% for h in hs %}<div class="node static">{{ m.icon('server') }}<b class="mono">{{ h.ip }}</b><span>{{ h.hostname or '—' }}</span></div>{% endfor %}</div>
@@ -153,7 +153,8 @@
     {% else %}
       {% with s = j.summary or {}, jid = j.id %}{% include '_sum_' ~ j.tool ~ '.html' ignore missing %}{% endwith %}
     {% endif %}
-    {% if jf %}<h3 style="margin-top:.9rem">{{ t('findings.title') }}</h3><ul class="flist">{% for f in jf[:10] %}<li>{{ m.sev(f.severity) }} <a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a> {{ m.fstatus(f.status) }}</li>{% endfor %}</ul>{% endif %}
+    {% if j.status == 'success' %}{{ m.outcome_note(outcome(j)) }}{% endif %}
+    {% if jf %}<h3 style="margin-top:.9rem">{{ t('findings.title') }}</h3><ul class="flist">{% for f in jf[:10] %}<li>{{ m.sev(f.severity) }} <a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a> {{ m.fstate(f) }}</li>{% endfor %}</ul>{% endif %}
     {% if st.read and j.status == 'success' %}<div class="interpret"><h3>{{ m.icon('cap','sm') }} {{ t('easy.read') }}</h3><p>{{ L(st.read) }}</p></div>{% endif %}
   </div>
   {% elif st.tool and not project and st.kind in ('run','local') %}

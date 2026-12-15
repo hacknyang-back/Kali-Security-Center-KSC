@@ -241,8 +241,8 @@
      "en": "Re-check after fixing"
     },
     "goal": {
-     "ko": "설정을 고친 뒤 같은 점검을 다시 실행하면, 사라진 항목은 자동으로 '재검증 완료'가 됩니다.",
-     "en": "After fixing, run the same check again — items that disappeared are automatically marked 're-verified'."
+     "ko": "설정을 고치고 발견 사항을 '조치 기록(재검증 전)'으로 바꾼 뒤 같은 점검을 다시 실행하세요. 사라진 항목은 '재검증: 재현 안 됨'으로 바뀝니다.",
+     "en": "After fixing, set the finding to 'Fix recorded (not re-checked)' and run the same check again — items that disappeared change to 'Re-check: not reproduced'."
     },
     "tool": "nuclei",
     "target": "url",
