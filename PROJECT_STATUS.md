@@ -11,18 +11,18 @@ Version: see `VERSION` · Updated: 2026-12-15
 | 03 | Enterprise UI/UX Redesign | Completed (1.4.0) |
 | 04 | Deep Functional Audit & Remediation | Completed (1.4.1) |
 | 05 | Security Assurance & Trust Center | Completed (1.4.2) |
-| 06 | Stable Baseline Release | Completed (v1.4.2, 2026-12-10 GitHub 공개) |
-| 07 | AI Agent Boarding (Claude Code·Codex) | 개발 완료, 미공개 (1.5.0-dev, 이 main에 통합) — docs/AI_BOARDING.md |
-| 09-A | Standalone AI Security & Regression | 개발 검증 완료, 미공개 (1.5.0-dev) — docs/AI_SECURITY_REPORT.md |
+| 06 | Stable Baseline Release | Completed (v1.4.2, 2026-12-10, `kali-security-center` 저장소 — AI 이전의 안정 버전) |
+| 07 | AI Agent Boarding (Claude Code·Codex) | 개발 완료 (1.5.0-dev, 이 main에 통합, 정식 릴리스 전) — docs/AI_BOARDING.md |
+| 09-A | Standalone AI Security & Regression | 개발 검증 완료 (1.5.0-dev, 정식 릴리스 전) — docs/AI_SECURITY_REPORT.md |
 | 08 | Red Team / Blue Team Integration Validation (FAC Aegis 연동) | Postponed — 두 제품을 단독으로 충분히 사용한 뒤 시작 |
 | 09 | Final Security & Regression (통합 이후) | Planned |
-| 10-A | Local AI Research Release | 로컬 전용, 미공개 (태그 `v1.5.0-local.2`, 개인 연구·교육 준비용, 비공개 백업 있음) — docs/LOCAL_RELEASE.md |
+| 10-A | Local AI Research Release | 개인 연구용 로컬 버전 (태그 `v1.5.0-local.1`·`local.2`, 연구·교육 준비용) — docs/LOCAL_RELEASE.md |
 | 10 | AI-Integrated Public Release | On hold — AI 제공사 이용 조건 검토 후 |
 | 11 | HackNyang Design System & Scout Branding | Completed (2026-12-12, UI만 변경 · docs/design/README.md) |
 | 11-A | 재검증 신뢰성 · OSINT 8종 · 검증 상태 표현 · 근거 흐름 | Completed (2026-12-15, 진단 판단 코드 변경 · CHANGELOG) |
 | 11-B | HackNyang KSC Scout UI 개편 (Scout 블루 · 디자인 체계 패키지 정식 배치) | Completed (2026-12-15, UI만 변경 · docs/design/README.md §10) |
 
-AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공개 릴리스 v1.4.2에는 AI 기능이 없다. AI 탑승(1.5.0-dev)은 이 main에 통합되어 있으며 미공개 개발 버전이다.
+AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. AI 이전의 이전 안정 버전 v1.4.2(`kali-security-center` 저장소)에는 AI 기능이 없다. 이 저장소(`kali-security-center-ai`)는 AI 탑승을 포함한 KSC의 현재 공개 개발 저장소이며, AI 탑승(1.5.0-dev)은 이 main에 통합된 정식 릴리스 전의 개발 버전이다.
 
 | Milestone | State |
 |---|---|

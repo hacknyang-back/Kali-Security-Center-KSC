@@ -14,9 +14,9 @@
 ![Language](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-English-8957e5)
 ![Education](https://img.shields.io/badge/%EC%8B%A4%EC%8A%B5%C2%B7%EA%B5%90%EC%9C%A1-HackNyang-f59e0b)
 ![Version](https://img.shields.io/badge/dev-1.5.0--dev-555)
-![Release](https://img.shields.io/badge/public_release-v1.4.2-2ea44f)
+![Previous stable](https://img.shields.io/badge/previous_stable-v1.4.2-2ea44f)
 
-[빠른 시작](#빠른-시작) · [핵심 기능](#핵심-기능) · [화면 둘러보기](#화면-둘러보기) · [Easy Center](#easy-center--안내를-따라-하는-실습) · [승인 범위](#프로젝트승인-범위-기반-보안-구조) · [Security & Trust](#security-assurance--trust-center) · [AI 탑승](#ai-agent-boarding--개발-중-미공개) · [개발 진행도](#개발-진행도) · [설치](#빠른-시작) · [문서](#문서)
+[빠른 시작](#빠른-시작) · [핵심 기능](#핵심-기능) · [화면 둘러보기](#화면-둘러보기) · [Easy Center](#easy-center--안내를-따라-하는-실습) · [승인 범위](#프로젝트승인-범위-기반-보안-구조) · [Security & Trust](#security-assurance--trust-center) · [AI 탑승](#ai-agent-boarding--개발-중) · [개발 진행도](#개발-진행도) · [설치](#빠른-시작) · [문서](#문서)
 
 </div>
 
@@ -24,7 +24,7 @@
 
 **HackNyang KSC Scout**(Kali Security Center, 마스코트 Scout)는 **허가된 대상**을 점검하고, 결과의 의미와 조치 방법까지 익히는 로컬 웹 콘솔입니다. 실행 전에 실제 명령어와 옵션 설명을 보여 주고, 발견 사항을 조치·재검증·보고서로 이어 줍니다. KSC 자체가 하나의 살아 있는 정보보안 교재를 목표로 합니다.
 
-> **이 저장소의 `main`은 KSC의 단일 공식 개발 기준선(`1.5.0-dev`)입니다.** 공개 릴리스 v1.4.2의 모든 기능에 **AI Agent Boarding(미공개 개발 기능)**, HackNyang Design System 1.0.0, 고해상도 Scout, 그리고 2026-12-15의 변경(재검증 결함 수정 · OSINT 웹 서비스 8종 · 검증 상태 라벨·검사 범위 · 근거 흐름 · Scout 블루 UI 개편)이 함께 들어 있습니다. 공개 안정 버전은 여전히 v1.4.2이며 AI 기능은 아직 공개하지 않았습니다. **이 개발 버전의 보안 검증은 일부만 다시 했습니다** — [검증 범위](#이번-개발-버전의-검증-범위-150-dev-2026-12-15)와 NOT TESTED 항목을 먼저 확인하세요.
+> **이 저장소(`kali-security-center-ai`)는 AI 탑승을 포함한 KSC의 현재 공개 개발 저장소이고, `main`이 단일 개발 기준선(`1.5.0-dev`)입니다.** 이전 안정 버전은 AI 이전의 v1.4.2이며 별도 저장소 `kali-security-center`에 있습니다. 이 저장소에는 v1.4.2의 모든 기능에 **AI Agent Boarding(개발 중)**, HackNyang Design System 1.0.0, 고해상도 Scout, 그리고 2026-12-15의 변경(재검증 결함 수정 · OSINT 웹 서비스 8종 · 검증 상태 라벨·검사 범위 · 근거 흐름 · Scout 블루 UI 개편)이 함께 들어 있습니다. 아직 정식 릴리스(태그·Release)로 내지 않은 개발 버전입니다. **이 개발 버전의 보안 검증은 일부만 다시 했습니다** — [검증 범위](#이번-개발-버전의-검증-범위-150-dev-2026-12-15)와 NOT TESTED 항목을 먼저 확인하세요.
 
 <a href="docs/screenshots/ksc-dashboard.webp"><img src="docs/screenshots/ksc-dashboard.webp" alt="KSC 대시보드 — Kali 시스템 상태와 Scout 시작 안내" width="100%"></a>
 
@@ -39,7 +39,7 @@
 | 📚 | **Learning Center** | 학습 카드 88종, 퀴즈, 단계별 그림, CVE·CWE·CVSS·OWASP 지식 DB |
 | 🧰 | **Tool Discovery** | 도구 96개 검색·필터, 10쌍 비교, 설치 상태 감지. OSINT 웹 서비스 8종(urlscan.io·Netlas·Epieos·WhatsMyName·Forensically·Blacklight·GrayHatWarfare·Overpass Turbo)은 **링크와 학습 자료만** 제공하며 KSC가 실행하거나 조회하지 않습니다 |
 | 🔁 | **재검증 신뢰성 · 근거 흐름** | 끝까지 성공했고 원래 탐지 범위를 포함하는 재검사만 "재검증: 재현 안 됨"으로 바꿉니다. 실패·범위가 다른 재검사는 "판단 보류"로 남깁니다. 발견 사항마다 탐지 신뢰도와 상태를 따로 표시하고, 근거 흐름(대상 → 최초 탐지 작업·명령 → 기록된 근거 → 상태 변경 → 재검사)은 저장된 기록만 보여 줍니다. 대시보드·보고서에는 실행 기록으로 만든 검사 범위(coverage)가 들어갑니다 |
-| 🤖 | **AI 탑승 센터** *(개발 버전·미공개)* | 이 컴퓨터에 설치·로그인된 Claude Code 또는 Codex를 분석가로 태웁니다. AI는 실제 관측 데이터를 읽고 진단을 **제안**만 하며, 실행은 사람이 승인할 때만 일어납니다. AI 세션이 없으면 사용자 모드로 기존과 똑같이 동작합니다. |
+| 🤖 | **AI 탑승 센터** *(개발 중)* | 이 컴퓨터에 설치·로그인된 Claude Code 또는 Codex를 분석가로 태웁니다. AI는 실제 관측 데이터를 읽고 진단을 **제안**만 하며, 실행은 사람이 승인할 때만 일어납니다. AI 세션이 없으면 사용자 모드로 기존과 똑같이 동작합니다. |
 | 🎨 | **통일된 교육형 UI** | HackNyang Design System 1.0.0(LAC v1.1.0 패키지를 원본 그대로 배치) 기반 라이트·다크 테마, 제품군 안에서 KSC를 구분하는 **Scout 블루**, 한국어·English, 원리 카드·단계 안내·안전 실습 안내·도구 지원 형태 배지 |
 | 🔍 | **Security & Trust** | 이 프로그램 자체의 보안 검사 결과·수정 이력·미검증 항목을 앱 안에서 확인(관리 → 보안 검증) |
 
@@ -135,7 +135,7 @@ flowchart LR
 ### 1. 설치하고 실행
 
 ```bash
-git clone https://github.com/hacknyang-back/kali-security-center-ai.git   # 공개 개발 저장소 (AI 탑승은 공개 릴리스에 포함되지 않은 개발 기능)
+git clone https://github.com/hacknyang-back/kali-security-center-ai.git   # 현재 공개 개발 저장소 (AI 탑승 포함, 정식 릴리스 전)
 cd kali-security-center-ai
 ./install.sh
 KSC_PORT=8001 ./run.sh
@@ -289,9 +289,9 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
   - 이 버전의 Bandit · pip-audit · ZAP · ClamAV · TShark/strace 결과는 **없습니다**(NOT TESTED).
 - 일부 결과 가져오기(OpenVAS·PingCastle·Suricata·airodump)는 공개 형식 예시 데이터로만 검증했습니다. 대상 환경은 Kali Linux이며, 예를 들어 Ubuntu 22.04의 curl 7.81 실물에서는 확인하지 않았습니다.
 
-## AI Agent Boarding — 개발 중, 미공개
+## AI Agent Boarding — 개발 중
 
-Claude Code 또는 Codex를 Scout에 **분석가**로 태웁니다. 이 저장소의 `main`에 포함된 **미공개 개발 기능**이며 공개 릴리스 v1.4.2에는 없습니다. 사이드바의 **AI 탑승 센터**에서 사용합니다.
+Claude Code 또는 Codex를 Scout에 **분석가**로 태웁니다. 이 저장소의 `main`에 포함된 **개발 중 기능**(정식 릴리스 전)이며, AI 이전의 이전 안정 버전 v1.4.2에는 없습니다. 사이드바의 **AI 탑승 센터**에서 사용합니다.
 
 ```text
 AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
@@ -306,8 +306,8 @@ AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
 - 세션 토큰은 세션마다 새로 만들고 DB에는 해시만 저장하며, 관리자 쿠키로는 MCP에, MCP 토큰으로는 다른 API에 들어갈 수 없습니다. 제어 회수·AI 중지·실험 중지와 활동 기록, 실험 기록(JSON)을 제공합니다.
 - 설계 상세와 한계: [AI 탑승 문서](docs/AI_BOARDING.md) · 보안·회귀 검증: [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md) · 로컬 보존 기록: [로컬 연구 릴리스](docs/LOCAL_RELEASE.md)
 
-**상태 — 아직 공개 가능 상태로 선언하지 않았습니다.**
-- 개발·검증 완료: STEP 07(AI Agent Boarding), STEP 09-A(AI 단독 보안·회귀 검증). STEP 10-A는 로컬 전용 연구 보존입니다. **모두 미공개입니다.**
+**상태 — 정식 릴리스 전의 개발 기능입니다. 정식 릴리스 가능 상태로 선언하지 않았습니다.**
+- 개발·검증 완료: STEP 07(AI Agent Boarding), STEP 09-A(AI 단독 보안·회귀 검증). STEP 10-A는 개인 연구용 로컬 버전(태그 `v1.5.0-local.1`·`local.2`)의 보존입니다. **모두 정식 릴리스 전의 개발 단계입니다.**
 - AI 제공사의 이용 조건상 배포 적합성이 확인되지 않아 **AI 통합 공개 릴리스(STEP 10)는 보류**했습니다. 여러 사람이 쓰는 배포에는 각자의 정식 자격 증명이 필요합니다.
 - 실제 AI 세션 검증은 이 컴퓨터의 CLI 버전에 한정됩니다(Claude Code는 검증하지 않은 버전이면 화면에 표시). CLI가 바뀌면 격리 확인을 다시 해야 합니다.
 
@@ -321,11 +321,11 @@ AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
 | 04 | Deep Functional Audit & Remediation | Completed |
 | 05 | Security Assurance & Trust Center | Completed |
 | 06 | Stable Baseline Release (v1.4.2) | Completed |
-| 07 | AI Agent Boarding | 개발 완료, **미공개** (1.5.0-dev, 이 main에 통합) |
-| 09-A | Standalone AI Security & Regression | 개발 검증 완료, **미공개** (1.5.0-dev) |
+| 07 | AI Agent Boarding | 개발 완료 (1.5.0-dev, 이 main에 통합, 정식 릴리스 전) |
+| 09-A | Standalone AI Security & Regression | 개발 검증 완료 (1.5.0-dev, 정식 릴리스 전) |
 | 08 | Red Team / Blue Team Integration Validation | Postponed (두 제품을 단독으로 충분히 사용한 뒤 시작) |
 | 09 | Final Security & Regression (통합 이후) | Planned |
-| 10-A | Local AI Research Release | 로컬 전용, **미공개** |
+| 10-A | Local AI Research Release | 개인 연구용 로컬 버전 (태그 `v1.5.0-local.1`·`local.2`) |
 | 10 | AI-Integrated Public Release | On hold (AI 제공사 이용 조건 검토 후) |
 | **11** | **HackNyang Design System & Scout Branding** | **Completed** — Design System 1.0.0 통합 · 고해상도 Scout 교체 · 브랜드 캐릭터와 기능 아이콘 분리(반복 마스코트 제거) · 교육형 UI 컴포넌트 5종 · AI 통합 후 자동 테스트 377개 통과 |
 | **11-A** | **재검증 신뢰성 · OSINT 8종 · 검증 상태 표현 · 근거 흐름** | **Completed** (2026-12-15) — 실패·범위가 다른 재검사가 "재검증 완료"가 되던 결함(D1·D2) 수정 · OSINT 웹 서비스 8종(도구 88 → 96) · 신뢰도·상태 라벨과 검사 범위(coverage) · 근거 흐름 · 자동 테스트 467개 통과, 보안 검증 도구 재실행 NOT TESTED ([기록](CHANGELOG.md)) |
@@ -353,8 +353,8 @@ AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
 
 ## 버전 및 릴리스
 
-- **공개 릴리스: v1.4.2** (Stable Baseline, 2026-12-10, AI 없음). 공개 저장소 `kali-security-center`의 릴리스·태그이며 변경하지 않았습니다.
-- **이 저장소 `main` = 개발 기준선 `1.5.0-dev`**: v1.4.2 + AI Agent Boarding(STEP 07·09-A) + Design System·Scout(STEP 11) + 재검증 신뢰성·OSINT 학습 자료·근거 흐름(STEP 11-A) + Scout 블루 UI 개편(STEP 11-B, 2026-12-15). 저장소는 공개이지만 정식 릴리스로 내지 않은 개발 버전이며, 이 변경에 새 태그나 Release는 만들지 않았습니다.
+- **이전 안정 버전: v1.4.2** (Stable Baseline, 2026-12-10, AI 이전). `kali-security-center` 저장소의 릴리스·태그이며 변경하지 않았습니다.
+- **이 저장소 `main` = 개발 기준선 `1.5.0-dev`**: v1.4.2 + AI Agent Boarding(STEP 07·09-A) + Design System·Scout(STEP 11) + 재검증 신뢰성·OSINT 학습 자료·근거 흐름(STEP 11-A) + Scout 블루 UI 개편(STEP 11-B, 2026-12-15). 이 저장소(`kali-security-center-ai`)는 AI 탑승을 포함한 KSC의 현재 공개 개발 저장소입니다. 정식 릴리스로 내지 않은 개발 버전이며, 이 변경에 새 태그나 Release는 만들지 않았습니다.
 - 로컬 보존 태그 `v1.5.0-local.1`·`v1.5.0-local.2`(STEP 10-A, 개인 연구용)는 그대로입니다. `local.1`은 알려진 보안 문제(SEC-20·SEC-21)가 있어 AI 탑승에는 쓰지 않습니다.
 - 변경 내용은 [CHANGELOG](CHANGELOG.md), 개발 이력 브랜치 `feature/ai-agent-boarding`·`feature/hacknyang-design-system`은 보존합니다.
 
