@@ -6,6 +6,8 @@ Usage: KSC_URL=http://127.0.0.1:8010 KSC_PASS=... [KSC_INIT_PASS=...] .venv/bin/
   every main page in ko/en x dark/light and fails on console errors or HTTP errors.
 """
 import os
+import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -92,7 +94,8 @@ def m2_flow(pg):
     pg.click("form[action$='/status'] .btn.primary")
     fid = pg.url.rsplit("/", 1)[1]
     if os.environ.get("KSC_LAB_FIX"):
-        os.system(os.environ["KSC_LAB_FIX"])
+        # KSC_LAB_FIX is one command ("touch flag"), split like a shell would and run WITHOUT a shell (no pipes, no expansion)
+        subprocess.run(shlex.split(os.environ["KSC_LAB_FIX"]), check=False)
         run_tool(pg, "/web", "webcheck", https)
         pg.goto(URL + f"/findings/{fid}")
         st = pg.inner_text(".kv dd .badge")
