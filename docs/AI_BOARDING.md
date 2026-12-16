@@ -86,16 +86,16 @@ AI 세션이 없으면 제품은 1.4.2와 똑같이 동작한다(사용자 모�
 
 Aegis 쪽과 합의된 형식이 아니라 Scout의 제안이다. 시계 동기화와 `experiment.id` 공유 방법은 STEP 08에서 정한다.
 
-## 실행 방법 (개발 버전)
+## 실행 방법
 
 ```bash
-cd /path/to/kali-security-center-ai   # 개발 브랜치 폴더
+cd /path/to/kali-security-center-ai   # 저장소 폴더
 ./install.sh                          # 처음 한 번, 의존성이 바뀌었을 때
 ./run.sh                              # http://127.0.0.1:8010 , 데이터 ~/.local/share/ksc-dev
 ./run.sh --stop | --restart | --reset-password
 ```
 
-`VERSION`이 `-dev`로 끝나면 `run.sh`가 별도 데이터 폴더와 8010번 포트를 기본값으로 써서, 같은 컴퓨터에 설치된 정식 버전(8000번, `~/.local/share/ksc`)을 건드리지 않는다.
+`VERSION`이 `-dev`로 끝나는 개발 빌드는 `run.sh`가 별도 데이터 폴더와 8010번 포트를 기본값으로 써서, 같은 컴퓨터에 설치된 정식 버전(8000번, `~/.local/share/ksc`)을 건드리지 않는다. 정식 버전(v1.5.0)은 8000번과 `~/.local/share/ksc`를 쓴다.
 AI를 쓰려면 같은 사용자 계정의 터미널에서 `claude` 또는 `codex login`으로 먼저 로그인해야 한다.
 
 ## 실제 연동 확인 (코드 `8d2cdd8`, 격리 인스턴스, 실습 서버 127.0.0.5)

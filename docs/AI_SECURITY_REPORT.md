@@ -1,3 +1,5 @@
+> **작성 당시 기준 기록입니다.** 이 문서는 AI 보안·회귀 검증(STEP 09-A)를 한 시점(2026-12)의 상태를 그대로 적은 것이며, 아래 원문은 고치지 않았습니다. 이후 이 저장소(`kali-security-center-ai`)가 KSC 공식 저장소가 되었고 최신 정식 버전은 v1.5.0입니다. 현재 상태는 [README](../README.md)와 [CHANGELOG](../CHANGELOG.md)를 보세요.
+
 # STEP 09-A 보안·회귀 검증 기록 — KSC Scout 1.5.0-dev
 
 - 기간: 2026-12-10 ~ 2026-12-11 (KST) · 전체 검증 코드 `8d2cdd8` · 추가 수정 `8d2627e`(아래 '추가 수정' 항목만 재확인) · 브랜치 `feature/ai-agent-boarding`(미공개)

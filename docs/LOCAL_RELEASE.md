@@ -1,3 +1,5 @@
+> **작성 당시 기준 기록입니다.** 이 문서는 로컬 연구 릴리스(`v1.5.0-local.2`)를 한 시점(2026-12)의 상태를 그대로 적은 것이며, 아래 원문은 고치지 않았습니다. 이후 이 저장소(`kali-security-center-ai`)가 KSC 공식 저장소가 되었고 최신 정식 버전은 v1.5.0입니다. 현재 상태는 [README](../README.md)와 [CHANGELOG](../CHANGELOG.md)를 보세요.
+
 # STEP 10-A Local AI Research Release — KSC Scout
 
 AI 통합 버전을 **개인 연구와 교육 준비용**으로 이 컴퓨터에 보존한 기록이다. 공개 릴리스가 아니다.

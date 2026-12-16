@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` · Updated: 2026-12-15
+Version: see `VERSION` (1.5.0) · Updated: 2026-12-16
 
 ## 개발 진행도 (Roadmap)
 
@@ -12,8 +12,8 @@ Version: see `VERSION` · Updated: 2026-12-15
 | 04 | Deep Functional Audit & Remediation | Completed (1.4.1) |
 | 05 | Security Assurance & Trust Center | Completed (1.4.2) |
 | 06 | Stable Baseline Release | Completed (v1.4.2, 2026-12-10, `kali-security-center` 저장소 — AI 이전의 안정 버전) |
-| 07 | AI Agent Boarding (Claude Code·Codex) | 개발 완료 (1.5.0-dev, 이 main에 통합, 정식 릴리스 전) — docs/AI_BOARDING.md |
-| 09-A | Standalone AI Security & Regression | 개발 검증 완료 (1.5.0-dev, 정식 릴리스 전) — docs/AI_SECURITY_REPORT.md |
+| 07 | AI Agent Boarding (Claude Code·Codex) | Completed (v1.5.0에 포함) — docs/AI_BOARDING.md |
+| 09-A | Standalone AI Security & Regression | Completed (v1.5.0에 포함, AI 개발 커밋 시점 코드 기준) — docs/AI_SECURITY_REPORT.md |
 | 08 | Red Team / Blue Team Integration Validation (FAC Aegis 연동) | Postponed — 두 제품을 단독으로 충분히 사용한 뒤 시작 |
 | 09 | Final Security & Regression (통합 이후) | Planned |
 | 10-A | Local AI Research Release | 개인 연구용 로컬 버전 (태그 `v1.5.0-local.1`·`local.2`, 연구·교육 준비용) — docs/LOCAL_RELEASE.md |
@@ -21,8 +21,9 @@ Version: see `VERSION` · Updated: 2026-12-15
 | 11 | HackNyang Design System & Scout Branding | Completed (2026-12-12, UI만 변경 · docs/design/README.md) |
 | 11-A | 재검증 신뢰성 · OSINT 8종 · 검증 상태 표현 · 근거 흐름 | Completed (2026-12-15, 진단 판단 코드 변경 · CHANGELOG) |
 | 11-B | HackNyang KSC Scout UI 개편 (Scout 블루 · 디자인 체계 패키지 정식 배치) | Completed (2026-12-15, UI만 변경 · docs/design/README.md §10) |
+| 12 | KSC v1.5.0 정식 릴리스 | Completed (2026-12-16) — 이 저장소(`kali-security-center-ai`)가 KSC 공식 저장소. 점검·결과는 README "이번 버전의 검증 범위"와 CHANGELOG 맨 위 |
 
-AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. AI 이전의 이전 안정 버전 v1.4.2(`kali-security-center` 저장소)에는 AI 기능이 없다. 이 저장소(`kali-security-center-ai`)는 AI 탑승을 포함한 KSC의 현재 공개 개발 저장소이며, AI 탑승(1.5.0-dev)은 이 main에 통합된 정식 릴리스 전의 개발 버전이다.
+AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. AI 이전의 이전 안정 버전 v1.4.2(`kali-security-center` 저장소)에는 AI 기능이 없다. 이 저장소(`kali-security-center-ai`)가 KSC 공식 저장소이고 최신 정식 버전은 v1.5.0이다(AI 탑승 포함). 이전 버전 v1.4.2는 `kali-security-center` 저장소에 있다.
 
 | Milestone | State |
 |---|---|
@@ -34,8 +35,8 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 | 1.1 UI/UX·교육 접근성 | ✅ 완료·검증 (Kali 시스템 대시보드, 프로젝트 없는 교육 모드·샘플, 디자인 개선) |
 | M4 확장 영역 | ✅ 완료·검증 (7개 영역 실제 실행/가져오기 + 증거 보관소 + 교육 카드 8) |
 | 1.2 Easy Center·교육 경험 | ✅ 완료·검증 (가이드 실습 11종, 학습/Pro 통합, 시각화 14종, 콘텐츠 검증 기록) |
-| 1.5.0-dev 재검증 신뢰성·OSINT·근거 흐름 | ✅ 완료, `main`에 병합(2026-12-15) — CHANGELOG |
-| 1.5.0-dev HackNyang KSC Scout UI 개편 | ✅ 완료·검증 (Scout 블루, LAC v1.1.0의 디자인 체계 패키지 1.0.0 원본 배치, 화면 감사 804회, 스크린샷 65장 재촬영 — CHANGELOG 맨 위) |
+| 1.5.0 재검증 신뢰성·OSINT·근거 흐름 | ✅ 완료, `main`에 병합(2026-12-15) — CHANGELOG |
+| 1.5.0 HackNyang KSC Scout UI 개편 | ✅ 완료·검증 (Scout 블루, LAC v1.1.0의 디자인 체계 패키지 1.0.0 원본 배치, 화면 감사 804회, 스크린샷 65장 재촬영 — CHANGELOG 맨 위) |
 | 1.3 Tool Discovery·1차 마무리 | ✅ 완료·검증 (당시 도구 88·비교 10, 11개 메뉴 관련 도구, 활용 방식 4종, 링크·출력 형식 검증) |
 | 1.4.1 기능 실증 감사·결함 수정 | ✅ 완료·검증 (70개 기능 6단계 실측, 결함 12건 수정·재검증, 회귀 테스트 19 — docs/verification/) |
 | 1.4 엔터프라이즈 UI/UX 고도화 | ✅ 완료·검증 (디자인 토큰 통합·로컬 글꼴, 메뉴 재분류·아이콘 레일, 대시보드 위계, 표 정렬/필터/페이지, 알림·모달·로딩, 420px — docs/ui/) |
@@ -117,7 +118,7 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 **개발 종료(2026-12-11):** 로컬 연구 버전으로 보존하고 단독 사용 기간에 들어간다. 사용 경험과 개선 후보는 `docs/USER_FEEDBACK.md`에 모은다. Python 보안 업데이트는 별도 작업이다.
 
 다음에 이어서 할 때:
-- **보안 검증 도구 재실행 결정**: 2026-12-15 변경(재검증·OSINT·근거 흐름 + UI 개편)에 대해 Bandit·pip-audit·ZAP·ClamAV·TShark/strace는 **NOT TESTED**다. push 전에는 Gitleaks(push 대상 커밋만, 0건)만 실행했다. 릴리스·태그는 사용자 결정(이번에는 만들지 않음)
+- **보안 검증 도구**: v1.5.0 릴리스 점검(2026-12-16)에서 Bandit(높음 0), pip-audit(0), ZAP(로그인 전 스파이더·패시브만, 높음 0), Gitleaks를 실행했다. **NOT TESTED**: ZAP 로그인 후·액티브 스캔, ClamAV, TShark/strace, 무결성 재검증. 앱의 보안 검증 화면(`trust.json`)은 기준 커밋 `8d2627e`의 기록 그대로라 "검증한 빌드와 다름" 경고가 계속 뜬다. 전체 재검증을 하면 `trust.json`과 지문을 갱신한다
 - UI 개편 후 남은 확인: 프로젝트 없는 빈 인스턴스의 전체 감사 조합, Chromium 외 브라우저, HTML 보고서의 실제 인쇄(PDF) 결과, 브랜드색(213°)과 정보색이 가까운 점 — docs/design/README.md §10.5
 - 화면을 바꾸면 `scripts/ui_audit.py <outdir>`로 67개 화면 × 12개 조합을 다시 확인하고, README 이미지는 `scripts/readme_shots.py docs/screenshots`로 다시 찍는다
 - 사람이 브라우저로 확인: Epieos의 무료·유료 범위와 운영자, whatsmyname.app의 운영자 표기·이용 조건(자동 확인이 차단됨) → docs/CONTENT_VERIFICATION.md §7
@@ -125,8 +126,8 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 - 향후 확장(데이터가 없어 만들지 않음): 작업 간 인과 연결, 실행별 자산·포트 이력, 검사 계획(미실행 표시)
 - 디자인: Scout는 고해상도 PNG(`scout-ksc-*`), 브랜드/안내자에만 사용(규칙: docs/brand/PROVENANCE.md). 최종 원본(SVG)이 따로 있으면 `scout-ksc-master.png` 교체. README·갤러리 스크린샷은 2026-12-15에 새 UI로 전부 다시 촬영함
 - STEP 08: 실험 기록 형식(`hacknyang.experiment/1`)을 FAC Aegis와 합의, 실험 ID 공유·시계 동기화, Mission 01 네트워크(현재 Kali 트래픽은 Aegis를 거치지 않음), 정상 서비스 유지율 측정기
-- 공개 전 필수: AI 제공사 약관 확인(배포 적합성 BLOCKED), 세션 중 로그인 토큰 갱신·실제 사용 한도·로그인 만료 확인
-- push 전 점검 완료(2026-12-15): Gitleaks 0건(push 대상 13개 커밋), 새 클론에서 README 빠른 시작 그대로 설치·실행·로그인 화면·버전 `1.5.0-dev` 확인. **`main`의 origin push는 이 PC에 GitHub 인증(gh·토큰·SSH 키)이 없어 하지 못했다.** 인증한 뒤 `git push origin main`(태그·Release 없음)이 남아 있다
+- 남은 필수 확인: AI 제공사 약관 확인(배포 적합성 BLOCKED), 세션 중 로그인 토큰 갱신·실제 사용 한도·로그인 만료 확인
+- 릴리스 점검(2026-12-16): 개발 빌드(`-dev`)로 쓰던 이 폴더의 `VERSION`이 `1.5.0`이 되면서 `./run.sh`의 기본 포트·데이터 폴더가 8010·`~/.local/share/ksc-dev`에서 8000·`~/.local/share/ksc`로 바뀐다. 예전 개발 데이터를 계속 쓰려면 `KSC_DATA=~/.local/share/ksc-dev KSC_PORT=8010 ./run.sh`로 실행한다(데이터는 지워지지 않음)
 - 완료(2026-12-15): 대상이 연결을 거부해도 whatweb 작업이 "성공"으로 표시되던 문제 → 응답이 없으면 실패로 기록(1.4.2에는 남아 있음)
 - CLI 업데이트 시 docs/AI_BOARDING.md의 격리 확인을 다시 하고 `agent.py`의 `tested` 갱신
 

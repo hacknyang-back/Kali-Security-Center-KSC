@@ -2,7 +2,7 @@
 
 모든 이미지는 **현재 UI(HackNyang Design System 1.0.0 · Scout 블루)** 로 2026-12-15에 다시 찍었습니다(1440×900, `scripts/readme_shots.py`).
 
-- **촬영 환경**: 이 저장소의 `main` 코드(`1.5.0-dev`)를 Kali Linux에서 실행한 로컬 인스턴스 두 개. 하나는 `127.0.0.1`만 범위로 둔 연습 프로젝트(로컬 연습 서버 `127.0.0.1:8099`·`:8443`에 nmap·웹 점검·sslscan·WhatWeb·Nikto·dumpcap을 실제로 실행하고, 저장소의 테스트용 샘플 파일을 가져옴), 다른 하나는 프로젝트가 없는 빈 인스턴스입니다.
+- **촬영 환경**: 이 저장소의 `main` 코드(촬영 당시 `1.5.0-dev`, 현재 v1.5.0)를 Kali Linux에서 실행한 로컬 인스턴스 두 개. 하나는 `127.0.0.1`만 범위로 둔 연습 프로젝트(로컬 연습 서버 `127.0.0.1:8099`·`:8443`에 nmap·웹 점검·sslscan·WhatWeb·Nikto·dumpcap을 실제로 실행하고, 저장소의 테스트용 샘플 파일을 가져옴), 다른 하나는 프로젝트가 없는 빈 인스턴스입니다.
 - 화면을 꾸미기 위해 넣은 데이터는 없습니다. 가져오기 화면의 숫자는 샘플 파일의 내용이고, 교육 샘플에는 SAMPLE 표시가 있습니다.
 - 호스트의 사설 IP는 가렸습니다. 이미지를 누르면 크게 볼 수 있습니다.
 - **v1.4.2 시점의 이전 UI 화면**은 [맨 아래 별도 구역](#v142-시점-증거-이전-ui)에 원래 그림 그대로 있습니다(`docs/screenshots/v1.4.2-evidence/`). 현재 UI 화면은 `ksc-*`·`scout-*` 파일이라 이름이 겹치지 않습니다.
@@ -43,7 +43,7 @@
 <td width="50%" valign="top"><a href="screenshots/ksc-trust.webp"><img src="screenshots/ksc-trust.webp" alt="보안 검증" width="100%"></a><br><b>보안 검증</b><br><sub>이 프로그램 자체의 보안 검사 기록.</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="screenshots/ksc-ai-center.webp"><img src="screenshots/ksc-ai-center.webp" alt="AI 탑승 센터" width="100%"></a><br><b>AI 탑승 센터</b><br><sub>개발 버전(미공개). 이 컴퓨터의 Claude Code·Codex 설치·로그인 상태를 감지합니다. AI 세션은 시작하지 않은 상태입니다.</sub></td>
+<td width="50%" valign="top"><a href="screenshots/ksc-ai-center.webp"><img src="screenshots/ksc-ai-center.webp" alt="AI 탑승 센터" width="100%"></a><br><b>AI 탑승 센터</b><br><sub>이 컴퓨터의 Claude Code·Codex 설치·로그인 상태를 감지합니다. AI 세션은 시작하지 않은 상태입니다.</sub></td>
 <td width="50%" valign="top"><a href="screenshots/ksc-about.webp"><img src="screenshots/ksc-about.webp" alt="정보" width="100%"></a><br><b>정보</b><br><sub>Scout 브랜드 화면.</sub></td>
 </tr>
 </table>
@@ -319,6 +319,6 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="screenshots/v1.4.2-evidence/trust.webp"><img src="screenshots/v1.4.2-evidence/trust.webp" alt="보안 검증 · Security & Trust 화면" width="100%"></a><br><b>보안 검증 · Security &amp; Trust</b><br><sub>2026-12-10 · 1.4.2 커밋 시점. 빨간 경고는 실행 중인 빌드가 검증한 빌드와 달랐기 때문입니다.</sub></td>
-<td width="50%" valign="top"><a href="screenshots/v1.4.2-evidence/banner.webp"><img src="screenshots/v1.4.2-evidence/banner.webp" alt="이전 README 배너" width="100%"></a><br><b>이전 README 배너</b><br><sub>v1.4.2 증거가 아님 — 2026-12-12 통합 시점(1.5.0-dev)의 배너로, 새 배너는 <a href="screenshots/scout-banner.webp">scout-banner.webp</a>.</sub></td>
+<td width="50%" valign="top"><a href="screenshots/v1.4.2-evidence/banner.webp"><img src="screenshots/v1.4.2-evidence/banner.webp" alt="이전 README 배너" width="100%"></a><br><b>이전 README 배너</b><br><sub>v1.4.2 증거가 아님 — 2026-12-12 통합 시점(당시 `1.5.0-dev`)의 배너로, 새 배너는 <a href="screenshots/scout-banner.webp">scout-banner.webp</a>.</sub></td>
 </tr>
 </table>

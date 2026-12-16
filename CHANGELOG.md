@@ -1,6 +1,28 @@
 # Changelog
 
-## 1.5.0-dev — HackNyang KSC Scout UI 개편: Scout 블루 · 공통 디자인 체계 패키지 정식 배치 (2026-12-15, `main`, 태그·릴리스 없음)
+## 1.5.0 — 정식 릴리스 (2026-12-16)
+
+이 저장소(`kali-security-center-ai`)가 KSC의 공식 저장소가 되고, `VERSION`을 `1.5.0`으로 올려 정식 버전으로 낸다(태그 `v1.5.0`, GitHub Release "HackNyang KSC Scout v1.5.0"). 이전 버전 v1.4.2(AI 이전)는 `kali-security-center` 저장소에 그대로 있고, 그 저장소 README에는 이 저장소로 옮겼다는 안내만 추가했다.
+
+**포함된 것**: v1.4.2의 모든 기능 + AI Agent Boarding(Claude Code·Codex를 분석가로, 제안만 하고 실행은 사람이 승인) + HackNyang Design System 1.0.0 · 고해상도 Scout + 재검증 결함 수정 · OSINT 웹 서비스 8종 · 검증 상태 라벨·검사 범위 · 근거 흐름 + Scout 블루 UI 개편. 아래 "1.5.0 (포함된 변경)" 항목이 각각의 상세 기록이다.
+
+**이번 릴리스에서 바꾼 것**
+- `VERSION` `1.5.0-dev` → `1.5.0`. 이에 따라 `run.sh`의 기본값이 개발 빌드용(8010번, `~/.local/share/ksc-dev`)에서 정식 버전용(8000번, `~/.local/share/ksc`)으로 바뀐다. 이전 개발 데이터를 계속 쓰려면 `KSC_DATA`·`KSC_PORT`를 직접 지정한다
+- 문구: README·PROJECT_STATUS·CHANGELOG·docs·앱 화면의 "개발 중/미공개/비공개/정식 릴리스 전" 표현을 정식 버전 기준으로 고쳤다. AI 제공사 이용 조건 주의 문구와 실제로 안 돌린 검사의 NOT TESTED 기록은 그대로다. `docs/LOCAL_RELEASE.md`와 `docs/AI_SECURITY_REPORT.md`는 원문을 두고 맨 위에 "작성 당시 기준 기록" 안내만 붙였다
+- GitHub Release 2개(`v1.5.0-local.1`·`local.2`)의 제목에서 "(private backup)"을 뺐다(제목만, 태그·파일은 그대로)
+- `scripts/ui_check.py`: 개발자용 점검 스크립트의 `os.system()`을 `shlex.split` + `subprocess.run`(셸 없음)으로 바꿨다. Bandit 높음 1건(B605)이 이 줄에서 나왔다. 제품(`ksc/`)은 이 파일을 쓰지 않는다
+- 앱 화면의 개발 버전 표시(보안 검증 화면의 "개발 버전입니다" 안내와 `fixed_in`)를 정식 버전 기준으로 고쳤다. 검증한 빌드의 기록(기준 커밋 `8d2627e`, 지문, 검사 결과)은 바꾸지 않았다
+
+**릴리스 점검 (2026-12-16, 점검 대상 `d16656c` + `c6d3065`)**
+- Bandit 1.9.4 (`-r ksc scripts`): 높음 **1** → 수정 후 **0** · 보통 17 · 낮음 55(72건). `ksc/` 안은 높음 0 · 보통 17로 AI 빌드 검증 기준 `8d2627e`와 같은 규칙·같은 파일·같은 개수. 보통 17건을 이번에 개별 재검토하지는 않았다. 높음이 나와 릴리스를 멈추고 보고했고, 사용자가 셸 호출 제거를 선택했다
+- pip-audit 2.10.1: `requirements.txt` 39개 · 설치된 `.venv` 41개 패키지, 알려진 취약점 0
+- OWASP ZAP 2.17.0: 로그인 전 스파이더(URL 11개)와 패시브 검사만(힙 384 MB, 메모리 감시, 임시 인스턴스). 경고 5건(보통 4 · 정보 1), 높음 0. 로그인 후 검사·액티브 스캔은 **NOT TESTED**(이 VM의 메모리 1.9 GB, v1.4.2에서 같은 이유로 일부가 BLOCKED였음)
+- Gitleaks 8.26.0: push 대상 커밋 2개(`origin/main`=`d16656c` 이후)만 검사 → 0건(`--redact`, 텍스트 기록만 검사)
+- 업그레이드: v1.4.2 코드가 만든 데이터 폴더를 v1.5.0 코드로 열어 로그인·프로젝트 보존·10개 화면 200·AI 테이블 자동 생성·콘솔/HTTP 오류 0 확인
+- 자동 테스트: 468 passed (버전·문구 변경 뒤 전체를 다시 실행, 비활성화·건너뜀 없음)
+- **NOT TESTED**: ClamAV, TShark/strace, 무결성 재검증, ZAP 로그인 후·액티브 스캔. 앱의 보안 검증 화면은 기준 커밋 `8d2627e`(2026-12-11)의 기록 그대로이며 "검증한 빌드와 다름" 경고가 계속 표시된다
+
+## 1.5.0 (포함된 변경) — HackNyang KSC Scout UI 개편: Scout 블루 · 공통 디자인 체계 패키지 정식 배치 (2026-12-15, v1.5.0에 포함)
 
 화면 계층만 바꿨다. 실행 경로·범위 검증·인증·AI 권한 코드, 포트·데이터 폴더·`run.sh` 옵션, DB 스키마, `/api/version`의 제품 이름은 그대로다.
 
@@ -35,7 +57,7 @@
 - push 전 점검: Gitleaks 8.26.0(Kali 패키지 `8.26.0-1+b1`)로 push 대상 커밋 전체(`origin/main`=`d6ce4e7` 이후)만 검사 → 0건(`--redact`, 텍스트 기록만 검사). 설치 확인: 새 클론에서 README 빠른 시작 그대로 `install.sh`·`run.sh` 실행, 로그인 화면과 버전 `1.5.0-dev` 확인 후 정리
 - 하지 않은 것(**NOT TESTED**): Bandit, pip-audit, OWASP ZAP, ClamAV, TShark/strace 재실행(이번에는 생략), 실제 AI 세션, 외부 대상 진단, Chromium 외 브라우저. 자세한 내용: `docs/design/README.md` §10
 
-## 1.5.0-dev — 재검증 신뢰성 · OSINT 8종 · 상태 표현 · 근거 흐름 (2026-12-15, 작업 브랜치 `feature/osint-evidence-status`를 `main`에 병합, 태그·릴리스 없음)
+## 1.5.0 (포함된 변경) — 재검증 신뢰성 · OSINT 8종 · 상태 표현 · 근거 흐름 (2026-12-15, 작업 브랜치 `feature/osint-evidence-status`를 `main`에 병합, v1.5.0에 포함)
 
 **진단 판단이 바뀐 수정 (D1·D2)** — 이전에는 조치하지 않은 문제도 "재검증 완료"로 표시될 수 있었다
 - **D1 실패한 재검사**: 작업이 실패했거나 대상이 응답하지 않아도 파서가 "발견 0건"으로 처리해 조치 기록을 재검증 완료로 바꿨다. nuclei(요청 전부 오류·호스트 건너뜀·템플릿 없음), nikto(연결 실패), sslscan(TLS 응답 없음), WhatWeb(응답 없음), 웹 점검에서 확인. 이제 이런 실행은 작업을 실패 또는 "일부만 검사됨"으로 표시하고, 발견 사항에는 `not_verified`(판단 보류) 이벤트와 이유만 남긴다
@@ -57,11 +79,11 @@
 
 **검증 범위**: 자동 테스트 377 → 467개 통과, 브라우저 확인. v1.4.2·STEP 09-A의 보안 검증 도구(Bandit·ZAP 등)는 다시 실행하지 않았다
 
-## 1.5.0-dev — main 통합 (2026-12-12): AI Agent Boarding + 디자인 시스템·Scout + 최신 README
+## 1.5.0 (포함된 변경) — main 통합 (2026-12-12): AI Agent Boarding + 디자인 시스템·Scout + 최신 README
 - `kali-security-center-ai`의 `main`을 단일 공식 개발 기준선으로 정리: AI 개발 브랜치(`feature/ai-agent-boarding`, STEP 07·09-A·10-A)와 디자인 브랜치(`feature/hacknyang-design-system`)를 합치고 새 README·스크린샷·STEP 11 기록을 포함. 두 브랜치는 이력으로 보존
-- AI 이전의 이전 안정 버전 v1.4.2(`kali-security-center` 저장소, AI 없음)는 그대로이며, 이 기준선(`kali-security-center-ai`의 `main`)은 정식 릴리스 전의 개발 버전이다
+- AI 이전의 이전 안정 버전 v1.4.2(`kali-security-center` 저장소, AI 없음)는 그대로이며, 이 기준선(`kali-security-center-ai`의 `main`)이 v1.5.0이 되었다
 
-## 1.5.0-dev — STEP 11: HackNyang Design System & Scout Branding (2026-12-12, UI만 변경, 새 태그·릴리스 없음)
+## 1.5.0 (포함된 변경) — STEP 11: HackNyang Design System & Scout Branding (2026-12-12, UI만 변경, v1.5.0에 포함)
 - **HackNyang Design System 1.0.0 통합**: 토큰 파일 `ksc/static/hn/hn-tokens.css`(수정 없음, 해시를 테스트가 고정) + KSC 청록·파란색 브랜드 `ksc.css`. 기존 변수는 `--hn-*` 별칭으로 연결해 기존 클래스·라이트/다크 테마 유지. 상태색(정상·주의·위험)은 브랜드색과 구분
 - **고해상도 Scout**: 전달받은 `HackNyang_KSC_real_REFERENCE.png`(1312×1199 투명 PNG)에서 `scout-ksc-{master,512,128,64,32}.png` 생성. 이전 남청색 고양이(`logo.svg`, `nyang-*.svg` 6종)는 제품 화면에서 제거. 출처·해시: `docs/brand/PROVENANCE.md`
 - **브랜드 캐릭터와 기능 아이콘 분리**: Scout는 브랜드·안내자 역할에만(사이드바·로그인·파비콘·정보·보고서 머리·안내 화면 히어로 1개씩·주 빈 상태·"KSC" 다이어그램 노드). Easy Center는 상단 큰 Scout 1개만 두고 하단 시나리오 카드 11개·단계 머리의 Scout 제거(분야 아이콘만). 상태 표시는 캐릭터가 아니라 상태 배지·아이콘
@@ -71,7 +93,7 @@
 - **v1.4.2 시점의 보안 검증(`docs/SECURITY_ASSURANCE_REPORT.md`)과 STEP 09-A의 AI 보안 검증(`docs/AI_SECURITY_REPORT.md`)은 이번 UI 변경 뒤 다시 실행하지 않았다**(소스 지문이 달라져 보안 검증 화면이 경고를 표시한다)
 - README·스크린샷 개편: 최신 제품 화면 촬영, 이전 41장은 `docs/SCREENSHOTS.md`에 보존. 문서: `docs/design/`
 
-## 1.5.0-dev — 개인 연구용 로컬 버전 `v1.5.0-local.2`, 2026-12-11 (STEP 07 AI Agent Boarding, STEP 09-A 보안 검증, STEP 10-A 로컬 보존)
+## 1.5.0 (포함된 변경) — 개인 연구용 로컬 버전 `v1.5.0-local.2`, 2026-12-11 (STEP 07 AI Agent Boarding, STEP 09-A 보안 검증, STEP 10-A 로컬 보존)
 - **local.2 보안 수정**: AI CLI 격리를 빈 공간에 필요한 것만 넣는 방식으로 변경(이동식 매체·시스템 서비스 소켓·화면 서버 차단, 커널 6.12 이상 필요), 가져온 결과에만 있는 호스트 IP를 AI에 보내지 않음, 격리 범위를 잘못 적은 기록 정정
 - STEP 10-A(local.1): 설치본과 검증 코드 일치 확인, 설치 패키지 목록 기록, 의존성 '버전 고정' 기록 정정. 제품 코드 변경 없음
 - **AI 탑승 센터(`/ai`)**: 설치된 Claude Code·Codex CLI를 분석가로 연결. 실제 프로젝트 데이터를 읽고 진단을 제안하며, 사람이 승인해야 실행됨. 제어 회수·AI 중지·실험 중지, 활동 기록, 측정값, 실험 기록(JSON)

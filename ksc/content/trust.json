@@ -5,8 +5,8 @@
  "commit": "8d2627e",
  "fingerprint": "70e383df41115184f2cf4879e6c11ddc0087f04c14511423af817a0e452006fb",
  "deploy": {
-  "ko": "개발 버전입니다. 1인 사용자가 자기 PC(127.0.0.1 바인딩)에서, 자기 Claude·ChatGPT 계정으로, 소유하거나 허가받은 실습 대상을 진단·학습하는 용도로만 검증했습니다. AI 탑승 기능을 다른 사람에게 배포하는 것이 AI 제공사 약관에 맞는지는 확인되지 않아 공개 배포 가능 상태로 선언하지 않습니다. 인터넷 공개 서버, 여러 사용자가 함께 쓰는 서비스, 운영망 진단 용도로는 검증하지 않았습니다. 높음 이상의 미해결 위험은 없습니다.",
-  "en": "This is a development build. It was verified only for one user on their own computer (bound to 127.0.0.1), with their own Claude or ChatGPT account, assessing and learning on targets they own or are authorized to test. Whether distributing the AI boarding feature to other people fits the AI providers' terms is unconfirmed, so it is not declared ready for public release. Not verified as an internet-facing server, a shared multi-user service, or for assessing production networks. No open high or critical risks."
+  "ko": "1인 사용자가 자기 PC(127.0.0.1 바인딩)에서, 자기 Claude·ChatGPT 계정으로, 소유하거나 허가받은 실습 대상을 진단·학습하는 용도로만 검증했습니다. AI 탑승 기능을 다른 사람에게 배포하는 것이 AI 제공사 약관에 맞는지는 확인되지 않았습니다. 인터넷 공개 서버, 여러 사용자가 함께 쓰는 서비스, 운영망 진단 용도로는 검증하지 않았습니다. 높음 이상의 미해결 위험은 없습니다.",
+  "en": "It was verified only for one user on their own computer (bound to 127.0.0.1), with their own Claude or ChatGPT account, assessing and learning on targets they own or are authorized to test. Whether distributing the AI boarding feature to other people fits the AI providers' terms is unconfirmed. Not verified as an internet-facing server, a shared multi-user service, or for assessing production networks. No open high or critical risks."
  },
  "checks": [
   {
@@ -876,7 +876,7 @@
    "id": "SEC-12",
    "severity": "medium",
    "state": "fixed",
-   "fixed_in": "1.5.0-dev",
+   "fixed_in": "1.5.0",
    "retest": "PASS",
    "type": {
     "ko": "작업 취소 경쟁 조건",
@@ -895,7 +895,7 @@
    "id": "SEC-13",
    "severity": "medium",
    "state": "fixed",
-   "fixed_in": "1.5.0-dev",
+   "fixed_in": "1.5.0",
    "retest": "PASS",
    "type": {
     "ko": "AI에 공유되는 자료 범위",
@@ -914,7 +914,7 @@
    "id": "SEC-14",
    "severity": "medium",
    "state": "fixed",
-   "fixed_in": "1.5.0-dev",
+   "fixed_in": "1.5.0",
    "retest": "PASS",
    "type": {
     "ko": "AI CLI 프로세스 격리 없음",
@@ -933,7 +933,7 @@
    "id": "SEC-15",
    "severity": "medium",
    "state": "fixed",
-   "fixed_in": "1.5.0-dev",
+   "fixed_in": "1.5.0",
    "retest": "PASS",
    "type": {
     "ko": "AI 세션 시작·승인 경쟁 조건",
@@ -952,7 +952,7 @@
    "id": "SEC-16",
    "severity": "low",
    "state": "fixed",
-   "fixed_in": "1.5.0-dev",
+   "fixed_in": "1.5.0",
    "retest": "PASS",
    "type": {
     "ko": "강제 종료·만료 뒤 남는 AI CLI",
@@ -971,7 +971,7 @@
    "id": "SEC-17",
    "severity": "low",
    "state": "fixed",
-   "fixed_in": "1.5.0-dev",
+   "fixed_in": "1.5.0",
    "retest": "PASS",
    "type": {
     "ko": "AI CLI의 부가 통신과 잔여 로그",
@@ -990,7 +990,7 @@
    "id": "SEC-18",
    "severity": "low",
    "state": "fixed",
-   "fixed_in": "1.5.0-dev",
+   "fixed_in": "1.5.0",
    "retest": "PASS",
    "type": {
     "ko": "잘못된 입력 처리",
@@ -1009,7 +1009,7 @@
    "id": "SEC-19",
    "severity": "medium",
    "state": "fixed",
-   "fixed_in": "1.5.0-dev",
+   "fixed_in": "1.5.0",
    "retest": "PASS",
    "type": {
     "ko": "AI에 전달된 비밀값(가림 누락)",
@@ -1028,7 +1028,7 @@
    "id": "SEC-20",
    "severity": "medium",
    "state": "fixed",
-   "fixed_in": "1.5.0-dev",
+   "fixed_in": "1.5.0",
    "retest": "PASS",
    "type": {
     "ko": "AI CLI 격리 범위가 넓음",
@@ -1047,7 +1047,7 @@
    "id": "SEC-21",
    "severity": "low",
    "state": "fixed",
-   "fixed_in": "1.5.0-dev",
+   "fixed_in": "1.5.0",
    "retest": "PASS",
    "type": {
     "ko": "가져온 결과의 호스트 IP가 AI에 전달됨",

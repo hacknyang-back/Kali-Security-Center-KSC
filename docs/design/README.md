@@ -72,7 +72,7 @@ KSC의 진단·교육 기능은 그대로 두고 **화면 계층만** 바꿨다.
 
 ## 9. main 통합 (2026-12-12)
 - `kali-security-center-ai`의 `main`을 단일 개발 기준선으로 만들었다. AI 개발·디자인 브랜치(`feature/hacknyang-design-system`, AI 커밋 위에 쌓임)에서 임시 브랜치 `integration/ai-design`을 만들고, 공개 master 위에 디자인만 체리픽해 올려 두었던 `main`(`793b78a`: README·스크린샷·STEP 11 기록)을 **병합 커밋으로 합쳤다.** 이력은 재작성하지 않았고 두 브랜치는 보존한다.
-- **충돌 해결**: 제품·테스트 코드의 충돌은 없었다(`ksc/`·`tests/`는 디자인 브랜치와 동일). `ksc/app.py`는 AI 세션 객체와 `scope_n`을 모두 유지, `scripts/design_shots.py`는 IP 마스킹 + `/ai` 화면 포함, README·CHANGELOG·PROJECT_STATUS는 두 기록을 합쳐 AI의 실제 상태(개발 완료·미공개)로 정리, 캡처 이미지는 통합 빌드로 다시 촬영했다. `SHA256SUMS`는 `scripts/make_checksums.sh`로 다시 만들었다.
+- **충돌 해결**: 제품·테스트 코드의 충돌은 없었다(`ksc/`·`tests/`는 디자인 브랜치와 동일). `ksc/app.py`는 AI 세션 객체와 `scope_n`을 모두 유지, `scripts/design_shots.py`는 IP 마스킹 + `/ai` 화면 포함, README·CHANGELOG·PROJECT_STATUS는 두 기록을 합쳐 AI의 실제 상태(당시 기준: 개발 완료·미공개)로 정리, 캡처 이미지는 통합 빌드로 다시 촬영했다. `SHA256SUMS`는 `scripts/make_checksums.sh`로 다시 만들었다.
 - **통합 코드 검증**: 자동 테스트 377개 통과(AI 테스트 포함, 비활성화·스킵 없음). 브라우저: 30개 화면 이미지 로딩 문제 0(`<img>` 34, SVG `<image>` 6), AI 탑승 센터 포함 전체 캡처 sweep(ko/en·다크/라이트·1440/420, 프로젝트 있음/없음)에서 콘솔·HTTP 오류와 가로 넘침 0, 키보드 포커스·테마/언어 전환·레일 접기·모바일 메뉴 동작. AI 경계: 로그인 없는 `/ai`는 로그인으로 이동(303), 토큰 없는/잘못된 `/api/mcp`는 401.
 - **하지 않은 것**: 실제 AI 세션(구독 사용량 소비)은 시작하지 않았다. AI 세션 동작은 기존 AI 자동 테스트와 이전 실연동 기록(`docs/AI_BOARDING.md`)에 의존한다. STEP 09-A·1.4.2의 보안 검증은 이번 통합 뒤 다시 실행하지 않았다.
 
