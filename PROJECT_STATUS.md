@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` (1.5.0) · Updated: 2026-12-22
+Version: see `VERSION` (1.5.0, 최신 정식 버전 · 이 브랜치의 개선은 릴리스 전) · Updated: 2026-12-22
 
 ## 개발 진행도 (Roadmap)
 
@@ -22,6 +22,7 @@ Version: see `VERSION` (1.5.0) · Updated: 2026-12-22
 | 11-A | 재검증 신뢰성 · OSINT 8종 · 검증 상태 표현 · 근거 흐름 | Completed (2026-12-15, 진단 판단 코드 변경 · CHANGELOG) |
 | 11-B | HackNyang KSC Scout UI 개편 (Scout 블루 · 디자인 체계 패키지 정식 배치) | Completed (2026-12-15, UI만 변경 · docs/design/README.md §10) |
 | 12 | KSC v1.5.0 정식 릴리스 | Completed (2026-12-16) — 이 저장소(`kali-security-center-ai`)가 KSC 공식 저장소. 점검·결과는 README "이번 버전의 검증 범위"와 CHANGELOG 맨 위 |
+| 13 | HKC 기반 개선 — 범위·격리·안정성·결과 정확성 | In progress (2026-12-22, `improvement/hkc-20261222` 브랜치, 릴리스 전) — 자동 테스트 655개 통과·기존 실패 4개, 독립 검토 4회, 실제 Kali 검증 NOT TESTED · docs/verification/IMPROVEMENT_2026-12-22.md |
 
 AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. AI 이전의 이전 안정 버전 v1.4.2(`kali-security-center` 저장소)에는 AI 기능이 없다. 이 저장소(`kali-security-center-ai`)가 KSC 공식 저장소이고 최신 정식 버전은 v1.5.0이다(AI 탑승 포함). 이전 버전 v1.4.2는 `kali-security-center` 저장소에 있다.
 
@@ -112,7 +113,7 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 - BloodHound·Kismet·MobSF 가져오기: 미구현(PingCastle·airodump로 대표), Netdiscover: ARP raw 권한 필요 → nmap ARP 탐색으로 대체
 
 ## 다음 작업
-**개선(2026-12-22, `improvement/hkc-20261222` 브랜치, 릴리스 전):** 제외 대상 · 프로젝트 격리 · 종료 정리(AUD-02 보완) · 결과 판단 · 깨진 기록 · 화면 숫자. 자동 시험 655개 통과(커널 6.8·nmap 없는 VM, 환경 때문에 4개 실패). 결과·달라진 동작·한계: docs/verification/IMPROVEMENT_2026-12-22.md
+**개선(2026-12-22, `improvement/hkc-20261222` 브랜치, 릴리스 전):** 제외 대상 · 프로젝트 격리 · 종료 정리(AUD-02 보완) · 결과 판단 · 깨진 기록 · 화면 숫자. 자동 시험 655개 통과(커널 6.8·nmap 없는 VM, 환경 때문에 4개 실패, 개선 전에도 같은 4개). 독립 검토 4회, 필수 수정 9건 모두 반영. 실제 Kali 검증은 NOT TESTED. 결과·달라진 동작·한계: docs/verification/IMPROVEMENT_2026-12-22.md
 1. 같은 문서의 'Kali에서 확인할 것' 13개를 Kali에서 확인한다(특히 바뀐 WhatWeb·Nuclei·Nikto 명령, Nuclei 실패율 기준)
 2. 그 결과를 보고 main 병합·버전·태그·릴리스를 정하고, 그때 `SHA256SUMS`를 다시 만든다
 3. 다음 개선 묶음은 그 뒤에 정한다
