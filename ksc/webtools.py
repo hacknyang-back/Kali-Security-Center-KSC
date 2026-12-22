@@ -32,6 +32,25 @@ def _origin(t):
     return f"{t.scheme}://{t.host}:{t.port}"
 
 
+def _pinned(t, flag):
+    """-> (URL with the verified IP, args and explanations that still name the virtual host). These tools look names up themselves,
+    so a name in the URL could lead to an address the scope check never saw."""
+    if t.host == t.ips[0]:
+        return t.value, [], []
+    ip = f"[{t.ips[0]}]" if ":" in t.ips[0] else t.ips[0]
+    netloc, path = t.value.split("/", 3)[2:]
+    head = f"Host: {netloc}"
+    return f"{t.scheme}://{ip}{netloc[len(t.host):]}/{path}", [flag, head], [(f"{flag} '{head}'", "web.host")]
+
+
+def _comparable(new, old):
+    """False when the newer command may miss what the older one saw, so that not finding it is no proof of a fix: nuclei without
+    redirects, and nikto over HTTPS without the site name in TLS (over HTTP, address + Host header is the same request)."""
+    a, b = str(new.get("argv") or ""), str(old.get("argv") or "")
+    named = str(new.get("target") or "").lower().startswith("https:") and new.get("tool") == "nikto"
+    return ('"-dr"' in b or '"-dr"' not in a) and not (named and '"Host: ' in a and '"Host: ' not in b)
+
+
 def _ctx(job):
     """Rebuild target facts for parsing from the stored job (target was validated at submit time)."""
     scheme, host, port, _ = scope._split_url(job["target"])
@@ -246,9 +265,10 @@ class WhatWeb:
     OPTIONS = []
 
     def build(self, t, o):
-        argv = ["whatweb", "-a", "1", "--color=never", "--follow-redirect=never", "-U", UA, "--log-json=whatweb.json", t.value]
+        url, host, hx = _pinned(t, "--header")
+        argv = ["whatweb", "-a", "1", "--color=never", "--follow-redirect=never", "-U", UA, *host, "--log-json=whatweb.json", url]
         return argv, [("-a 1", "whatweb.a1"), ("--follow-redirect=never", "whatweb.noredir"),
-                      ("--log-json=whatweb.json", "whatweb.json"), (t.value, "curl.url")]
+                      *hx, ("--log-json=whatweb.json", "whatweb.json"), (url, "curl.url")]
 
     def parse(self, job, out: Path):
         f = out / "whatweb.json"
@@ -276,9 +296,10 @@ class Nuclei:
     PROFILE_TAGS = {"quick": "misconfig,exposure,tech,headers,ssl", "cve": "cve"}
 
     def build(self, t, o):
-        argv = ["nuclei", "-u", t.value, "-jsonl", "-o", "nuclei.jsonl", "-or", "-etags", self.EXCLUDED, "-ni", "-duc",
+        url, host, hx = _pinned(t, "-H")
+        argv = ["nuclei", "-u", url, *host, *(["-sni", t.host] if host else []), "-dr", "-jsonl", "-o", "nuclei.jsonl", "-or", "-etags", self.EXCLUDED, "-ni", "-duc",
                 "-nc", "-rl", "20", "-timeout", "10", "-stats", "-si", "15"]
-        ex = [("-u", "nuclei.u"), ("-jsonl -o nuclei.jsonl", "nuclei.jsonl"), ("-or", "nuclei.or"),
+        ex = [("-u", "nuclei.u"), *hx, *([("-sni " + t.host, "nuclei.sni")] if host else []), ("-dr", "nuclei.dr"), ("-jsonl -o nuclei.jsonl", "nuclei.jsonl"), ("-or", "nuclei.or"),
               ("-etags " + self.EXCLUDED, "nuclei.etags"), ("-ni", "nuclei.ni"), ("-duc", "nuclei.duc"),
               ("-rl 20", "nuclei.rl"), ("-stats -si 15", "nuclei.stats")]
         if o["profile"] in self.PROFILE_TAGS:
@@ -314,18 +335,18 @@ class Nuclei:
                 remediation=info.get("remediation", "") or "",
                 cve=",".join(cl.get("cve-id") or []).upper(), cwe=",".join(cl.get("cwe-id") or []).upper(),
                 cvss=str(cl.get("cvss-score") or ""), kb_id=nuclei_kb(r)))
-        s = {"findings": len(seen), "by_severity": count}
         st = _nuclei_stats(txt := _output(out))
+        s = {"findings": len(seen), "by_severity": count, **st}
         dead = "unresponsive" in txt
         if not seen and st["requests"] and (dead or st["errors"] >= st["requests"]) and job.get("status") == "success":
             return {**s, "error": "no_response"}  # nuclei exits 0 when the target never answered
-        return _finish(self, job, ctx, seen, s, complete=f.exists() and st["requests"] > st["errors"] and not dead)
+        return _finish(self, job, ctx, seen, s, complete=f.exists() and 0 < st["requests"] >= st["errors"] * 10 and not dead)  # shortcut: 10% is provisional, set it from normal runs on Kali
 
     def covers(self, f, new, old):
         n, o = new["options"], old["options"]
         if not {"profile", "info"} <= n.keys() & o.keys():
             return False
-        return n["profile"] in (o["profile"], "full") and (n["info"] or not o["info"])
+        return _comparable(new, old) and n["profile"] in (o["profile"], "full") and (n["info"] or not o["info"])
 
 
 def _nuclei_stats(txt: str) -> dict:
@@ -365,9 +386,10 @@ class Nikto:
     OPTIONS = [{"name": "maxtime", "kind": "select", "choices": ["5m", "10m", "20m"], "default": "10m"}]
 
     def build(self, t, o):
-        argv = ["nikto", "-h", t.value, "-Format", "json", "-o", "nikto.json", "-Tuning", self.TUNING,
+        url, host, hx = _pinned(t, "-Add-header")  # not -vhost: nikto opens its first connection to that name
+        argv = ["nikto", "-h", url, *host, "-Format", "json", "-o", "nikto.json", "-Tuning", self.TUNING,
                 "-maxtime", o["maxtime"], "-nointeractive", "-ask", "no", "-useragent", UA]
-        return argv, [("-h", "nikto.h"), ("-Format json -o nikto.json", "nikto.json"),
+        return argv, [("-h", "nikto.h"), *hx, ("-Format json -o nikto.json", "nikto.json"),
                       ("-Tuning " + self.TUNING, "nikto.tuning"), ("-maxtime " + o["maxtime"], "nikto.maxtime"),
                       ("-nointeractive -ask no", "nikto.noint")]
 
@@ -412,7 +434,7 @@ class Nikto:
                        complete=bool(re.search(r"^\+ \d+ requests: ", txt, re.M)) and "Scan terminated" not in txt)
 
     def covers(self, f, new, old):
-        return True  # fixed -Tuning; -maxtime only matters when it cuts the run short, and that run is never complete
+        return _comparable(new, old)  # fixed -Tuning; -maxtime only matters when it cuts the run short, and that run is never complete
 
 
 TOOLS = {t.id: t for t in (WebCheck(), SSLScan(), WhatWeb(), Nuclei(), Nikto())}

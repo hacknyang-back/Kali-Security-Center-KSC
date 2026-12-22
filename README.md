@@ -1,7 +1,7 @@
 <div align="center">
 
 **KSC 공식 저장소, 최신 정식 버전 v1.5.0**<br>
-<sub>이전 버전: v1.4.2 (AI 이전, [`kali-security-center` 저장소](https://github.com/hacknyang-back/kali-security-center))</sub>
+<sub>이전 버전: v1.4.2 (AI 이전, 비공개 저장소 `kali-security-center`)</sub>
 
 <img src="docs/screenshots/scout-banner.webp" alt="HackNyang KSC Scout — Kali Security Center" width="100%">
 
@@ -162,7 +162,7 @@ KSC_PORT=8001 ./run.sh
 
 | 하고 싶은 일 | 명령 (저장소 폴더에서) |
 | --- | --- |
-| 종료 | 실행 중인 터미널에서 `Ctrl+C`, 또는 다른 터미널에서 `./run.sh --stop` |
+| 종료 | 실행 중인 터미널에서 `Ctrl+C`, 또는 다른 터미널에서 `./run.sh --stop`. **터미널 창을 닫거나 SSH가 끊겨도 KSC와 진행 중인 진단이 함께 끝납니다**(`nohup ./run.sh &`로 띄우면 계속 돕니다) |
 | 다시 실행 | `KSC_PORT=8001 ./run.sh` |
 | 재시작 | `KSC_PORT=8001 ./run.sh --restart` |
 | 비밀번호 재설정 | `./run.sh --reset-password` |

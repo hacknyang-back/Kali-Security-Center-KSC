@@ -8,7 +8,7 @@
   {% endcall %}
 {% endmacro %}
 {% block content %}
-<div class="page-head"><div class="grow"><div class="crumb">{{ m.icon('wrench','sm') }} {{ t('navg.' ~ nav_group) }}</div><h1>{{ t('nav.remediation') }}</h1><p>{{ t('rem.desc') }}</p></div></div>
+<div class="page-head"><div class="grow"><div class="crumb">{{ m.icon('wrench','sm') }} {{ t('navg.' ~ nav_group) }}</div><h1>{{ t('nav.remediation') }}</h1><p>{{ t('rem.desc') }}</p>{% if s %}{{ m.counts(s.counts) }}{% endif %}</div></div>
 {% if not project %}{{ m.demo_banner() }}
 <div class="split">
   <div>

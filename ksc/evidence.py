@@ -40,15 +40,19 @@ def store(project_id, name, src: Path, source, actor) -> dict:
     """Move a file into the evidence store read-only and record its intake hash."""
     # "." / ".." would turn the destination into a directory (the evidence/<id> folder itself or the whole store)
     name = SAFE.sub("_", os.path.basename(name or "")).lstrip(".")[:120] or "evidence"
-    eid = db.run("INSERT INTO evidence(project_id,name,created,actor,source) VALUES(?,?,?,?,?)", project_id, name, time.time(), actor, source)
+    with src.open("rb") as f:
+        kind = "pcap" if f.read(4) in PCAP_MAGIC else "file"
+    eid = db.run("INSERT INTO evidence(project_id,name,created,actor,source,sha256,size,magic,mime,kind) VALUES(?,?,?,?,?,?,?,?,?,?)", project_id, name,
+                 time.time(), actor, source, sha256(src), src.stat().st_size, _file([], src), _file(["--mime-type"], src), kind)
     dest = db.DATA_DIR / "evidence" / str(eid) / name
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    os.replace(src, dest)
-    os.chmod(dest, 0o444)
-    head = dest.open("rb").read(4)
-    kind = "pcap" if head in PCAP_MAGIC else "file"
-    db.run("UPDATE evidence SET path=?, sha256=?, size=?, magic=?, mime=?, kind=? WHERE id=?",
-           str(dest), sha256(dest), dest.stat().st_size, _file([], dest), _file(["--mime-type"], dest), kind, eid)
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(src, dest)
+        os.chmod(dest, 0o444)
+        db.run("UPDATE evidence SET path=? WHERE id=?", str(dest), eid)
+    except Exception:
+        db.run("DELETE FROM evidence WHERE id=?", eid)  # no file, no record
+        raise
     db.audit(actor, "evidence_intake", f"#{eid} {name} ({source})")
     return db.one("SELECT * FROM evidence WHERE id=?", eid)
 
@@ -70,7 +74,8 @@ async def intake(project_id, upload, actor) -> dict:
 
 
 def verify(ev) -> bool:
-    return Path(ev["path"]).exists() and sha256(Path(ev["path"])) == ev["sha256"]
+    """False also for a row an interrupted intake left without a path or hash."""
+    return bool(ev["path"] and ev["sha256"]) and Path(ev["path"]).is_file() and sha256(Path(ev["path"])) == ev["sha256"]
 
 
 def _ev(job):
@@ -188,6 +193,8 @@ class Capture:
 
     def build(self, t, o):
         iface = o["iface"]
+        if not t.ips:  # a network: the filter below is for one host
+            raise OptionError("single_host")
         ip = t.ips[0]
         filt = f"host {ip}"  # only traffic to/from the verified in-scope IP
         argv = ["dumpcap", "-i", iface, "-f", filt, "-a", f"duration:{o['duration']}", "-a", "filesize:51200", "-q", "-w", "capture.pcapng"]

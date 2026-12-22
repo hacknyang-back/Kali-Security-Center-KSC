@@ -14,7 +14,8 @@
     <select name="tool" style="max-width:150px"><option value="">{{ t('finding.tool') }}: {{ t('all') }}</option>{% for tl in ['nuclei','nikto','webcheck','sslscan'] %}<option value="{{ tl }}" {% if tool == tl %}selected{% endif %}>{{ tl }}</option>{% endfor %}</select>
     <button class="btn">{{ m.icon('search','sm') }} {{ t('filter') }}</button>
   </form>
-  {% include '_findings_table.html' %}
+  {% if not rows and (q or sev or status or tool) %}<p class="help" data-clear-filter>{{ t('findings.nomatch') }} <a class="btn sm" href="/vulns">{{ t('filter.clear') }}</a></p>
+  {% else %}{% include '_findings_table.html' %}{% endif %}
 </section>{% endif %}
 
 <div class="split">

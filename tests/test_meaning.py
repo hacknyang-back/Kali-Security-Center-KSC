@@ -131,7 +131,7 @@ def test_failed_job_that_still_reported_findings_is_partial(project):
 def test_report_formats_only_gain_fields(project):
     suspected(project)
     d = json.loads(reports.to_json(reports.data(project, "ko")))
-    assert set(d) == {"generator", "generated", "project", "scope", "assets", "findings", "jobs", "severity", "status", "open_services", "coverage"}
+    assert set(d) == {"generator", "generated", "project", "scope", "assets", "findings", "jobs", "severity", "status", "open_services", "coverage", "counts", "open_severity"}
     assert d["findings"][0]["status"] == "suspected" and set(d["status"]) == set(findings.STATUSES)  # codes, not labels
     assert set(d["jobs"][0]) == {"id", "tool", "target", "display_cmd", "status", "exit_code", "started", "finished"}
     head = next(csv.reader(io.StringIO(reports.to_csv(reports.data(project, "ko")))))

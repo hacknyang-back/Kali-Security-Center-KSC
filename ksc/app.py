@@ -9,10 +9,10 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 from fastapi import HTTPException, FastAPI, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -88,6 +88,26 @@ def current_project(req: Request):
     return p or db.one("SELECT * FROM projects ORDER BY id DESC LIMIT 1")
 
 
+class ProjectChanged(Exception):
+    pass
+
+
+def shown_project(req: Request, shown):
+    """The selected project, if it is the one the requesting page showed. Another tab may have selected a different one since:
+    then nothing may run or be stored under it. `shown` comes from <body data-project>; empty means the page had no project."""
+    p = current_project(req)
+    if str(shown or "") != str(p["id"] if p else ""):
+        raise ProjectChanged
+    return p
+
+
+@app.exception_handler(ProjectChanged)
+def project_changed(req: Request, _exc):
+    if req.url.path.startswith("/api/"):
+        return err(req, "scope.project_changed", 409)
+    return RedirectResponse(f"/easy/{req.path_params['sid']}?e=project_changed", status_code=303)  # Easy Center's own forms
+
+
 def fmt_ts(ts):
     return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S") if ts else "-"
 
@@ -113,7 +133,7 @@ def page(req: Request, name: str, **ctx):
     ctx.update(p, request=req, sess=req.state.sess, version=VERSION, nav=NAV,
                t=lambda k, **kw: i18n.t(lang, k, **kw), L=lambda o: i18n.L(o, lang),
                untranslated=lambda o: i18n.missing(o, lang),
-               project=(proj := current_project(req)), scope_n=(db.one("SELECT COUNT(*) n FROM scope WHERE project_id=? AND exclude=0", proj["id"])["n"] if proj else 0), projects=db.q("SELECT id,name FROM projects ORDER BY id DESC"),
+               project=(proj := ctx.get("project") or current_project(req)), scope_n=(db.one("SELECT COUNT(*) n FROM scope WHERE project_id=? AND exclude=0", proj["id"])["n"] if proj else 0), projects=db.q("SELECT id,name FROM projects ORDER BY id DESC"),
                ai=agent.current(), path=req.url.path, nav_group=nav_group(req.url.path), fmt_ts=fmt_ts, fmt_dur=fmt_dur, fmt_bytes=fmt_bytes, severities=SEVERITIES,
                outcome=reports.outcome, port_card=content.port_card, card=content.get, samples=content.samples, ftitle=lambda f: findings.title(f, lang),
                area_tools=tools.for_area, area_comps=lambda a: [c for c in content.comparisons()
@@ -259,11 +279,13 @@ def stats(pid):
          "jobs_running": db.one("SELECT COUNT(*) n FROM jobs WHERE project_id=? AND status IN ('queued','running')", pid)["n"],
          "jobs_total": db.one("SELECT COUNT(*) n FROM jobs WHERE project_id=?", pid)["n"],
          "scope": db.one("SELECT COUNT(*) n FROM scope WHERE project_id=? AND exclude=0", pid)["n"]}
-    sev = {r["severity"]: r["n"] for r in db.q("""SELECT severity, COUNT(*) n FROM findings WHERE project_id=?
-               AND is_sample=0 AND status!='false_positive' GROUP BY severity""", pid)}
-    s["sev"] = [(k, sev.get(k, 0)) for k in SEVERITIES]
+    # sev: still open. sev_all: the "findings" tile, which counts everything except false positives
+    for key, cond in (("sev", findings.OPEN_SQL), ("sev_all", "is_sample=0 AND status!='false_positive'")):
+        sev = {r["severity"]: r["n"] for r in db.q(f"SELECT severity, COUNT(*) n FROM findings WHERE project_id=? AND {cond} GROUP BY severity", pid)}
+        s[key] = [(k, sev.get(k, 0)) for k in SEVERITIES]
     st = {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM findings WHERE project_id=? AND is_sample=0 GROUP BY status", pid)}
-    s["remed"] = st
+    s["remed"], s["counts"] = st, findings.counts(st)
+    s["open"] = s["counts"]["open"]
     return s
 
 
@@ -271,20 +293,20 @@ def stats(pid):
 def dashboard(req: Request):
     p = current_project(req)
     pid = p["id"] if p else None
-    assets = db.q("""SELECT a.*, (SELECT COUNT(*) FROM services s WHERE s.asset_id=a.id AND s.state='open') open_ports,
-                     (SELECT COUNT(*) FROM findings f WHERE f.asset_id=a.id AND f.status NOT IN ('false_positive','resolved','reverified')) findings
+    assets = db.q(f"""SELECT a.*, (SELECT COUNT(*) FROM services s WHERE s.asset_id=a.id AND s.state='open') open_ports,
+                     (SELECT COUNT(*) FROM findings f WHERE f.asset_id=a.id AND {findings.OPEN_SQL}) findings
                      FROM assets a WHERE a.project_id=? AND a.is_sample=0 ORDER BY a.ip""", pid) if pid else []
     for a in assets:
         a["ports"] = db.q("SELECT port, proto, name FROM services WHERE asset_id=? AND state='open' ORDER BY port", a["id"])
-    top_ports = db.q("""SELECT s.port, s.proto, MAX(s.name) name, COUNT(*) n FROM services s JOIN assets a ON a.id=s.asset_id
+    top_ports = db.q("""SELECT s.port, s.proto, IFNULL(MAX(s.name),'') name, COUNT(*) n FROM services s JOIN assets a ON a.id=s.asset_id
                         WHERE a.project_id=? AND s.state='open' AND a.is_sample=0 GROUP BY s.port, s.proto ORDER BY n DESC, s.port LIMIT 8""", pid) if pid else []
     jobs = db.q("SELECT * FROM jobs WHERE project_id=? ORDER BY id DESC LIMIT 6", pid) if pid else []
-    findings = db.q("""SELECT * FROM findings WHERE project_id=? AND is_sample=0 AND status!='false_positive'
+    recent = db.q("""SELECT * FROM findings WHERE project_id=? AND is_sample=0 AND status!='false_positive'
                        ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, last_seen DESC LIMIT 6""", pid) if pid else []
     cat = tools.catalog()
     toolsum = {mo: (sum(1 for t in cat if t["mode"] == mo and t["installed"]), sum(1 for t in cat if t["mode"] == mo)) for mo in tools.MODES}
     return page(req, "dashboard.html", s=stats(pid), assets=assets, top_ports=top_ports, jobs=jobs,
-                findings=findings, toolsum=toolsum, coverage=reports.coverage(pid) if pid else [], topo=topology(assets), sys=sysinfo.snapshot(), active=active_jobs())
+                findings=recent, toolsum=toolsum, coverage=reports.coverage(pid) if pid else [], topo=topology(assets), sys=sysinfo.snapshot(), active=active_jobs())
 
 
 def active_jobs():
@@ -314,10 +336,10 @@ def topology(assets):
 # ---------- projects & scope ----------
 @app.get("/projects", response_class=HTMLResponse)
 def projects(req: Request):
-    rows = db.q("""SELECT p.*, (SELECT COUNT(*) FROM scope s WHERE s.project_id=p.id AND s.exclude=0) scope_n,
+    rows = db.q(f"""SELECT p.*, (SELECT COUNT(*) FROM scope s WHERE s.project_id=p.id AND s.exclude=0) scope_n,
                    (SELECT COUNT(*) FROM assets a WHERE a.project_id=p.id) assets_n,
                    (SELECT COUNT(*) FROM jobs j WHERE j.project_id=p.id) jobs_n,
-                   (SELECT COUNT(*) FROM findings f WHERE f.project_id=p.id AND f.status!='false_positive') findings_n
+                   (SELECT COUNT(*) FROM findings f WHERE f.project_id=p.id AND {findings.OPEN_SQL}) findings_n
                    FROM projects p ORDER BY p.id DESC""")
     return page(req, "projects.html", rows=rows)
 
@@ -327,7 +349,7 @@ def project_create(req: Request, name: str = Form(...), purpose: str = Form(""),
     name = name.strip()[:100]
     if not name:
         return RedirectResponse("/projects", status_code=303)
-    pid = db.run("INSERT INTO projects(name,purpose,description,created) VALUES(?,?,?,?)",
+    pid = db.run(f"INSERT INTO projects(id,name,purpose,description,created) VALUES({db.next_id('projects')},?,?,?,?)",
                  name, purpose[:300], description[:2000], time.time())
     db.audit(req.state.sess["username"], "project_create", name)
     r = RedirectResponse(easy.safe_next(next, f"/projects/{pid}"), status_code=303)
@@ -344,7 +366,7 @@ def project_detail(req: Request, pid: int, e: str = "", v: str = ""):
     for s in sc:
         s["pinned"] = json.loads(s["pinned"] or "[]")
     jobs = db.q("SELECT * FROM jobs WHERE project_id=? ORDER BY id DESC LIMIT 10", pid)
-    r = page(req, "project.html", p=p, scope=sc, jobs=jobs, s=stats(pid), error=e, errval=v)
+    r = page(req, "project.html", project=p, p=p, scope=sc, jobs=jobs, s=stats(pid), error=e, errval=v)
     r.set_cookie("project", str(pid), samesite="strict")
     return r
 
@@ -372,6 +394,8 @@ def project_delete(req: Request, pid: int, confirm: str = Form("")):
         for d in dirs:  # only a per-item folder (jobs/<id>, evidence/<id>), never a whole store or anything outside it
             if d and Path(d).resolve().parent in stores:
                 shutil.rmtree(d, ignore_errors=True)
+        db.keep_last_id("jobs")
+        db.keep_last_id("projects")
         db.run("DELETE FROM jobs WHERE project_id=?", pid)
         db.run("DELETE FROM evidence WHERE project_id=?", pid)
         db.run("DELETE FROM easy_progress WHERE project_id=?", pid)
@@ -411,7 +435,7 @@ async def scope_check(req: Request):
     if not p:
         return err(req, "no_project")
     try:
-        t = scope.check(p["id"], str(body.get("target", "")), want=body.get("want", "host"))
+        t = await run_in_threadpool(scope.check, p["id"], str(body.get("target", "")), want=body.get("want", "host"))
         return {"ok": True, "value": t.value, "ips": t.ips, "excludes": t.excludes}
     except scope.ScopeError as e:
         return err(req, f"scope.{e}")
@@ -423,7 +447,7 @@ def assets(req: Request, q: str = "", sort: str = "ip"):
     p = current_project(req)
     order = {"ip": "a.ip", "last": "a.last_seen DESC", "ports": "open_ports DESC", "risk": "findings DESC"}.get(sort, "a.ip")
     rows = db.q(f"""SELECT a.*, (SELECT COUNT(*) FROM services s WHERE s.asset_id=a.id AND s.state='open') open_ports,
-                   (SELECT COUNT(*) FROM findings f WHERE f.asset_id=a.id AND f.status NOT IN ('false_positive','resolved','reverified')) findings,
+                   (SELECT COUNT(*) FROM findings f WHERE f.asset_id=a.id AND {findings.OPEN_SQL}) findings,
                    (SELECT GROUP_CONCAT(port, ', ') FROM (SELECT port FROM services s WHERE s.asset_id=a.id AND s.state='open' ORDER BY port)) portlist
                    FROM assets a WHERE a.project_id=? AND (a.ip LIKE ? OR IFNULL(a.hostname,'') LIKE ? OR IFNULL(a.os,'') LIKE ?)
                    ORDER BY {order}""", p["id"] if p else 0, f"%{q}%", f"%{q}%", f"%{q}%")
@@ -432,14 +456,15 @@ def assets(req: Request, q: str = "", sort: str = "ip"):
 
 @app.get("/assets/{aid}", response_class=HTMLResponse)
 def asset_detail(req: Request, aid: int):
-    a = db.one("SELECT * FROM assets WHERE id=?", aid)
+    p = current_project(req)
+    a = db.one("SELECT * FROM assets WHERE id=? AND project_id=?", aid, p["id"]) if p else None
     if not a:
         return RedirectResponse("/assets", status_code=303)
     svcs = db.q("SELECT * FROM services WHERE asset_id=? ORDER BY proto, port", aid)
     findings = db.q("SELECT * FROM findings WHERE asset_id=? ORDER BY last_seen DESC", aid)
     jobs = db.q("SELECT * FROM jobs WHERE project_id=? AND (target=? OR target LIKE '%/%') ORDER BY id DESC LIMIT 10",
                 a["project_id"], a["ip"])
-    return page(req, "asset.html", a=a, svcs=svcs, findings=findings, jobs=jobs)
+    return page(req, "asset.html", a=a, unseen=nmap.unseen(a), svcs=svcs, findings=findings, jobs=jobs)
 
 
 # ---------- network discovery ----------
@@ -459,9 +484,9 @@ TOOLS = launch.TOOLS
 async def tool_preview(req: Request, tid: str):
     body = await json_body(req)
     lang = prefs(req)["lang"]
+    p = shown_project(req, body.get("project"))
     try:
-        p = current_project(req)
-        _, t, argv, ex, _ = launch.prepare(p, tid, body.get("target"), body.get("options"), demo_ok=True)
+        _, t, argv, ex, _ = await run_in_threadpool(launch.prepare, p, tid, body.get("target"), body.get("options"), demo_ok=True)
     except scope.ScopeError as e:
         return err(req, f"scope.{e}")
     except nmap.OptionError as e:
@@ -473,8 +498,9 @@ async def tool_preview(req: Request, tid: str):
 @app.post("/api/{tid}/run")
 async def tool_run(req: Request, tid: str):
     body = await json_body(req)
+    p = shown_project(req, body.get("project"))
     try:
-        return {"job": launch.submit(current_project(req), tid, body.get("target"), body.get("options"), req.state.sess["username"])}
+        return {"job": await run_in_threadpool(launch.submit, p, tid, body.get("target"), body.get("options"), req.state.sess["username"])}
     except scope.ScopeError as e:
         return err(req, f"scope.{e}")
     except nmap.OptionError as e:
@@ -491,7 +517,7 @@ def web_targets(pid):
         sch, rest = e["value"].split("://")
         host, port = rest.rsplit(":", 1)
         out.append(f"{sch}://{host}" + ("" if port == ("443" if sch == "https" else "80") else f":{port}") + "/")
-    for s in db.q("""SELECT a.ip, s.port, s.name FROM services s JOIN assets a ON a.id=s.asset_id WHERE a.project_id=? AND s.state='open'
+    for s in db.q("""SELECT a.ip, s.port, IFNULL(s.name,'') name FROM services s JOIN assets a ON a.id=s.asset_id WHERE a.project_id=? AND s.state='open'
                      AND (s.name LIKE '%http%' OR s.port IN (80,443,8000,8008,8080,8443,8888)) ORDER BY a.ip, s.port""", pid):
         sch = "https" if "ssl" in s["name"] or "https" in s["name"] or s["port"] in (443, 8443) else "http"
         host = f"[{s['ip']}]" if ":" in s["ip"] else s["ip"]
@@ -512,7 +538,7 @@ def finding_rows(pid, sev="", status="", tool="", q="", open_only=False):
         sql += " AND (title LIKE ? OR target LIKE ? OR IFNULL(cve,'') LIKE ? OR evidence LIKE ?)"
         args += [f"%{q}%"] * 4
     if open_only:
-        sql += " AND status NOT IN ('false_positive','resolved','reverified')"
+        sql += " AND " + findings.OPEN_SQL
     return db.q(sql + """ ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2
                           WHEN 'low' THEN 3 ELSE 4 END, last_seen DESC""", *args)
 
@@ -552,6 +578,15 @@ def web(req: Request, target: str = ""):
                      rows=list({r["id"]: r for r in rows}.values()))
 
 
+def rerun_of(tool, target):
+    """-> (where to check this again, True when that means importing a new result file)."""
+    if tool in TOOLS and tool != "dumpcap":
+        page_ = "/discovery" if tool == "nmap" else "/web" if tool in ("webcheck", "sslscan", "whatweb") else "/vulns"
+        return f"{page_}?target={quote(target, safe=':/')}", False
+    area = next((a for a, (_, kinds, tids) in AREAS.items() if tool in (*kinds, *tids)), "vulns")
+    return f"/{area}", tool in imports.KINDS
+
+
 def own_finding(req, fid):
     """The finding if it belongs to the selected project: a screen never mixes two projects."""
     p = current_project(req)
@@ -566,15 +601,14 @@ def finding_detail(req: Request, fid: int, verified: int = 0):
     ev = db.q("SELECT e.*, j.tool, j.display_cmd FROM finding_events e LEFT JOIN jobs j ON j.id=e.job_id WHERE finding_id=? ORDER BY e.id", fid)
     for e in ev:
         if e["kind"] == "status":
-            e["detail"] = json.loads(e["detail"])
+            e["detail"] = findings.status_detail(e["detail"])
     a = db.one("SELECT * FROM assets WHERE id=?", f["asset_id"]) if f["asset_id"] else None
     jobs = db.q("SELECT DISTINCT j.* FROM jobs j JOIN finding_events e ON e.job_id=j.id WHERE e.finding_id=? ORDER BY j.id", fid)
-    tool0 = f["source_tool"].split(",")[0]
-    rerun = "/web" if tool0 in ("webcheck", "sslscan", "whatweb") else "/vulns"
+    rerun, again = rerun_of(f["source_tool"].split(",")[0], f"{f['target']}/")
     trail = findings.trail(f)
     checked = next((e for e in trail["evidence"] if e["id"] == verified), None)
     return page(req, "finding.html", f=f, events=ev, trail=trail, checked=checked, checked_ok=bool(checked and evidence.verify(checked)), a=a, jobs=jobs, kb=content.get(f["kb_id"]) if f["kb_id"] else None,
-                statuses=findings.STATUSES, rerun=f"{rerun}?target={f['target']}/")
+                statuses=findings.STATUSES, rerun=rerun, reimport=again)
 
 
 @app.post("/findings/{fid}/status")
@@ -648,8 +682,8 @@ AREAS = {  # area -> (concept card, import kinds, tools whose jobs/findings belo
 
 
 @app.post("/api/evidence")
-async def evidence_upload(req: Request, f: UploadFile, kind: str = Form(...)):
-    p = current_project(req)
+async def evidence_upload(req: Request, f: UploadFile, kind: str = Form(...), project: str = Form("")):
+    p = shown_project(req, project)
     if not p:
         return err(req, "scope.no_project")
     if kind not in ("forensics", "pcap", *imports.KINDS):
@@ -683,8 +717,8 @@ def evidence_verify(req: Request, eid: int, next: str = Form("")):
 
 
 @app.post("/api/local/lynis")
-def lynis_run(req: Request):
-    p = current_project(req)
+async def lynis_run(req: Request):
+    p = shown_project(req, (await json_body(req)).get("project"))
     if not p:
         return err(req, "scope.no_project")
     if not tools.installed("lynis"):
@@ -774,20 +808,30 @@ def job_detail(req: Request, jid: int, compare: int = 0):
     jf = db.q("""SELECT f.*, e.kind ev, e.detail ev_detail FROM finding_events e JOIN findings f ON f.id=e.finding_id WHERE e.job_id=?
                  AND e.kind IN ('created','seen','reverified','regressed','not_detected','not_verified') ORDER BY e.kind IN ('not_detected','not_verified'), f.id""", jid)
     spec = TOOLS.get(j["tool"])
+    rerun, again = rerun_of(j["tool"], j["target"])
     return page(req, "job.html", j=j, hosts=hosts, diff=diff, others=others, compare=compare, jf=jf,
                 nmap_tool=tools.get("nmap"), tool_info=tools.get(spec.bin) if spec else None,
-                rerun=("/discovery" if j["tool"] == "nmap" else "/web" if j["tool"] in ("webcheck", "sslscan", "whatweb") else "/vulns"))
+                rerun=rerun, reimport=again)
+
+
+@app.get("/jobs/{jid}/output.txt")
+def job_output(jid: int):
+    """The whole log; the job page shows only its beginning."""
+    j = db.one("SELECT out_dir FROM jobs WHERE id=?", jid)
+    f = Path(j["out_dir"]) / "output.txt" if j and j["out_dir"] else None
+    return FileResponse(f, media_type="text/plain") if f and f.is_file() else Response("not found", status_code=404)
 
 
 @app.get("/api/jobs/{jid}")
 def job_api(jid: int, offset: int = 0):
-    j = db.one("SELECT id,status,exit_code,started,finished,error,summary FROM jobs WHERE id=?", jid)
+    j = db.one("SELECT id,status,exit_code,started,finished,error,summary,out_dir FROM jobs WHERE id=?", jid)
     if not j:
         return JSONResponse({"error": "not_found"}, status_code=404)
     j["outcome"] = reports.outcome(j)
     out, nxt = runner.tail(jid, max(0, offset))
+    log = Path(j.pop("out_dir") or "/nonexistent") / "output.txt"
     j["summary"] = json.loads(j["summary"]) if j["summary"] else None
-    return {**j, "output": out, "offset": nxt, "elapsed": fmt_dur(j["started"], j["finished"])}
+    return {**j, "output": out, "offset": nxt, "size": log.stat().st_size if log.is_file() else 0, "elapsed": fmt_dur(j["started"], j["finished"])}
 
 
 @app.post("/api/jobs/{jid}/cancel")
@@ -823,9 +867,7 @@ async def ai_start(req: Request):
     b = await json_body(req)
     if b.get("consent") is not True:  # project data goes to a cloud provider: an explicit choice every time
         return ai_err(req, "consent")
-    p = current_project(req)
-    if not p or b.get("project") != p["id"]:  # consent covers the project the page showed, not one selected since in another tab
-        return ai_err(req, "project")
+    p = shown_project(req, b.get("project"))  # consent covers the project the page showed, not one selected since in another tab
     goal = str(b.get("goal", "")).strip()[:4000]
     if not goal:
         return ai_err(req, "empty")
@@ -1153,11 +1195,12 @@ def easy_scenario(req: Request, sid: str, step: int = -1, job: int = 0):
 
 
 @app.post("/easy/{sid}/go")
-def easy_go(req: Request, sid: str, step: int = Form(...), key: str = Form(""), value: str = Form("")):
+def easy_go(req: Request, sid: str, step: int = Form(...), key: str = Form(""), value: str = Form(""), project: str = Form("")):
     """Move to `step`; marks the step being left as done and optionally stores a choice (net/node/url) after validating it."""
-    s, p = easy.BY_ID.get(sid), current_project(req)
+    s = easy.BY_ID.get(sid)
     if not s:
         return RedirectResponse("/easy", status_code=303)
+    p = shown_project(req, project)
     if not p:
         return RedirectResponse(f"/easy/{sid}?step={step}", status_code=303)
     prog = easy.progress(p["id"], sid)
@@ -1178,8 +1221,8 @@ def easy_go(req: Request, sid: str, step: int = Form(...), key: str = Form(""), 
 
 
 @app.post("/easy/{sid}/reset")
-def easy_reset(req: Request, sid: str):
-    p = current_project(req)
+def easy_reset(req: Request, sid: str, project: str = Form("")):
+    p = shown_project(req, project)
     if p:
         db.run("DELETE FROM easy_progress WHERE project_id=? AND scenario=?", p["id"], sid)
     return RedirectResponse(f"/easy/{sid}?step=0", status_code=303)

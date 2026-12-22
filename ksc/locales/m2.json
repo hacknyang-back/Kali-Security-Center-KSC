@@ -1,5 +1,6 @@
 {
 "err.opt.https_only": ["TLS 점검은 https:// URL에서만 가능합니다.", "TLS scanning needs an https:// URL."],
+"err.opt.single_host": ["이 도구는 대역이 아니라 장비 하나의 IP나 호스트명이 필요합니다.", "This tool needs one IP or hostname, not a network."],
 "err.opt.unknown_tool": ["지원하지 않는 도구입니다.", "Unsupported tool."],
 "err.opt.profile": ["허용되지 않는 프로필입니다.", "Profile not allowed."], "err.opt.maxtime": ["허용되지 않는 시간입니다.", "Time not allowed."], "err.opt.method": ["허용되지 않는 메서드입니다.", "Method not allowed."],
 
@@ -59,6 +60,8 @@
 "ex.sslscan.nocolour": ["색상 코드 제거", "No colour codes"], "ex.sslscan.xml": ["XML 결과 저장 → KSC가 파싱", "Write XML for KSC to parse"],
 "ex.sslscan.sni": ["TLS SNI에 원래 호스트명 전달 (가상 호스트 인증서 확인)", "Send the original hostname as SNI (virtual-host certificate)"], "ex.sslscan.target": ["검증된 IP:포트에 직접 연결", "Connect to the verified IP:port"],
 "ex.whatweb.a1": ["공격성 1: 요청 1회만 (stealthy)", "Aggression 1: a single request"], "ex.whatweb.noredir": ["리다이렉트를 따라가지 않음 (범위 이탈 방지)", "Do not follow redirects (stay in scope)"], "ex.whatweb.json": ["JSON 결과 저장", "Write JSON results"],
+"ex.web.host": ["확인된 IP로 접속하고 원래 이름은 Host 헤더로 전달 — DNS가 바뀌어도 다른 장비로 가지 않음. HTTPS에서 이름(SNI)으로 사이트를 고르는 서버는 기본 사이트로 답할 수 있음(WhatWeb·Nikto)", "Connect to the verified IP and send the original name in the Host header, so a DNS change cannot lead to another device. Over HTTPS, a server that picks the site by name (SNI) may answer with its default site (WhatWeb, Nikto)"],
+"ex.nuclei.sni": ["TLS에도 원래 이름을 전달 (가상 호스트)", "Send the original name in TLS too (virtual host)"], "ex.nuclei.dr": ["리다이렉트를 따라가지 않음 (범위 이탈 방지)", "Never follow redirects (they could leave the scope)"],
 "ex.nuclei.u": ["대상 URL", "Target URL"], "ex.nuclei.jsonl": ["결과를 JSON Lines 파일로 저장 → KSC가 파싱", "Write JSON Lines for KSC to parse"], "ex.nuclei.or": ["원본 요청/응답 생략 (민감 정보 저장 최소화)", "Omit raw request/response (store less sensitive data)"],
 "ex.nuclei.etags": ["침투적·DoS·퍼징·무차별 대입·기본 계정 로그인 템플릿 제외", "Exclude intrusive, DoS, fuzzing, brute-force and default-login templates"],
 "ex.nuclei.ni": ["interactsh 외부 콜백 비활성화 (외부 서버로 데이터가 나가지 않음)", "Disable interactsh callbacks (no data to external servers)"], "ex.nuclei.duc": ["실행 중 업데이트 확인 안 함 (오프라인 동작)", "No update check during scans (offline)"],

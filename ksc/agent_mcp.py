@@ -63,11 +63,11 @@ def get_overview(ctx: Context) -> dict:
     def run(s):
         pid = s["project_id"]
         p = db.one("SELECT name,status FROM projects WHERE id=?", pid)
-        sev = db.q("SELECT severity, COUNT(*) n FROM findings WHERE project_id=? AND is_sample=0 AND status!='false_positive' GROUP BY severity", pid)
+        sev = db.q("SELECT severity, COUNT(*) n FROM findings WHERE project_id=? AND " + findings.OPEN_SQL + " GROUP BY severity", pid)
         return {"project": p, "scope": db.q("SELECT kind,value,exclude FROM scope WHERE project_id=?", pid),
                 "counts": {k: v for k, v in agent.snapshot(pid).items() if isinstance(v, int)},
                 "open_services": db.one("SELECT COUNT(*) n FROM services v JOIN assets a ON a.id=v.asset_id WHERE a.project_id=? AND v.state='open'", pid)["n"],
-                "findings_by_severity": {r["severity"]: r["n"] for r in sev},
+                "open_findings_by_severity": {r["severity"]: r["n"] for r in sev},
                 "recent_jobs": [_job(j) for j in db.q("SELECT * FROM jobs WHERE project_id=? ORDER BY id DESC LIMIT 5", pid)],
                 "control": s["control"], "proposals": db.q("SELECT id,diag,target,status,job_id FROM agent_actions WHERE session_id=?", s["id"])}
     return _call(ctx, "get_overview", run)
@@ -96,7 +96,7 @@ def list_findings(ctx: Context, severity: Severity | None = None, include_closed
         if severity:
             sql, a = sql + " AND severity=?", a + [severity]
         if not include_closed:
-            sql += " AND status NOT IN ('false_positive','resolved','reverified')"
+            sql += " AND " + findings.OPEN_SQL
         rows = sorted(db.q(sql, *a), key=lambda f: (findings.SEV_ORDER.get(f["severity"], 9), f["id"]))
         return {"total": len(rows), "findings": [_finding(f) for f in rows[:80]]}
     return _call(ctx, "list_findings", run, severity=severity, include_closed=include_closed or None)

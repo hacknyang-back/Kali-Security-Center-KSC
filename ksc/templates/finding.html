@@ -4,7 +4,7 @@
 <div class="page-head">
   <div class="grow"><div class="crumb"><a href="/vulns">{{ t('nav.vulns') }}</a> {{ m.icon('chevron','sm') }} #{{ f.id }}</div>
     <h1>{{ m.sev(f.severity) }} {{ ftitle(f) }}</h1><p class="mono">{{ f.target }}{% if f.port %} · port {{ f.port }}{% endif %}</p></div>
-  <a class="btn primary" href="{{ rerun }}">{{ m.icon('refresh','sm') }} {{ t('finding.rerun') }}</a>
+  <a class="btn primary" data-rerun href="{{ rerun }}">{{ m.icon('refresh','sm') }} {{ t('finding.reimport') if reimport else t('finding.rerun') }}</a>
 </div>
 <div class="split">
   <div>
@@ -41,7 +41,7 @@
             {% if checked and checked.id == e.id %}<div data-verify-result class="alert {{ '' if checked_ok else 'error' }}">{{ m.icon('check' if checked_ok else 'alert') }}<span>{{ t('evd.verify_ok') if checked_ok else t('evd.verify_bad') }}</span></div>{% endif %}{% endfor %}
           {% if not f.evidence and not trail.evidence %}{{ norec() }}{% endif %}</div></li>
         <li><span class="tr-ic">{{ m.icon('wrench','sm') }}</span><div class="tr-body"><h3>{{ t('trail.status') }}</h3>
-          {% for e in trail.status %}<div class="tr-line"><span class="help nowrap">{{ fmt_ts(e.ts) }}</span><span>{{ t('fs.' ~ e.detail.from) }} → <b>{{ t('fs.' ~ e.detail.to) }}</b> ({{ e.detail.by }}){% if e.detail.note %}: {{ e.detail.note }}{% endif %}</span></div>{% else %}{{ norec() }}{% endfor %}</div></li>
+          {% for e in trail.status %}<div class="tr-line"><span class="help nowrap">{{ fmt_ts(e.ts) }}</span><span>{% if e.detail %}{{ t('fs.' ~ e.detail.from) }} → <b>{{ t('fs.' ~ e.detail.to) }}</b> ({{ e.detail.by }}){% if e.detail.note %}: {{ e.detail.note }}{% endif %}{% else %}{{ t('trail.unreadable') }}{% endif %}</span></div>{% else %}{{ norec() }}{% endfor %}</div></li>
         <li><span class="tr-ic">{{ m.icon('refresh','sm') }}</span><div class="tr-body"><h3>{{ t('trail.checks') }}</h3>
           {% if trail.checks | length > 10 %}<p class="help">{{ t('trail.more', n=trail.checks | length - 10) }}</p>{% endif %}
           {% for e in trail.checks[-10:] %}<div class="tr-line">{{ m.event(e.kind) }} <span>{{ jobref(e.job_id, e.job, e.tool) }}</span> <span class="help nowrap">{{ fmt_ts(e.ts) }}</span> {{ m.event_why(e.detail) }}</div>{% else %}{{ norec() }}{% endfor %}</div></li>
@@ -66,7 +66,7 @@
       <div class="table-wrap"><table><thead><tr><th>{{ t('job.time') }}</th><th>{{ t('finding.event') }}</th><th>{{ t('job.tool') }}</th><th>{{ t('audit.detail') }}</th></tr></thead><tbody>
       {% for e in events %}<tr><td style="white-space:nowrap">{{ fmt_ts(e.ts) }}</td><td>{{ m.event(e.kind) }}</td>
         <td>{% if e.job_id %}<a href="/jobs/{{ e.job_id }}">#{{ e.job_id }}</a> {{ e.tool }}{% endif %}</td>
-        <td>{% if e.kind == 'status' %}{{ t('fs.' ~ e.detail.from) }} → <b>{{ t('fs.' ~ e.detail.to) }}</b> ({{ e.detail.by }}){% if e.detail.note %}: {{ e.detail.note }}{% endif %}{% else %}{{ m.event_why(e.detail) }}{% endif %}</td></tr>{% endfor %}
+        <td>{% if e.kind == 'status' %}{% if e.detail %}{{ t('fs.' ~ e.detail.from) }} → <b>{{ t('fs.' ~ e.detail.to) }}</b> ({{ e.detail.by }}){% if e.detail.note %}: {{ e.detail.note }}{% endif %}{% else %}{{ t('trail.unreadable') }}{% endif %}{% else %}{{ m.event_why(e.detail) }}{% endif %}</td></tr>{% endfor %}
       </tbody></table></div>
     </section>
   </div>

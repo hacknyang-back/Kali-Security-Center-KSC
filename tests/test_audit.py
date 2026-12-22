@@ -1,6 +1,9 @@
 """Regression tests for defects found by the 1.4.1 functional audit (docs/verification/REMEDIATION_REPORT.md)."""
 import json
 import os
+import pty
+import signal
+import sqlite3
 import subprocess
 import sys
 import time
@@ -69,6 +72,61 @@ def test_shutdown_kills_running_jobs():
     time.sleep(0.5)
     with pytest.raises(ProcessLookupError):
         os.kill(pid, 0)
+
+
+@pytest.mark.parametrize("nohup", [False, True])
+def test_closing_the_terminal_stops_the_tools_too(tmp_path, nohup):
+    """AUD-02 the way it really happens: the server owns a terminal and the window is closed. A direct shutdown() call cannot see this.
+    Started with nohup (SIGHUP already ignored) the server must keep running."""
+    secs = f"9{os.getpid()}{int(nohup)}"  # a sleep only this test starts
+    alive = lambda: subprocess.run(["pgrep", "-fx", f"sleep {secs}"], capture_output=True).returncode == 0  # noqa: E731
+    code = f"""if 1:
+        import signal, threading, time
+        import ksc.__main__ as m, ksc.runner as r
+        def job():
+            while signal.getsignal(signal.SIGTERM) == signal.SIG_DFL:  # until the web server is in charge
+                time.sleep(.05)
+            time.sleep(.5)
+            r.submit(None, "test", "t", "-", ["sleep", "{secs}"])
+        threading.Thread(target=job, daemon=True).start()
+        m.main()"""
+    pid, term = pty.fork()
+    if pid == 0:
+        try:
+            if nohup:
+                signal.signal(signal.SIGHUP, signal.SIG_IGN)
+                out = os.open(tmp_path / "nohup.out", os.O_WRONLY | os.O_CREAT, 0o600)
+                os.dup2(out, 1), os.dup2(out, 2)
+            os.chdir(Path(__file__).parent.parent)
+            os.execve(sys.executable, [sys.executable, "-c", code], {**os.environ, "KSC_DATA": str(tmp_path / "data"), "KSC_PORT": "8790"})
+        finally:
+            os._exit(127)
+    gone = False
+    try:
+        for _ in range(200):
+            if alive():
+                break
+            time.sleep(0.1)
+        assert alive()
+        os.close(term)  # the user closes the window
+        for _ in range(40):  # 4 s
+            gone = bool(os.waitpid(pid, os.WNOHANG)[0])
+            if gone or (nohup and _ >= 15):
+                break
+            time.sleep(0.1)
+        assert (gone, alive()) == ((False, True) if nohup else (True, False))
+        if nohup:
+            os.kill(pid, signal.SIGTERM)
+            os.waitpid(pid, 0)
+            gone = True
+            assert not alive()
+        with sqlite3.connect(tmp_path / "data" / "ksc.db") as c:
+            assert c.execute("SELECT status FROM jobs").fetchall() == [("interrupted",)]
+    finally:
+        subprocess.run(["pkill", "-9", "-fx", f"sleep {secs}"])
+        if not gone:
+            os.kill(pid, signal.SIGKILL)
+            os.waitpid(pid, 0)
 
 
 # AUD-04: a well-formed file with the wrong structure fails the import job; it never stays 'running'

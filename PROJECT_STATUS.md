@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` (1.5.0) · Updated: 2026-12-16
+Version: see `VERSION` (1.5.0) · Updated: 2026-12-22
 
 ## 개발 진행도 (Roadmap)
 
@@ -112,6 +112,11 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 - BloodHound·Kismet·MobSF 가져오기: 미구현(PingCastle·airodump로 대표), Netdiscover: ARP raw 권한 필요 → nmap ARP 탐색으로 대체
 
 ## 다음 작업
+**개선(2026-12-22, `improvement/hkc-20261222` 브랜치, 릴리스 전):** 제외 대상 · 프로젝트 격리 · 종료 정리(AUD-02 보완) · 결과 판단 · 깨진 기록 · 화면 숫자. 자동 시험 655개 통과(커널 6.8·nmap 없는 VM, 환경 때문에 4개 실패). 결과·달라진 동작·한계: docs/verification/IMPROVEMENT_2026-12-22.md
+1. 같은 문서의 'Kali에서 확인할 것' 13개를 Kali에서 확인한다(특히 바뀐 WhatWeb·Nuclei·Nikto 명령, Nuclei 실패율 기준)
+2. 그 결과를 보고 main 병합·버전·태그·릴리스를 정하고, 그때 `SHA256SUMS`를 다시 만든다
+3. 다음 개선 묶음은 그 뒤에 정한다
+
 **v1.4.2의 알려진 결함(미수정, 다음 정식 버전에 포함):** 실행 직전 범위 재검증 중에 작업을 취소하면 도구가 끝까지 실행되면서 "취소됨"으로 기록될 수 있다.
 실행되는 것은 범위 검증을 통과한 명령뿐이다. 사용자 결정에 따라 v1.4.3은 내지 않으며 v1.4.2 태그와 master는 그대로 둔다. 개발 브랜치에서는 `d6415b5`에서 수정.
 

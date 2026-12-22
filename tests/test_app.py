@@ -42,12 +42,12 @@ def test_out_of_scope_run_rejected(client):
     r = client.post("/projects", data={"name": "api"}, follow_redirects=False)
     pid = r.headers["location"].rsplit("/", 1)[1]
     use_project(client, pid)
-    assert client.post("/api/nmap/run", json={"target": "127.0.0.1"}).json()["error"] == "scope.empty_scope"
+    assert client.post("/api/nmap/run", json={"target": "127.0.0.1", "project": pid}).json()["error"] == "scope.empty_scope"
     client.post(f"/projects/{pid}/scope", data={"value": "127.0.0.1"})
     for bad in ["10.1.1.1", "127.0.0.1;id", "localhost", "127.0.0.0/8"]:
-        assert "error" in client.post("/api/nmap/run", json={"target": bad}).json(), bad
+        assert "error" in client.post("/api/nmap/run", json={"target": bad, "project": pid}).json(), bad
     before = db.one("SELECT COUNT(*) n FROM jobs")["n"]
-    client.post("/api/nmap/run", json={"target": "10.0.0.1"})
+    client.post("/api/nmap/run", json={"target": "10.0.0.1", "project": pid})
     assert db.one("SELECT COUNT(*) n FROM jobs")["n"] == before
 
 

@@ -89,6 +89,18 @@ def run(sql, *args) -> int:
     return conn().execute(sql, args).lastrowid
 
 
+def next_id(table) -> str:
+    """SQL for the id of a new project or job. SQLite gives the number of a deleted last row to the next one: an old browser tab,
+    or a tool that is still being stopped, would then act on somebody else's row."""
+    return (f"(SELECT MAX(IFNULL((SELECT MAX(id) FROM {table}),0),"
+            f" IFNULL((SELECT CAST(value AS INTEGER) FROM settings WHERE key='last_{table}'),0))+1)")
+
+
+def keep_last_id(table):
+    """Call before deleting rows of a table that uses next_id()."""
+    run(f"INSERT INTO settings(key,value) SELECT 'last_{table}', {next_id(table)}-1 WHERE true ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+
+
 def get_setting(key, default=None):
     r = one("SELECT value FROM settings WHERE key=?", key)
     return json.loads(r["value"]) if r else default

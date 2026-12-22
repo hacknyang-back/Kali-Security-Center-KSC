@@ -6,10 +6,10 @@
   <div class="card">
     {% if rows %}
     <div class="table-wrap" data-grid><table>
-      <thead><tr><th>{{ t('project.name') }}</th><th>{{ t('project.purpose') }}</th><th class="num">{{ t('scope') }}</th><th class="num">{{ t('kpi.assets') }}</th><th class="num">{{ t('kpi.findings') }}</th><th class="num">{{ t('kpi.jobs') }}</th><th>{{ t('project.status') }}</th></tr></thead>
+      <thead><tr><th>{{ t('project.name') }}</th><th>{{ t('project.purpose') }}</th><th class="num">{{ t('scope') }}</th><th class="num">{{ t('kpi.assets') }}</th><th class="num">{{ t('findings.open') }}</th><th class="num">{{ t('kpi.jobs') }}</th><th>{{ t('project.status') }}</th></tr></thead>
       <tbody>{% for p in rows %}<tr{% if project and p.id == project.id %} aria-current="true"{% endif %}>
         <td><a href="/projects/{{ p.id }}"><b>{{ p.name }}</b></a><div class="help">{{ fmt_ts(p.created) }}</div></td>
-        <td class="ellipsis">{{ p.purpose or '-' }}</td><td class="num">{{ p.scope_n }}</td><td class="num">{{ p.assets_n }}</td><td class="num">{{ p.findings_n }}</td><td class="num">{{ p.jobs_n }}</td>
+        <td class="ellipsis">{{ p.purpose or '-' }}</td><td class="num">{{ p.scope_n }}</td><td class="num">{{ p.assets_n }}</td><td class="num" data-open="{{ p.findings_n }}">{{ p.findings_n }}</td><td class="num">{{ p.jobs_n }}</td>
         <td><span class="badge {{ 'ok' if p.status == 'active' else 'sev-info' }}">{{ t('pstatus.' ~ p.status) }}</span></td></tr>{% endfor %}
       </tbody></table></div>
     {% else %}{{ m.empty(t('projects.empty'), t('projects.empty.desc'), 'hack', mascot=True) }}{% endif %}

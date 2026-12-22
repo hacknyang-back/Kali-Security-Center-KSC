@@ -12,19 +12,20 @@
   <div class="card kpi"><span class="label">{{ t('kpi.services') }}</span><span class="value">{{ s.services }}</span></div>
   <div class="card kpi"><span class="label">{{ t('kpi.jobs') }}</span><a class="value" href="/jobs">{{ s.jobs_total }}</a></div>
 </div>
+{% if s.counts.total %}<div style="margin-bottom:1rem">{{ m.counts(s.counts) }}</div>{% endif %}
 
 <div class="split">
   <div>
     <section class="card" id="scope">
       <div class="card-head">{{ m.icon('target') }}<h2>{{ t('scope.title') }}</h2><span class="spacer"></span><span class="badge {{ 'ok' if s.scope else 'st-failed' }}">{{ t('scope.default_deny') if not s.scope else t('scope.active', n=s.scope) }}</span></div>
-      {% if error %}<div class="alert error" role="alert">{{ m.icon('alert') }}<span><b class="mono">{{ errval }}</b> — {{ t('err.scope.' ~ error) }}</span></div>{% endif %}
+      {% if error and error != 'confirm' %}<div class="alert error" role="alert">{{ m.icon('alert') }}<span><b class="mono">{{ errval }}</b> — {{ t('err.scope.' ~ error) }}</span></div>{% endif %}
       {% if scope %}
       <div class="table-wrap" data-grid><table>
         <thead><tr><th>{{ t('scope.type') }}</th><th>{{ t('scope.value') }}</th><th>{{ t('scope.pinned') }}</th><th>{{ t('scope.note') }}</th><th></th></tr></thead>
         <tbody>{% for e in scope %}<tr>
           <td>{% if e.exclude %}<span class="badge st-failed">{{ t('scope.exclude') }}</span>{% else %}<span class="badge ok">{{ t('scope.allow') }}</span>{% endif %} <span class="chip">{{ e.kind }}</span></td>
           <td class="mono">{{ e.value }}</td>
-          <td class="mono help">{{ e.pinned | join(', ') if e.kind in ('host','url') else '' }}</td>
+          <td class="mono help">{% if e.exclude and e.kind in ('host','url') and not e.pinned %}<b style="color:var(--crit)">{{ m.icon('alert','sm') }} {{ t('scope.blind') }}</b>{% elif e.kind in ('host','url') %}{{ e.pinned | join(', ') }}{% endif %}</td>
           <td>{{ e.note or '' }}</td>
           <td><form method="post" action="/projects/{{ p.id }}/scope/{{ e.id }}/delete" data-confirm="{{ t('confirm.delete') }}"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="btn sm ghost" aria-label="{{ t('delete') }}">{{ m.icon('trash','sm') }}</button></form></td>
         </tr>{% endfor %}</tbody></table></div>
@@ -33,7 +34,7 @@
       <form method="post" action="/projects/{{ p.id }}/scope" style="margin-top:1rem">
         <input type="hidden" name="csrf" value="{{ sess.csrf }}">
         <div class="row" style="align-items:flex-end">
-          <div class="grow field" style="margin:0"><label for="sv">{{ t('scope.add') }}</label><input id="sv" type="text" name="value" required placeholder="192.168.56.0/24 · 10.0.0.5 · lab.local · http://10.0.0.5:8080"></div>
+          <div class="grow field" style="margin:0;flex-basis:240px"><label for="sv">{{ t('scope.add') }}</label><input id="sv" type="text" name="value" required placeholder="192.168.56.0/24 · 10.0.0.5 · lab.local · http://10.0.0.5:8080"></div>
           <div class="field" style="margin:0;min-width:160px"><label for="sn">{{ t('scope.note') }}</label><input id="sn" type="text" name="note" maxlength="200"></div>
           <button class="btn primary">{{ m.icon('plus','sm') }} {{ t('add') }}</button>
         </div>

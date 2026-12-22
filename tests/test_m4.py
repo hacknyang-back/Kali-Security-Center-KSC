@@ -69,6 +69,9 @@ def test_capture_is_scope_limited(project):
         normalize(evidence.CAPTURE, {"iface": "eth0; rm -rf /", "duration": "10"})
     with pytest.raises(scope.ScopeError):
         scope.check(project, "10.9.9.9")
+    scope.add_entry(project, "192.168.56.0/24")
+    with pytest.raises(evidence.OptionError, match="single_host"):  # was a server error
+        evidence.CAPTURE.build(scope.check(project, "192.168.56.0/28"), o)
 
 
 @pytest.mark.parametrize("kind,fname,expect", [
@@ -78,7 +81,7 @@ def test_imports(client, kind, fname, expect):
     pid = client.post("/projects", data={"name": f"imp-{kind}", "purpose": "", "description": ""}, follow_redirects=False)
     p = db.one("SELECT id FROM projects WHERE name=?", f"imp-{kind}")["id"]
     use_project(client, str(p))
-    r = client.post("/api/evidence", data={"kind": kind}, files={"f": (fname, (FIX / "import" / fname).read_bytes())}).json()
+    r = client.post("/api/evidence", data={"kind": kind, "project": p}, files={"f": (fname, (FIX / "import" / fname).read_bytes())}).json()
     j = db.one("SELECT * FROM jobs WHERE id=?", r["job"])
     assert j["status"] == "success", j["error"]
     s = json.loads(j["summary"])
@@ -91,12 +94,13 @@ def test_imports(client, kind, fname, expect):
     assert client.get(f"/jobs/{r['job']}").status_code == 200
 
 
-def test_upload_rejects(client):
-    assert client.post("/api/evidence", data={"kind": "nope"}, files={"f": ("x", b"x")}).status_code == 400
-    r = client.post("/api/evidence", data={"kind": "pcap"}, files={"f": ("x.pcap", b"not a pcap")})
+def test_upload_rejects(client, project):
+    use_project(client, project)
+    assert client.post("/api/evidence", data={"kind": "nope", "project": project}, files={"f": ("x", b"x")}).status_code == 400
+    r = client.post("/api/evidence", data={"kind": "pcap", "project": project}, files={"f": ("x.pcap", b"not a pcap")})
     assert r.status_code == 400 and r.json()["error"] == "file.not_pcap"
     bad = b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY x SYSTEM "file:///etc/passwd">]><report>&x;</report>'
-    j = client.post("/api/evidence", data={"kind": "openvas"}, files={"f": ("r.xml", bad)}).json()
+    j = client.post("/api/evidence", data={"kind": "openvas", "project": project}, files={"f": ("r.xml", bad)}).json()
     assert db.one("SELECT status FROM jobs WHERE id=?", j["job"])["status"] == "failed"  # DTDs refused
 
 

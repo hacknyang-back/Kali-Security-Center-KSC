@@ -4,6 +4,7 @@ import json
 import os
 import shlex
 import signal
+import sqlite3
 import subprocess
 import threading
 import time
@@ -19,6 +20,7 @@ _lock = threading.Lock()
 _slots = threading.Condition()  # concurrency gate; the limit is re-read on every check so a saved setting applies at once
 _active = 0
 _stopping = False
+RETRY_WAIT, RETRIES = 5, 60  # a full disk refuses writes; the final state of a job is tried again for five minutes
 
 
 def limits():
@@ -38,14 +40,18 @@ def recover():
 
 
 def submit(project_id, tool, action, target, argv, options=None, helper="", out_dir=None, pre=None) -> int:
-    jid = db.run("""INSERT INTO jobs(project_id,tool,action,target,argv,display_cmd,options,status,created,helper)
-                    VALUES(?,?,?,?,?,?,?,'queued',?,?)""",
+    jid = db.run(f"""INSERT INTO jobs(id,project_id,tool,action,target,argv,display_cmd,options,status,created,helper)
+                    VALUES({db.next_id('jobs')},?,?,?,?,?,?,?,'queued',?,?)""",
                  project_id, tool, action, target, json.dumps(argv), display(argv),
                  json.dumps(options or {}), time.time(), helper)
     out = Path(out_dir) if out_dir else job_dir(jid)
-    out.mkdir(parents=True, exist_ok=True)
-    db.run("UPDATE jobs SET out_dir=? WHERE id=?", str(out), jid)
-    threading.Thread(target=_run, args=(jid, argv, out, pre), daemon=True).start()
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+        db.run("UPDATE jobs SET out_dir=? WHERE id=?", str(out), jid)
+        work, args = _run, (jid, argv, out, pre)
+    except (OSError, sqlite3.OperationalError) as e:  # a full disk: without a thread the job would wait for ever
+        work, args = _final, (jid, "failed", None, f"{type(e).__name__}: {e}")
+    threading.Thread(target=work, args=args, daemon=True).start()
     return jid
 
 
@@ -53,10 +59,17 @@ def job_dir(jid: int) -> Path:
     return db.DATA_DIR / "jobs" / str(jid)
 
 
+def _full() -> bool:
+    try:
+        return _active >= limits()["max_concurrent"]
+    except sqlite3.OperationalError:  # busy or full: look again, or the job would stay queued with nobody waiting
+        return True
+
+
 def _run(jid, argv, out: Path, pre):
     global _active
     with _slots:
-        while _active >= limits()["max_concurrent"] and jid not in _cancelled and not _stopping:
+        while jid not in _cancelled and not _stopping and _full():
             _slots.wait(1)
         _active += 1
     try:
@@ -67,16 +80,27 @@ def _run(jid, argv, out: Path, pre):
             _slots.notify_all()
 
 
+def _final(jid, status, code=None, err=None, summary=None):
+    for left in range(RETRIES, -1, -1):
+        try:
+            return db.run("UPDATE jobs SET status=?, exit_code=?, finished=?, error=?, summary=? WHERE id=?",
+                          status, code, time.time(), err, json.dumps(summary) if summary else None, jid)
+        except sqlite3.OperationalError:
+            if not left or _stopping:
+                raise
+            time.sleep(RETRY_WAIT)
+
+
 def _run_slot(jid, argv, out: Path, pre):
     if jid in _cancelled or _stopping:
-        db.run("UPDATE jobs SET status=?, finished=? WHERE id=?", "interrupted" if _stopping else "cancelled", time.time(), jid)
+        _final(jid, "interrupted" if _stopping else "cancelled")
         return
-    lim = limits()
     log = out / "output.txt"
     start = time.time()
-    db.run("UPDATE jobs SET status='running', started=? WHERE id=?", start, jid)
     status, code, err = "failed", None, None
     try:
+        lim = limits()
+        db.run("UPDATE jobs SET status='running', started=? WHERE id=?", start, jid)
         if pre:
             pre()  # last-moment re-validation (e.g. DNS re-resolution) right before exec
         if not _stopping and jid not in _cancelled:  # cancelled during pre(): never start the tool
@@ -114,7 +138,9 @@ def _run_slot(jid, argv, out: Path, pre):
             _procs.pop(jid, None)
     summary = None
     job = db.one("SELECT * FROM jobs WHERE id=?", jid)
-    if status in ("success", "failed") and job["tool"] in PARSERS and err is None:
+    # nuclei writes each result as it finds it: a run that was stopped still keeps them, and is always incomplete
+    partial = job["tool"] == "nuclei" and (status == "cancelled" or err in ("timeout", "output_limit"))
+    if job["tool"] in PARSERS and (partial or status in ("success", "failed") and err is None):
         try:
             summary = PARSERS[job["tool"]]({**job, "status": status, "exit_code": code}, out)
             if summary and summary.get("status_override"):
@@ -122,15 +148,15 @@ def _run_slot(jid, argv, out: Path, pre):
             if summary and summary.get("error"):  # exit code 0 is not enough: the tool could not check the target
                 status, err = "failed", summary["error"]
         except Exception:
-            status, err = "failed", "parse_error: " + traceback.format_exc(limit=2)[-500:]
+            if not partial:
+                status, err = "failed", "parse_error: " + traceback.format_exc(limit=2)[-500:]
     try:
         if status != "success":
             findings.hold(job, (err or status).split(":")[0])
         elif (summary or {}).get("incomplete"):
             findings.hold(job, "incomplete")
     finally:  # recorded before the job reads as finished, but never in the way of its final state
-        db.run("UPDATE jobs SET status=?, exit_code=?, finished=?, error=?, summary=? WHERE id=?",
-               status, code, time.time(), err, json.dumps(summary) if summary else None, jid)
+        _final(jid, status, code, err, summary)
 
 
 def _env():
