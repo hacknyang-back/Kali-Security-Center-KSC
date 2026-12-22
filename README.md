@@ -29,6 +29,8 @@
 
 > **이 저장소(`kali-security-center-ai`)는 KSC의 공식 저장소이고, 최신 정식 버전은 v1.5.0입니다.** 이전 버전 v1.4.2(AI 이전)는 별도 저장소 `kali-security-center`에 있습니다. v1.5.0에는 v1.4.2의 모든 기능에 **AI Agent Boarding**, HackNyang Design System 1.0.0, 고해상도 Scout, 재검증 결함 수정 · OSINT 웹 서비스 8종 · 검증 상태 라벨·검사 범위 · 근거 흐름 · Scout 블루 UI 개편이 함께 들어 있습니다. **이 버전의 보안 검증은 일부만 했습니다** — [검증 범위](#이번-버전의-검증-범위-v150-2026-12-16)와 NOT TESTED 항목을 먼저 확인하세요.
 
+> **개발 중인 개선 (2026-12-22, 릴리스 전)** · 별도 브랜치 `improvement/hkc-20261222`에서 제외 대상·프로젝트 격리·안정성·결과 정확성을 개선했습니다. **이 `main`의 코드는 정식 버전 v1.5.0 그대로이며 개선은 아직 들어 있지 않습니다.** 자동 테스트 **655개 통과, 기존 실패 4개**(VM 환경 때문), 독립 검토 4회에서 나온 필수 수정은 모두 반영했습니다. 실제 Kali 도구로는 아직 검증하지 않았고(NOT TESTED), 병합과 릴리스는 그 뒤에 정합니다. → [진행 중인 개선](https://github.com/hacknyang-back/Kali-Security-Center-KSC/blob/improvement/hkc-20261222/README.md#진행-중인-개선-2026-12-22-릴리스-전) · [개선 결과](https://github.com/hacknyang-back/Kali-Security-Center-KSC/blob/improvement/hkc-20261222/docs/verification/IMPROVEMENT_2026-12-22.md)
+
 <a href="docs/screenshots/ksc-dashboard.webp"><img src="docs/screenshots/ksc-dashboard.webp" alt="KSC 대시보드 — Kali 시스템 상태와 Scout 시작 안내" width="100%"></a>
 
 <sub>Kali Linux에서 실행한 최신 대시보드(프로젝트가 없는 빈 상태 그대로). 호스트의 사설 IP는 가렸습니다.</sub>
@@ -336,10 +338,10 @@ AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
 | **11** | **HackNyang Design System & Scout Branding** | **Completed** — Design System 1.0.0 통합 · 고해상도 Scout 교체 · 브랜드 캐릭터와 기능 아이콘 분리(반복 마스코트 제거) · 교육형 UI 컴포넌트 5종 · AI 통합 후 자동 테스트 377개 통과 |
 | **11-A** | **재검증 신뢰성 · OSINT 8종 · 검증 상태 표현 · 근거 흐름** | **Completed** (2026-12-15) — 실패·범위가 다른 재검사가 "재검증 완료"가 되던 결함(D1·D2) 수정 · OSINT 웹 서비스 8종(도구 88 → 96) · 신뢰도·상태 라벨과 검사 범위(coverage) · 근거 흐름 · 자동 테스트 467개 통과, 보안 검증 도구 재실행 NOT TESTED ([기록](CHANGELOG.md)) |
 | **11-B** | **HackNyang KSC Scout UI 개편** | **Completed** (2026-12-15) — 제품군 공통 디자인 체계 패키지(LAC v1.1.0, Design System 1.0.0)를 원본 그대로 배치 · 브랜드 색 Scout 블루 · 전체 화면 정돈 · 67개 화면 × 12개 조합 감사 0건 · 자동 테스트 468개 · 스크린샷 전체 재촬영 ([기록](docs/design/README.md)) |
+| **12** | **KSC v1.5.0 정식 릴리스** | **Completed** (2026-12-16) — 버전 `1.5.0`, 태그 `v1.5.0`, GitHub Release. 릴리스 점검: Bandit 높음 0 · pip-audit 0 · ZAP 로그인 전 높음 0 · 자동 테스트 468개 · 화면 감사 0건 |
+| **13** | **HKC 기반 개선 — 범위·격리·안정성·결과 정확성** | **In progress** (2026-12-22) — 별도 브랜치 `improvement/hkc-20261222`에 있으며 **이 `main`과 정식 버전 v1.5.0에는 들어 있지 않음**. 자동 테스트 655개 통과·기존 실패 4개 · 독립 검토 4회 · **실제 Kali 검증 NOT TESTED** ([자세히](https://github.com/hacknyang-back/Kali-Security-Center-KSC/blob/improvement/hkc-20261222/README.md#진행-중인-개선-2026-12-22-릴리스-전) · [기록](https://github.com/hacknyang-back/Kali-Security-Center-KSC/blob/improvement/hkc-20261222/docs/verification/IMPROVEMENT_2026-12-22.md)) |
 
 <sub>번호는 개발 이력 그대로이며 순서가 연속적이지 않습니다. STEP 11과 11-B는 UI만 바꿨고 진단 실행·범위·인증 로직은 바꾸지 않았습니다. 11-A는 재검증·결과 표시 로직을 바꿨습니다. 이 저장소의 main이 이후 개발의 단일 기준선입니다.</sub>
-
-| **12** | **KSC v1.5.0 정식 릴리스** | **Completed** (2026-12-16) — 버전 `1.5.0`, 태그 `v1.5.0`, GitHub Release. 릴리스 점검: Bandit 높음 0 · pip-audit 0 · ZAP 로그인 전 높음 0 · 자동 테스트 468개 · 화면 감사 0건 |
 
 - **STEP 08 계획:** HackNyang FAC Aegis(방화벽)와 연동한 Red Team / Blue Team 통합 검증.
 - 모든 AI 진단과 통합 실증은 **허가된 격리 실습 환경**과 **등록된 진단 범위** 안에서만 수행합니다.
