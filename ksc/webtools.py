@@ -387,7 +387,9 @@ NIKTO_HDR = {"x-content-type-options": "hdr-xcto", "content-security-policy": "h
 
 class Nikto:
     id, bin, want, learn = "nikto", "nikto", "url", "tool-nikto"
-    OWN_HOST = "Meta-Data service"  # in the message of the 17 checks of nikto 2.6.1 that send a Host header of their own
+    # Checks of nikto 2.6.1 (db_tests) with request headers of their own: next to -Add-header they carry two Host headers, in random order
+    TWO_HOSTS = {"001191", "001192", "007085", "007086", "007254", "007266", "007267", "007268", *(f"{n:06}" for n in range(7306, 7319)),
+                 "007644", "007645", "007668"}
     TUNING = "123be"  # interesting files, misconfig, info disclosure, software id, admin consoles
     OPTIONS = [{"name": "maxtime", "kind": "select", "choices": ["5m", "10m", "20m"], "default": "10m"}]
 
@@ -440,8 +442,8 @@ class Nikto:
                        complete=bool(re.search(r"^\+ \d+ requests: ", txt, re.M)) and "Scan terminated" not in txt)
 
     def covers(self, f, new, old):
-        if self.OWN_HOST in f["title"] and '"Host: ' in str(new.get("argv")):
-            return False  # sent with two Host headers, so what the server answers says nothing
+        if f["rule_id"][6:].split(":")[0] in self.TWO_HOSTS and '"Host: ' in str(new.get("argv")):
+            return False  # which site answered is chance
         return _comparable(new, old)  # fixed -Tuning; -maxtime only matters when it cuts the run short, and that run is never complete
 
 

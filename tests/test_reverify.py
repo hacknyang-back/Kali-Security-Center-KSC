@@ -369,13 +369,12 @@ def test_nikto_with_a_fixed_host_header_does_not_verify_a_run_without_it(project
     assert only(project)["status"] == "reverified"
 
 
-@pytest.mark.parametrize("argv,status", [(["-Add-header", "Host: web.lab.test"], "resolved"), ([], "reverified")])
-def test_nikto_checks_with_their_own_host_header_are_never_verified_by_a_named_run(project, argv, status):
-    """The request then carries two Host headers, so an answer without the leak is no proof."""
+@pytest.mark.parametrize("nid,named,status", [("007306", True, "resolved"), ("007644", True, "resolved"), ("007306", False, "reverified"), ("007352", True, "reverified")])
+def test_nikto_checks_sent_with_two_host_headers_are_never_verified_by_a_named_run(project, nid, named, status):
+    """Measured with nikto 2.6.1: which of the two comes first is random, so an answer without the problem is no proof."""
     url = "http://web.lab.test/"
-    leak = {**NIKTO_VULN, "id": "007306", "url": "http://169.254.169.254/latest/meta-data/",
-            "msg": "The host is configured as a proxy which allows access to the AWS Meta-Data service. With some IAM role permissions this could allow significant access."}
-    argv = json.dumps(["nikto", "-h", "http://10.7.7.5/", *argv])
+    leak = {**NIKTO_VULN, "id": nid, "msg": "Site reflects arbitrary CORS Origin headers without validation."}
+    argv = json.dumps(["nikto", "-h", "http://10.7.7.5/", *(["-Add-header", "Host: web.lab.test"] if named else [])])
     run(project, "nikto", url, files={"nikto.json": nikto_json(leak), "output.txt": NIKTO_OK}, argv=argv)
     findings.set_status(only(project)["id"], "resolved", "x", "admin")
     run(project, "nikto", url, files={"nikto.json": nikto_json(), "output.txt": NIKTO_OK}, argv=argv)
