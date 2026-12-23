@@ -128,7 +128,7 @@
 
 | 항목 | 방법 | 결과 |
 |---|---|---|
-| 자동 테스트 | `.venv/bin/python -m pytest -q` | ✅ 711 passed, 건너뜀 0 |
+| 자동 테스트 | `.venv/bin/python -m pytest -q` | ✅ 712 passed, 건너뜀 0 |
 | 고친 결함 | 새 시험을 고치기 전 코드에서 실행 | ✅ 새 시험이 모두 실패하는 것을 확인한 뒤 고침 |
 | 이름 주소 → 확인된 IP | 연습 서버의 접속 기록과 실행된 명령 대조 | ✅ Nuclei · Nikto · WhatWeb · curl · sslscan 모두 URL은 IP, `Host`는 이름. SNI는 Nuclei · curl · sslscan만 이름(WhatWeb · Nikto는 알려진 한계) |
 | 리다이렉트, 제외 대상 | 범위 밖으로 보내는 302, 제외한 주소로 실행 | ✅ 따라가지 않음 · 서버가 거절 |
