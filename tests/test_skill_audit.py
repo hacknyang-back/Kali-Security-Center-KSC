@@ -704,7 +704,7 @@ def test_8_a_new_proposal_never_goes_above_the_one_being_read(client, session):
 
 def test_8_the_page_does_not_move_under_the_pointer():
     js = (Path(main.__file__).parent / "static/app.js").read_text("utf-8")
-    assert "pointerdown" in js and "ai.moved" in i18n.table("ko")  # the behaviour itself: docs/VERIFICATION.md (browser)
+    assert "pointerdown" in js and "ai.moved" in i18n.table("ko")  # the behaviour itself: VERIFICATION.md (browser)
 
 
 def test_the_number_of_a_deleted_proposal_is_not_used_again(client, session, project):
