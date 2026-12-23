@@ -36,6 +36,12 @@ def single_instance():
 def main():
     if os.geteuid() == 0:
         sys.exit("KSC must not run as root. Run ./run.sh as a normal user.")
+    os.umask(0o077)  # scan results, evidence and the database are for this user only
+    if db.DATA_DIR.is_dir():
+        try:
+            db.DATA_DIR.chmod(0o700)  # made by run.sh or an earlier version with the default mode
+        except PermissionError:  # another owner's folder that we may still use
+            pass
     if "--reset-password" in sys.argv:
         db.init()
         db.run("DELETE FROM users")
@@ -59,7 +65,11 @@ def main():
     print(f" Data: {db.DATA_DIR}\n{bar}\n", flush=True)
     if signal.getsignal(signal.SIGHUP) != signal.SIG_IGN:  # terminal closed = normal stop, so running tools end too; nohup keeps its meaning
         signal.signal(signal.SIGHUP, lambda *_: os.kill(os.getpid(), signal.SIGTERM))
-    uvicorn.run("ksc.app:app", host=host, port=port, log_level="warning")
+    try:
+        uvicorn.run("ksc.app:app", host=host, port=port, log_level="warning", timeout_graceful_shutdown=3)
+    finally:
+        agent.shutdown()
+        runner.shutdown()
 
 
 if __name__ == "__main__":

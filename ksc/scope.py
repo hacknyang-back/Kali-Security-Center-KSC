@@ -39,6 +39,7 @@ class Target:
     port: int = 0
     scheme: str = ""
     excludes: list = field(default_factory=list)
+    origin_only: bool = False  # only a URL entry allows it: this scheme, host and port, nothing else on the host
 
 
 def _ip(raw: str):
@@ -236,7 +237,8 @@ def check(project_id: int, raw: str, want="host") -> Target:
         name = f"[{host}]" if ":" in host else host
         path = path.replace(",", "%2C")  # nuclei -u and nikto -h split at commas: the rest would run as another, unchecked target
         url = f"{scheme}://{name}" + ("" if port == (443 if scheme == "https" else 80) else f":{port}") + path
-        return Target("url", url, raw, [str(i) for i in ips], host, port, scheme)
+        whole = all(any(a in n for n in allow if n.version == a.version) for a in ips)
+        return Target("url", url, raw, [str(i) for i in ips], host, port, scheme, origin_only=not whole)
 
     if not allow:
         raise ScopeError("out_of_scope")  # only URL origins are authorized: no host-level (port scan) targets

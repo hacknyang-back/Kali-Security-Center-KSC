@@ -36,7 +36,7 @@ def submit(p, tid, target, options, actor, via="", shown=None) -> int:
         raise scope.ScopeError("changed")
     if not tools.installed(tool.bin):
         raise ToolMissing(tool.bin)
-    target = str(target)
+    target = str(target).strip()  # as the scope check read it: stored with a space, its result could not be read back
 
     def pre():  # re-check scope (and re-resolve DNS) at exec time: everything the scope put into argv must still be the same
         now = scope.check(p["id"], target, want=tool.want)

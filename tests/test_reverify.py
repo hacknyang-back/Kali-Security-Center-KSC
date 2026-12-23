@@ -353,10 +353,47 @@ def test_mostly_failed_nuclei_run_is_not_proof(fixed, errors, requests, status):
     assert only(pid)["status"] == status and (s["requests"], s["errors"]) == (requests, errors)
 
 
-@pytest.mark.parametrize("scheme,status", [("http", "reverified"), ("https", "resolved"), ("HTTPS", "resolved")])
-def test_nikto_by_address_verifies_a_run_by_name_only_when_the_request_is_the_same(project, scheme, status):
+@pytest.mark.parametrize("scheme", ["http", "https"])
+def test_nikto_with_a_fixed_host_header_does_not_verify_a_run_without_it(project, scheme):
+    """The fixed header takes the place of the one some nikto checks send, and over HTTPS the name is not in TLS."""
     url = f"{scheme}://web.lab.test/"
-    run(project, "nikto", url, files={"nikto.json": nikto_json(NIKTO_VULN), "output.txt": NIKTO_OK}, argv=json.dumps(["nikto", "-h", url]))
+    old, new = ["nikto", "-h", url], ["nikto", "-h", f"{scheme}://10.7.7.5/", "-Add-header", "Host: web.lab.test"]
+    clean = {"nikto.json": nikto_json(), "output.txt": NIKTO_OK}
+    run(project, "nikto", url, files={"nikto.json": nikto_json(NIKTO_VULN), "output.txt": NIKTO_OK}, argv=json.dumps(old))
     findings.set_status(only(project)["id"], "resolved", "x", "admin")
-    run(project, "nikto", url, files={"nikto.json": nikto_json(), "output.txt": NIKTO_OK}, argv=json.dumps(["nikto", "-h", f"{scheme}://192.0.2.5/", "-Add-header", "Host: web.lab.test"]))
+    run(project, "nikto", url, files=clean, argv=json.dumps(new))
+    assert only(project)["status"] == "resolved"
+    run(project, "nikto", url, files={"nikto.json": nikto_json(NIKTO_VULN), "output.txt": NIKTO_OK}, argv=json.dumps(new))
+    findings.set_status(only(project)["id"], "resolved", "x", "admin")
+    run(project, "nikto", url, files=clean, argv=json.dumps(new))
+    assert only(project)["status"] == "reverified"
+
+
+@pytest.mark.parametrize("argv,status", [(["-Add-header", "Host: web.lab.test"], "resolved"), ([], "reverified")])
+def test_nikto_checks_with_their_own_host_header_are_never_verified_by_a_named_run(project, argv, status):
+    """The request then carries two Host headers, so an answer without the leak is no proof."""
+    url = "http://web.lab.test/"
+    leak = {**NIKTO_VULN, "id": "007306", "url": "http://169.254.169.254/latest/meta-data/",
+            "msg": "The host is configured as a proxy which allows access to the AWS Meta-Data service. With some IAM role permissions this could allow significant access."}
+    argv = json.dumps(["nikto", "-h", "http://10.7.7.5/", *argv])
+    run(project, "nikto", url, files={"nikto.json": nikto_json(leak), "output.txt": NIKTO_OK}, argv=argv)
+    findings.set_status(only(project)["id"], "resolved", "x", "admin")
+    run(project, "nikto", url, files={"nikto.json": nikto_json(), "output.txt": NIKTO_OK}, argv=argv)
     assert only(project)["status"] == status
+
+
+@pytest.mark.parametrize("before,after,status", [("4", "4", "reverified"), ("4", "9", "reverified"), ("4", "3", "resolved"), (None, "4", "resolved"), ("4", None, "resolved")])
+def test_nuclei_with_fewer_templates_is_not_proof(project, before, after, status):
+    def out(n):
+        return "[INF] Scan completed\n" + (STATS % (0, 40)).replace('"templates":"4",', f'"templates":"{n}",' if n else "")
+    nuclei(project, [HIT], out=out(before))
+    findings.set_status(only(project)["id"], "resolved", "removed", "admin")
+    nuclei(project, out=out(after))
+    assert only(project)["status"] == status
+
+
+def test_nuclei_without_some_template_types_does_not_verify_a_run_with_all_of_them(project):
+    nuclei(project, [HIT], argv='["nuclei","-u","x","-dr"]')
+    findings.set_status(only(project)["id"], "resolved", "removed", "admin")
+    nuclei(project, argv='["nuclei","-u","x","-ept","tcp,javascript","-dr"]')
+    assert only(project)["status"] == "resolved"

@@ -97,13 +97,14 @@ def _run_slot(jid, argv, out: Path, pre):
         return
     log = out / "output.txt"
     start = time.time()
-    status, code, err = "failed", None, None
+    status, code, err, job, p = "failed", None, None, None, None
     try:
         lim = limits()
         db.run("UPDATE jobs SET status='running', started=? WHERE id=?", start, jid)
+        job = db.one("SELECT * FROM jobs WHERE id=?", jid)
         if pre:
             pre()  # last-moment re-validation (e.g. DNS re-resolution) right before exec
-        if not _stopping and jid not in _cancelled:  # cancelled during pre(): never start the tool
+        if job and not _stopping and jid not in _cancelled:  # deleted with its project or cancelled during pre(): never start the tool
             with open(log, "wb") as fh:
                 p = subprocess.Popen(argv, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                      cwd=out, start_new_session=True, env=_env())
@@ -134,10 +135,13 @@ def _run_slot(jid, argv, out: Path, pre):
     except Exception as e:  # the job row must always reach a final state
         err = f"{type(e).__name__}: {e}"
     finally:
+        if p and p.poll() is None:
+            _kill(p)
         with _lock:
             _procs.pop(jid, None)
     summary = None
-    job = db.one("SELECT * FROM jobs WHERE id=?", jid)
+    if not job:  # the row is gone or could not be read: the tool never started
+        return _final(jid, status, code, err)
     # nuclei writes each result as it finds it: a run that was stopped still keeps them, and is always incomplete
     partial = job["tool"] == "nuclei" and (status == "cancelled" or err in ("timeout", "output_limit"))
     if job["tool"] in PARSERS and (partial or status in ("success", "failed") and err is None):
@@ -165,11 +169,12 @@ def _env():
 
 
 def _kill(p: subprocess.Popen):
+    """Ends the whole group: a child may outlive the tool that started it and keep scanning."""
     try:
         os.killpg(p.pid, signal.SIGTERM)
         for _ in range(10):
-            if p.poll() is not None:
-                return
+            p.poll()  # collects the tool itself, so that only running children keep the group alive
+            os.killpg(p.pid, 0)
             time.sleep(0.3)
         os.killpg(p.pid, signal.SIGKILL)
     except ProcessLookupError:

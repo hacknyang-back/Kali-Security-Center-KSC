@@ -45,10 +45,10 @@ def _pinned(t, flag):
 
 def _comparable(new, old):
     """False when the newer command may miss what the older one saw, so that not finding it is no proof of a fix: nuclei without
-    redirects, and nikto over HTTPS without the site name in TLS (over HTTP, address + Host header is the same request)."""
+    redirects or without some template types, and nikto with a fixed Host header (no site name in TLS, and it hides the Host
+    header that some of its checks send)."""
     a, b = str(new.get("argv") or ""), str(old.get("argv") or "")
-    named = str(new.get("target") or "").lower().startswith("https:") and new.get("tool") == "nikto"
-    return ('"-dr"' in b or '"-dr"' not in a) and not (named and '"Host: ' in a and '"Host: ' not in b)
+    return all(x not in a or x in b for x in ('"-dr"', '"-ept"', *(['"Host: '] if new.get("tool") == "nikto" else [])))
 
 
 def _ctx(job):
@@ -84,11 +84,11 @@ class WebCheck:
     OPTIONS = [{"name": "method", "kind": "select", "choices": ["GET", "HEAD"], "default": "GET"}]
 
     def build(self, t, o):
-        argv = ["curl", "-sS", "-k", "--max-time", "15", "--max-filesize", "2097152", "-A", UA,
+        argv = ["curl", "-q", "-sS", "-k", "--max-time", "15", "--max-filesize", "2097152", "-A", UA,
                 "-X" if o["method"] == "HEAD" else None, "HEAD" if o["method"] == "HEAD" else None,
                 "-D", "headers.txt", "-o", "body.bin", "-w", "%{json}"]
         argv = [a for a in argv if a]
-        ex = [("-sS", "curl.sS"), ("-k", "curl.k"), ("--max-time 15", "curl.maxtime"),
+        ex = [("-q", "curl.q"), ("-sS", "curl.sS"), ("-k", "curl.k"), ("--max-time 15", "curl.maxtime"),
               ("-D headers.txt", "curl.D"), ("-o body.bin", "curl.o"), ("-w %{json}", "curl.w")]
         if t.host != t.ips[0]:
             ip = f"[{t.ips[0]}]" if ":" in t.ips[0] else t.ips[0]
@@ -297,9 +297,12 @@ class Nuclei:
 
     def build(self, t, o):
         url, host, hx = _pinned(t, "-H")
-        argv = ["nuclei", "-u", url, *host, *(["-sni", t.host] if host else []), "-dr", "-jsonl", "-o", "nuclei.jsonl", "-or", "-etags", self.EXCLUDED, "-ni", "-duc",
+        only = []
+        if t.origin_only:  # templates of these types bring their own port, and without one in the URL every template may
+            url, only = re.sub(r"^(https?://(?:\[[^]]*\]|[^/:]+))/", rf"\1:{t.port}/", url), ["-ept", "tcp,javascript"]
+        argv = ["nuclei", "-u", url, *host, *(["-sni", t.host] if host else []), *only, "-dr", "-jsonl", "-o", "nuclei.jsonl", "-or", "-etags", self.EXCLUDED, "-ni", "-duc",
                 "-nc", "-rl", "20", "-timeout", "10", "-stats", "-si", "15"]
-        ex = [("-u", "nuclei.u"), *hx, *([("-sni " + t.host, "nuclei.sni")] if host else []), ("-dr", "nuclei.dr"), ("-jsonl -o nuclei.jsonl", "nuclei.jsonl"), ("-or", "nuclei.or"),
+        ex = [("-u", "nuclei.u"), *hx, *([("-sni " + t.host, "nuclei.sni")] if host else []), *([(" ".join(only), "nuclei.ept")] if only else []), ("-dr", "nuclei.dr"), ("-jsonl -o nuclei.jsonl", "nuclei.jsonl"), ("-or", "nuclei.or"),
               ("-etags " + self.EXCLUDED, "nuclei.etags"), ("-ni", "nuclei.ni"), ("-duc", "nuclei.duc"),
               ("-rl 20", "nuclei.rl"), ("-stats -si 15", "nuclei.stats")]
         if o["profile"] in self.PROFILE_TAGS:
@@ -346,6 +349,8 @@ class Nuclei:
         n, o = new["options"], old["options"]
         if not {"profile", "info"} <= n.keys() & o.keys():
             return False
+        if not 0 < (old["summary"].get("templates") or 0) <= (new["summary"].get("templates") or 0):
+            return False  # fewer templates than then (removed or half updated): the one that found it may be gone
         return _comparable(new, old) and n["profile"] in (o["profile"], "full") and (n["info"] or not o["info"])
 
 
@@ -355,10 +360,10 @@ def _nuclei_stats(txt: str) -> dict:
         if line.startswith("{") and '"requests"' in line:
             try:
                 d = json.loads(line)
-                return {k: int(d.get(k) or 0) for k in ("requests", "errors")}
+                return {k: int(d.get(k) or 0) for k in ("requests", "errors", "templates")}
             except ValueError:
                 pass
-    return {"requests": 0, "errors": 0}
+    return {"requests": 0, "errors": 0, "templates": 0}
 
 
 def nuclei_kb(r):
@@ -382,16 +387,17 @@ NIKTO_HDR = {"x-content-type-options": "hdr-xcto", "content-security-policy": "h
 
 class Nikto:
     id, bin, want, learn = "nikto", "nikto", "url", "tool-nikto"
+    OWN_HOST = "Meta-Data service"  # in the message of the 17 checks of nikto 2.6.1 that send a Host header of their own
     TUNING = "123be"  # interesting files, misconfig, info disclosure, software id, admin consoles
     OPTIONS = [{"name": "maxtime", "kind": "select", "choices": ["5m", "10m", "20m"], "default": "10m"}]
 
     def build(self, t, o):
         url, host, hx = _pinned(t, "-Add-header")  # not -vhost: nikto opens its first connection to that name
         argv = ["nikto", "-h", url, *host, "-Format", "json", "-o", "nikto.json", "-Tuning", self.TUNING,
-                "-maxtime", o["maxtime"], "-nointeractive", "-ask", "no", "-useragent", UA]
+                "-maxtime", o["maxtime"], "-nointeractive", "-ask", "no", "-nocheck", "-useragent", UA]
         return argv, [("-h", "nikto.h"), *hx, ("-Format json -o nikto.json", "nikto.json"),
                       ("-Tuning " + self.TUNING, "nikto.tuning"), ("-maxtime " + o["maxtime"], "nikto.maxtime"),
-                      ("-nointeractive -ask no", "nikto.noint")]
+                      ("-nointeractive -ask no", "nikto.noint"), ("-nocheck", "nikto.nocheck")]
 
     def parse(self, job, out: Path):
         ctx = _ctx(job)
@@ -434,6 +440,8 @@ class Nikto:
                        complete=bool(re.search(r"^\+ \d+ requests: ", txt, re.M)) and "Scan terminated" not in txt)
 
     def covers(self, f, new, old):
+        if self.OWN_HOST in f["title"] and '"Host: ' in str(new.get("argv")):
+            return False  # sent with two Host headers, so what the server answers says nothing
         return _comparable(new, old)  # fixed -Tuning; -maxtime only matters when it cuts the run short, and that run is never complete
 
 

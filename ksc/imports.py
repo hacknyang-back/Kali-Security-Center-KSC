@@ -9,11 +9,13 @@ import io
 import ipaddress
 import json
 import re
+import sqlite3
+import threading
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from . import db, findings
+from . import db, findings, runner
 
 SEV = {"critical": "critical", "high": "high", "medium": "medium", "moderate": "medium", "low": "low",
        "log": "info", "info": "info", "informational": "info", "unknown": "info", "none": "info"}
@@ -56,7 +58,7 @@ def _xml(path: Path):
 # ------------------------------------------------------------------ Greenbone / OpenVAS report XML
 def openvas(path: Path):
     root = _xml(path)
-    _expect(any(r.find("results") is not None for r in root.iter("report")), "openvas")
+    _expect(root.tag == "get_results_response" or any(r.find("results") is not None for r in root.iter("report")), "openvas")
     out, hosts = [], set()
     for r in root.iter("result"):
         nvt = r.find("nvt")
@@ -154,6 +156,8 @@ def trivy(path: Path):
                             evidence=f"{tgt}\n{v.get('PkgName')} installed {v.get('InstalledVersion')} → fixed {v.get('FixedVersion') or '(no fix yet)'}\n{v.get('PrimaryURL', '')}",
                             description=v.get("Title", ""), remediation=f"Upgrade {v.get('PkgName')} to {v.get('FixedVersion')}" if v.get("FixedVersion") else ""))
         for m in res.get("Misconfigurations") or []:
+            if m.get("Status") == "PASS":  # listed with --include-non-failures
+                continue
             kinds["misconfig"] += 1
             out.append(dict(target=art, host_key=art, port=None, rule_id=f"{m.get('ID')}:{tgt}", title=m.get("Title", m.get("ID")), severity=_sev(m.get("Severity")),
                             evidence=f"{tgt}\n{m.get('Message', '')}", description=m.get("Description", ""), remediation=m.get("Resolution", "")))
@@ -217,7 +221,7 @@ def lynis(path: Path):
 
 # ------------------------------------------------------------------ airodump-ng CSV (Wi-Fi survey)
 def airodump(path: Path):
-    text = path.read_text("utf-8", "replace").replace("\r", "").split("Station MAC")[0]  # AP section only; clients are not needed
+    text = path.read_text("utf-8", "replace").replace("\r", "").split("\nStation MAC,")[0]  # AP section only; clients are not needed
     rows = [r for r in csv.reader(io.StringIO(text.strip())) if r]
     if not rows or rows[0][0].strip() != "BSSID":
         raise WrongFile("wrong_file: airodump")
@@ -300,9 +304,12 @@ def run(project_id, kind, ev, actor) -> int:
         summary, items = parser(Path(ev["path"]))
         summary["findings"] = store(project_id, jid, kind, items)
         db.run("UPDATE jobs SET status='success', exit_code=0, finished=?, summary=? WHERE id=?", time.time(), json.dumps(summary), jid)
-    except WrongFile as e:
-        db.run("UPDATE jobs SET status='failed', finished=?, error=? WHERE id=?", time.time(), str(e), jid)
     except Exception as e:  # any unexpected file shape: the job row must still reach a final state
-        db.run("UPDATE jobs SET status='failed', finished=?, error=? WHERE id=?", time.time(), f"parse_error: {type(e).__name__}: {e}"[:300], jid)
+        err = str(e) if isinstance(e, WrongFile) else f"parse_error: {type(e).__name__}: {e}"[:300]
+        try:
+            db.run("UPDATE jobs SET status='failed', finished=?, error=? WHERE id=?", time.time(), err, jid)
+        except sqlite3.OperationalError:
+            threading.Thread(target=runner._final, args=(jid, "failed", None, err), daemon=True).start()
+            return jid
     db.audit(actor, "import", f"{kind} {ev['name']} job #{jid}")
     return jid

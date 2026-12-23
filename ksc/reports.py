@@ -3,6 +3,7 @@ are kept in separate fields so every output format can label them."""
 import csv
 import io
 import json
+import re
 import time
 
 from . import VERSION, content, db, findings, i18n
@@ -75,12 +76,22 @@ def to_json(d) -> str:
     return json.dumps(d, ensure_ascii=False, indent=2, default=str)
 
 
+def _formula(v):
+    """Titles and evidence come from the scanned server: a spreadsheet must not run them as a formula."""
+    return "'" + v if isinstance(v, str) and v.startswith(("=", "+", "-", "@", "\t", "\r")) else v
+
+
+def _fence(s) -> str:
+    """Longer than any run of backticks in the text, so that the text cannot end its own block."""
+    return "`" * max(3, 1 + max(map(len, re.findall("`+", s)), default=0))
+
+
 def to_csv(d) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(FIELDS)
     for f in d["findings"]:
-        w.writerow([f["title_l"] if k == "title" else f.get(k, "") for k in FIELDS])
+        w.writerow([_formula(f["title_l"] if k == "title" else f.get(k, "")) for k in FIELDS])
     return buf.getvalue()
 
 
@@ -113,7 +124,8 @@ def to_md(d, t) -> str:
               f"- {t('finding.status')}: {t('fs.' + f['status'])} · {t('finding.confidence')}: {t('conf.' + f['confidence'])} · {t('finding.tool')}: {f['source_tool']}"]
         if f["cve"] or f["cwe"] or f["cvss"]:
             L.append(f"- CVE: {f['cve'] or '-'} · CWE: {f['cwe'] or '-'} · CVSS: {f['cvss'] or '-'} ({t('rep.from_tool')})")
-        L += ["", f"**{t('rep.fact')}**", "", "```", f["evidence"] or "-", "```", ""]
+        ev = f["evidence"] or "-"
+        L += ["", f"**{t('rep.fact')}**", "", _fence(ev), ev, _fence(ev), ""]
         if f["analysis"]:
             L += [f"**{t('rep.analysis')}**", ""] + [f"- {t('steps92.' + k)}: {v}" for k, v in f["analysis"].items()] + [""]
         if f["note"]:

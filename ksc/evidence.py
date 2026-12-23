@@ -47,9 +47,9 @@ def store(project_id, name, src: Path, source, actor) -> dict:
     dest = db.DATA_DIR / "evidence" / str(eid) / name
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        os.replace(src, dest)
-        os.chmod(dest, 0o444)
+        os.chmod(src, 0o444)
         db.run("UPDATE evidence SET path=? WHERE id=?", str(dest), eid)
+        os.replace(src, dest)  # last: nothing after it can fail and lose the file
     except Exception:
         db.run("DELETE FROM evidence WHERE id=?", eid)  # no file, no record
         raise
@@ -62,15 +62,16 @@ async def intake(project_id, upload, actor) -> dict:
     tmp = db.DATA_DIR / "evidence" / f".upload-{os.getpid()}-{time.time_ns()}"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     size = 0
-    with open(tmp, "wb") as f:
-        while chunk := await upload.read(1 << 20):
-            size += len(chunk)
-            if size > MAX_BYTES:
-                f.close()
-                tmp.unlink()
-                raise OptionError("too_large")
-            f.write(chunk)
-    return store(project_id, upload.filename, tmp, "upload", actor)
+    try:
+        with open(tmp, "wb") as f:
+            while chunk := await upload.read(1 << 20):
+                size += len(chunk)
+                if size > MAX_BYTES:
+                    raise OptionError("too_large")
+                f.write(chunk)
+        return store(project_id, upload.filename, tmp, "upload", actor)
+    finally:
+        tmp.unlink(missing_ok=True)  # moved away by store(); a full disk must not stay full because of a half upload
 
 
 def verify(ev) -> bool:
