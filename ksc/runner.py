@@ -20,6 +20,7 @@ _lock = threading.Lock()
 _slots = threading.Condition()  # concurrency gate; the limit is re-read on every check so a saved setting applies at once
 _active = 0
 _stopping = False
+INPUTS = {"resolvers.txt": "127.0.0.1:53\n"}  # small files a command names, written into the job folder before it starts
 RETRY_WAIT, RETRIES = 5, 60  # a full disk refuses writes; the final state of a job is tried again for five minutes
 
 
@@ -105,6 +106,8 @@ def _run_slot(jid, argv, out: Path, pre):
         if pre:
             pre()  # last-moment re-validation (e.g. DNS re-resolution) right before exec
         if job and not _stopping and jid not in _cancelled:  # deleted with its project or cancelled during pre(): never start the tool
+            for name in INPUTS.keys() & set(argv):
+                (out / name).write_text(INPUTS[name])
             with open(log, "wb") as fh:
                 p = subprocess.Popen(argv, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                      cwd=out, start_new_session=True, env=_env())

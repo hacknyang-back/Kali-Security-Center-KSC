@@ -22,7 +22,7 @@ Version: see `VERSION` (1.6.0, 최신 정식 버전) · Updated: 2026-12-23
 | 11-A | 재검증 신뢰성 · OSINT 8종 · 검증 상태 표현 · 근거 흐름 | Completed (2026-12-15, 진단 판단 코드 변경 · CHANGELOG) |
 | 11-B | HackNyang KSC Scout UI 개편 (Scout 블루 · 디자인 체계 패키지 정식 배치) | Completed (2026-12-15, UI만 변경 · docs/design/README.md §10) |
 | 12 | KSC v1.5.0 정식 릴리스 | Completed (2026-12-16) — 점검·결과는 CHANGELOG 1.5.0 |
-| 13 | KSC v1.6.0 정식 릴리스 — 범위·격리·안정성·결과 정확성 | Completed (2026-12-23) — 자동 테스트 @@TESTS@@개 통과, 독립 검토 반영, 실제 도구 확인(컨테이너), 실제 Kali 확인은 docs/TO_VERIFY.md · docs/verification/IMPROVEMENT_2026-12-22.md |
+| 13 | KSC v1.6.0 정식 릴리스 — 범위·격리·안정성·결과 정확성 | Completed (2026-12-23) — 자동 테스트 711개 통과, 독립 검토 반영, 실제 도구 확인(컨테이너), 실제 Kali 확인은 docs/TO_VERIFY.md · docs/verification/IMPROVEMENT_2026-12-22.md |
 
 AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.6.0이다(AI 탑승 포함).
 

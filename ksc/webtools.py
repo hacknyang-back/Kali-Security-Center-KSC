@@ -298,9 +298,11 @@ def _templates() -> tuple[Path, str]:
         return Path.home() / "nuclei-templates", ""
 
 
-# In a template: an address written out in full (a request to somebody else's server), or a port of its own on the target.
+# In a template: an address written out in full (a request to somebody else's server), or a port of its own on the target
+# (written after the host, or in a tcp part, or in a script that opens connections itself).
 _OUTSIDE = re.compile(r"""@Host:\s*(?:https?://\w|(?!https?://)\w)|\bpath:[ \t]*(?:\n\s*[-#].*)*?\n\s*-\s*["']?https?://\w""", re.I)
-_OWN_PORT = re.compile(r"\{\{(?:Host|Hostname|BaseURL|RootURL|FQDN|IP)\}\}:\d")
+_OWN_PORT = re.compile(r"\{\{(?:Host|Hostname|BaseURL|RootURL|FQDN|IP)\}\}:\d|^(?:tcp|network):|"
+                       r"""require\(\s*["']nuclei/(?!bytes|structs)|\bis(?:UDP)?PortOpen\(""", re.M)
 
 
 @functools.lru_cache(maxsize=2)
@@ -308,10 +310,11 @@ def _leaving(folder: Path, record: str, changed: float) -> tuple[list[str], list
     """-> ids of the installed templates that connect to another server, and to another port of the target, whatever the URL says."""
     outside, port = set(), set()
     for f in folder.glob("[!.]*/**/*.yaml"):
-        top, sub = f.relative_to(folder).parts[:2]
-        if top in ("network", "javascript", "code", "cloud", "file", "headless") or sub in ("osint", "token-spray", "credential-stuffing"):
-            continue  # left out by type, or never sent without an option or input that KSC does not give
+        if f.relative_to(folder).parts[1] in ("osint", "token-spray", "credential-stuffing"):
+            continue  # never sent without an input that KSC does not give
         text = f.read_text("utf-8", "replace")
+        if not re.search(r"^(?:http|requests|ssl):", text, re.M):
+            continue  # left out by its type (-ept), or needs an option that KSC does not use; one that also has http is not
         for ids, pattern in ((outside, _OUTSIDE), (port, _OWN_PORT)):
             if pattern.search(text) and (m := re.search(r"^id:\s*([\w.-]+)", text, re.M)):
                 ids.add(m.group(1))
@@ -333,9 +336,9 @@ class Nuclei:
             url, only = re.sub(r"^(https?://(?:\[[^]]*\]|[^/:]+))/", rf"\1:{t.port}/", url), ["-ept", "tcp,javascript"]
             ids = ids + ports
         only += ["-eid", ",".join(ids)] if ids else []
-        argv = ["nuclei", "-u", url, *host, *(["-sni", t.host] if host else []), *only, "-dr", "-jsonl", "-o", "nuclei.jsonl", "-or", "-etags", self.EXCLUDED, "-ni", "-duc",
+        argv = ["nuclei", "-u", url, *host, *(["-sni", t.host] if host else []), *only, "-r", "resolvers.txt", "-dr", "-jsonl", "-o", "nuclei.jsonl", "-or", "-etags", self.EXCLUDED, "-ni", "-duc",
                 "-nc", "-rl", "20", "-timeout", "10", "-stats", "-si", "15"]
-        ex = [("-u", "nuclei.u"), *hx, *([("-sni " + t.host, "nuclei.sni")] if host else []), *([("-ept tcp,javascript", "nuclei.ept")] if t.origin_only else []), *([("-eid", "nuclei.eid")] if "-eid" in only else []), ("-dr", "nuclei.dr"), ("-jsonl -o nuclei.jsonl", "nuclei.jsonl"), ("-or", "nuclei.or"),
+        ex = [("-u", "nuclei.u"), *hx, *([("-sni " + t.host, "nuclei.sni")] if host else []), *([("-ept tcp,javascript", "nuclei.ept")] if t.origin_only else []), *([("-eid", "nuclei.eid")] if "-eid" in only else []), ("-r resolvers.txt", "nuclei.r"), ("-dr", "nuclei.dr"), ("-jsonl -o nuclei.jsonl", "nuclei.jsonl"), ("-or", "nuclei.or"),
               ("-etags " + self.EXCLUDED, "nuclei.etags"), ("-ni", "nuclei.ni"), ("-duc", "nuclei.duc"),
               ("-rl 20", "nuclei.rl"), ("-stats -si 15", "nuclei.stats")]
         if o["profile"] in self.PROFILE_TAGS:

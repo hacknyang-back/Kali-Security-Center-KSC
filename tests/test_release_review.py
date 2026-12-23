@@ -64,6 +64,9 @@ TEMPLATES = {
     "http/d/d.yaml": 'id: tenant\nhttp:\n  - raw:\n      - |\n        @Host: https://login.example.com:443\n        GET /{{Host}} HTTP/1.1\n',
     "http/e.yaml": 'id: whois\nhttp:\n  - method: GET\n    path:\n      - "{{BaseURL}}"\n      # second\n      - "https://rdap.example.net/{{Host}}"\n',
     "http/h.yaml": 'id: own-port\nhttp:\n  - raw:\n      - |\n        @Host: http://{{Host}}:8081\n        GET / HTTP/1.1\n',
+    "javascript/i.yaml": 'id: mixed\nhttp:\n  - path:\n      - "{{BaseURL}}"\njavascript:\n  - code: |\n      let net = require("nuclei/net")\n',
+    "http/j.yaml": 'id: mixed-harmless\nhttp:\n  - path:\n      - "{{BaseURL}}"\njavascript:\n  - code: |\n      let b = require("nuclei/bytes")\n',
+    "network/k.yaml": 'id: mixed-tcp\nhttp:\n  - path:\n      - "{{BaseURL}}"\ntcp:\n  - port: 25\n',
     "http/osint/g.yaml": 'id: someone\nself-contained: true\nhttp:\n  - method: GET\n    path:\n      - "https://social.example.org/{{user}}"\n',
     "network/f.yaml": 'id: net\ntcp:\n  - host:\n      - "{{Host}}:22"\n'}
 
@@ -81,10 +84,17 @@ def test_nuclei_leaves_out_the_installed_templates_that_leave_the_scope(project,
     (tmp_path / ".config/nuclei").mkdir(parents=True)
     (tmp_path / ".config/nuclei/.templates-config.json").write_text(json.dumps({"nuclei-templates-directory": str(d)}))
     argv = _build("nuclei", t)
-    assert argv[argv.index("-eid") + 1] == "tenant,whois,CVE-2026-1,own-port,panel-a"
+    assert argv[argv.index("-eid") + 1] == "tenant,whois,CVE-2026-1,mixed,mixed-tcp,own-port,panel-a"
     scope.add_entry(project, "10.7.7.5")  # every port of the host, but still no other server
     argv = _build("nuclei", scope.check(project, "http://10.7.7.5/", want="url"))
     assert argv[argv.index("-eid") + 1] == "tenant,whois"
+
+
+def test_nuclei_asks_no_public_dns_server(project):
+    scope.add_entry(project, "10.7.7.5")
+    argv = _build("nuclei", scope.check(project, "http://10.7.7.5/", want="url"))
+    j = _wait(runner.submit(project, "test", "t", "-", ["cat", argv[argv.index("-r") + 1]]))
+    assert (Path(j["out_dir"]) / "output.txt").read_text() == "127.0.0.1:53\n"
 
 
 def test_tools_use_only_the_options_on_screen_and_ask_no_outside_server(project):
