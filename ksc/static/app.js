@@ -40,6 +40,11 @@ async function postForm(url, fd) {
 }
 const busy = (btn, on) => { if (btn) { btn.disabled = on; on ? btn.setAttribute('aria-busy', 'true') : btn.removeAttribute('aria-busy'); } };
 
+// --- a message in the address (?e=...) is shown once: reloading, as it asks for, must not show it again ---
+if (new URLSearchParams(location.search).has('e')) {
+  const u = new URL(location.href); u.searchParams.delete('e'); u.searchParams.delete('v'); history.replaceState(history.state, '', u);
+}
+
 // --- preferences (cookies, read server-side) ---
 $$('[data-pref]').forEach(b => b.addEventListener('click', () => { setCookie(b.dataset.pref, b.dataset.value); location.reload(); }));
 $('#project-switch')?.addEventListener('change', e => {
@@ -117,7 +122,7 @@ function watchJob(root) {
       if (j.error) out.textContent += `\n[KSC] ${j.error}\n`;
       if (j.exit_code !== null && j.exit_code !== undefined) out.textContent += `\n[KSC] exit code ${j.exit_code}\n`;
       const cut = $('[data-log-cut]', root);
-      if (cut && j.offset < j.size) { cut.hidden = false; $('[data-log-size]', cut).textContent = `${(j.offset / 1048576).toFixed(1)} / ${(j.size / 1048576).toFixed(1)} MB`; }
+      if (cut && j.offset < j.size) { cut.hidden = false; $('[data-log-size]', cut).textContent = `${(j.offset / 1048576).toFixed(2)} / ${(j.size / 1048576).toFixed(2)} MB`; }
       root.dispatchEvent(new CustomEvent('jobdone', { detail: j, bubbles: true }));
     }
   }

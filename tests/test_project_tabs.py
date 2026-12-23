@@ -20,6 +20,7 @@ def two(client, monkeypatch):
         scope.add_entry(p, "192.0.2.0/24")
     scope.add_entry(a, "192.0.2.5", exclude=True)
     monkeypatch.setattr(tools, "installed", lambda t: False)  # no tool may start here, whatever this machine has
+    client.cookies.set("lang", "ko")  # the messages checked below; an earlier test may have left English on
     use_project(client, b)
     return a, b
 

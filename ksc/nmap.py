@@ -66,6 +66,8 @@ def build(target, opts: dict):
     add(["--reason"], "nmap.reason")
     add(["--stats-every", "10s"], "nmap.stats")
     add(["-oX", "nmap.xml"], "nmap.oX")
+    if ":" in target.value:  # without it nmap scans nothing and still exits with 0
+        add(["-6"], "nmap.v6")
     if target.excludes:
         add(["--exclude", ",".join(target.excludes)], "nmap.exclude")
     add([target.value], "nmap.target")
@@ -171,7 +173,10 @@ def parse_job(job: dict, out: Path) -> dict:
 
 def unseen(a: dict):
     """The newest finished scan that looked at this known host and got no answer, or None. nmap leaves such hosts out of its result."""
-    ip = ipaddress.ip_address(a["ip"])
+    try:
+        ip = ipaddress.ip_address(a["ip"])
+    except ValueError:  # an unreadable address an earlier version stored
+        return None
     for j in db.q("SELECT id, argv, summary, finished FROM jobs WHERE project_id=? AND tool='nmap' AND status='success' AND finished>? ORDER BY id DESC",
                   a["project_id"], a["last_seen"]):
         argv, s = json.loads(j["argv"]), json.loads(j["summary"] or "{}")

@@ -6,6 +6,7 @@ Severity/CVE/CVSS come only from the source file; when a tool gives no severity,
 import collections
 import csv
 import io
+import ipaddress
 import json
 import re
 import time
@@ -16,7 +17,6 @@ from . import db, findings
 
 SEV = {"critical": "critical", "high": "high", "medium": "medium", "moderate": "medium", "low": "low",
        "log": "info", "info": "info", "informational": "info", "unknown": "info", "none": "info"}
-IP_RE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$|^[0-9a-fA-F:]+:[0-9a-fA-F:]*$")
 
 
 class WrongFile(ValueError):
@@ -30,6 +30,14 @@ def _expect(ok, kind):
 
 def _sev(v):
     return SEV.get(str(v or "").strip().lower(), "info")
+
+
+def _ip(host):
+    """The address, or None for a name or anything unreadable: every screen sorts and compares asset addresses."""
+    try:
+        return str(ipaddress.ip_address(host)) if "%" not in host else None
+    except ValueError:
+        return None
 
 
 def _txt(el, path, default=""):
@@ -67,7 +75,7 @@ def openvas(path: Path):
         # QoD <= 80 means remote banner / version checks: never treat as confirmed (REQUIREMENTS 05)
         banner = qod <= 80 and sev != "info"
         out.append(dict(target=host, host_key=host, port=pnum, rule_id=f"gvm-{nvt.get('oid')}", title=_txt(r, "name") or _txt(nvt, "name"),
-                        severity=sev, ip=host if IP_RE.match(host) else None, cve=",".join(cves), cvss=score if score not in ("", "0.0") else "",
+                        severity=sev, ip=_ip(host), cve=",".join(cves), cvss=score if score not in ("", "0.0") else "",
                         confidence="tentative" if banner else "firm", status="suspected" if banner else "discovered",
                         evidence=f"{port} · QoD {qod}% ({_txt(r, 'qod/type')})\n{_txt(r, 'description')}"[:8000],
                         description=tags.get("summary", "") + ("\n" + tags["insight"] if tags.get("insight") else ""),

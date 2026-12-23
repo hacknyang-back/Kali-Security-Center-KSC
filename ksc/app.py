@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
 from fastapi import HTTPException, FastAPI, Form, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -322,10 +322,9 @@ def api_system():
 
 def topology(assets):
     """Scanner-centric layout: KSC in the middle, discovered hosts on rings grouped by /24."""
-    import ipaddress
     import math
     nodes, n = [], len(assets)
-    for i, a in enumerate(sorted(assets, key=lambda a: ipaddress.ip_address(a["ip"]))):
+    for i, a in enumerate(sorted(assets, key=lambda a: scope.ip_key(a["ip"]))):
         ring = 0 if n <= 12 else i % 2
         ang = 2 * math.pi * i / max(n, 1) - math.pi / 2
         r = 120 if ring == 0 else 75
@@ -514,7 +513,7 @@ def web_targets(pid):
     """Suggested URLs: URL scope entries + HTTP(S) services Nmap actually found."""
     out = []
     for e in db.q("SELECT value FROM scope WHERE project_id=? AND kind='url' AND exclude=0", pid):
-        sch, rest = e["value"].split("://")
+        sch, rest = scope.url_of(e["value"]).split("://")
         host, port = rest.rsplit(":", 1)
         out.append(f"{sch}://{host}" + ("" if port == ("443" if sch == "https" else "80") else f":{port}") + "/")
     for s in db.q("""SELECT a.ip, s.port, IFNULL(s.name,'') name FROM services s JOIN assets a ON a.id=s.asset_id WHERE a.project_id=? AND s.state='open'
@@ -554,11 +553,11 @@ def tool_page(req, name, tids, **ctx):
 
 
 @app.get("/vulns", response_class=HTMLResponse)
-def vulns(req: Request, sev: str = "", status: str = "", tool: str = "", q: str = "", target: str = ""):
+def vulns(req: Request, sev: str = "", status: str = "", tool: str = "", q: str = "", target: str = "", e: str = ""):
     p = current_project(req)
     rows = finding_rows(p["id"], sev, status, tool, q) if p else []
     return tool_page(req, "vulns.html", ["nuclei", "nikto"], rows=rows, sev=sev, status=status, tool=tool, q=q,
-                     target=target, statuses=findings.STATUSES)
+                     error=e, target=target, statuses=findings.STATUSES)
 
 
 @app.get("/web", response_class=HTMLResponse)
@@ -582,9 +581,9 @@ def rerun_of(tool, target):
     """-> (where to check this again, True when that means importing a new result file)."""
     if tool in TOOLS and tool != "dumpcap":
         page_ = "/discovery" if tool == "nmap" else "/web" if tool in ("webcheck", "sslscan", "whatweb") else "/vulns"
-        return f"{page_}?target={quote(target, safe=':/')}", False
+        return f"{page_}?target={quote(scope.url_of(target), safe=':/')}", False
     area = next((a for a, (_, kinds, tids) in AREAS.items() if tool in (*kinds, *tids)), "vulns")
-    return f"/{area}", tool in imports.KINDS
+    return f"/{area}", tool in imports.KINDS and tool != "lynis"  # KSC runs Lynis itself, and only a run can verify a fix
 
 
 def own_finding(req, fid):
@@ -613,8 +612,8 @@ def finding_detail(req: Request, fid: int, verified: int = 0):
 
 @app.post("/findings/{fid}/status")
 def finding_status(req: Request, fid: int, status: str = Form(...), note: str = Form("")):
-    if not own_finding(req, fid):
-        return RedirectResponse("/vulns", status_code=303)
+    if not own_finding(req, fid):  # another tab selected a different project: say that nothing was saved
+        return RedirectResponse("/vulns?e=project_changed", status_code=303)
     try:
         findings.set_status(fid, status, note, req.state.sess["username"])
     except ValueError:
@@ -819,7 +818,8 @@ def job_output(jid: int):
     """The whole log; the job page shows only its beginning."""
     j = db.one("SELECT out_dir FROM jobs WHERE id=?", jid)
     f = Path(j["out_dir"]) / "output.txt" if j and j["out_dir"] else None
-    return FileResponse(f, media_type="text/plain") if f and f.is_file() else Response("not found", status_code=404)
+    # read at once: a file that still grows would not match the length announced for it (the size is capped by max_output_mb)
+    return Response(f.read_bytes(), media_type="text/plain") if f and f.is_file() else Response("not found", status_code=404)
 
 
 @app.get("/api/jobs/{jid}")

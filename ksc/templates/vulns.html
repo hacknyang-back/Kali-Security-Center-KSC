@@ -3,6 +3,7 @@
 {% block content %}
 <div class="page-head"><div class="grow"><div class="crumb">{{ m.icon('bug','sm') }} {{ t('navg.' ~ nav_group) }}</div><h1>{{ t('nav.vulns') }}</h1><p>{{ t('vulns.desc') }}</p></div>
   <a class="btn" href="/remediation">{{ m.icon('wrench','sm') }} {{ t('nav.remediation') }}</a></div>
+{% if error == 'project_changed' %}<div class="alert error" role="alert">{{ m.icon('alert') }}<span>{{ t('finding.not_saved') }}</span></div>{% endif %}
 {% include '_related_tools.html' %}
 {{ m.safe_lab_notice() }}
 {% if project %}<section class="card" style="margin-bottom:1rem">

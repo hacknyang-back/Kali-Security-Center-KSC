@@ -133,6 +133,20 @@ def _split_url(raw: str):
     return p.scheme, host, port or (443 if p.scheme == "https" else 80), path
 
 
+def ip_key(raw):
+    """Sort key for stored addresses: IPv4 before IPv6, and last the unreadable ones an earlier version took from imported files."""
+    try:
+        a = ipaddress.ip_address(raw)
+        return a.version, int(a), ""
+    except ValueError:
+        return 9, 0, str(raw)
+
+
+def url_of(origin: str) -> str:
+    """scheme://host:port as stored -> a URL. Stored origins name an IPv6 host without the brackets a URL needs."""
+    return re.sub(r"^(https?://)([0-9a-f]*:[0-9a-f:]*):(\d+)", r"\1[\2]:\3", origin)
+
+
 def _entry_host(kind, value):
     return value if kind == "host" else value.split("://")[1].rsplit(":", 1)[0]
 

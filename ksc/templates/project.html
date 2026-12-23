@@ -52,7 +52,7 @@
       </tbody></table></div>{% else %}<p class="help">{{ t('none_yet') }}</p>{% endif %}
     </section>
 
-    <details class="card">
+    <details class="card"{% if error == 'confirm' %} open{% endif %}>
       <summary>{{ t('project.edit') }}</summary>
       <form method="post" action="/projects/{{ p.id }}/edit" style="margin-top:1rem">
         <input type="hidden" name="csrf" value="{{ sess.csrf }}">
