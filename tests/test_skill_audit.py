@@ -87,6 +87,13 @@ def test_d_a_tool_that_takes_too_much_memory_is_stopped(monkeypatch):
     assert (j["status"], j["error"]) == ("failed", "memory_limit") and j["finished"] - j["started"] < 10
 
 
+@pytest.mark.parametrize("total,least,most", [(1024, 700, 800), (1900, 1200, 1500), (4096, 2000, 2100), (16384, 8000, 8200)])
+def test_d_a_small_machine_can_still_run_nuclei(monkeypatch, total, least, most):
+    """Nuclei needs about 1 GB with the official templates (measured), and a Kali VM often has 2 GB."""
+    monkeypatch.setattr(runner.sysinfo, "memory", lambda: {"MemTotal": total << 20})
+    assert least << 20 <= runner.memory_limit() <= most << 20
+
+
 def test_d_memory_of_a_child_counts(monkeypatch):
     monkeypatch.setattr(runner, "memory_limit", lambda: 150 << 20)
     code = "import subprocess,sys; subprocess.run([sys.executable,'-c','x=b\"1\"*(300<<20)\\nimport time; time.sleep(60)'])"

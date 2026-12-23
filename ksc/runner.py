@@ -38,8 +38,10 @@ class Stopped(Exception):
 
 
 def memory_limit() -> int:
-    """Bytes one job may use: half of the machine. The target decides how much a tool has to read and keep."""
-    return sysinfo.memory()["MemTotal"] // 2
+    """Bytes one job may use. The target decides how much a tool has to read and keep: half of the machine, and on a small one
+    up to three quarters, because Nuclei alone needs about 1 GB with the official templates."""
+    total = sysinfo.memory()["MemTotal"]
+    return max(total // 2, min(total * 3 // 4, 2 << 30))
 
 
 def _memory(pgid: int) -> int:
