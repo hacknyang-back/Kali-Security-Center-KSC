@@ -14,7 +14,7 @@ def test_web_process_not_root():
 
 
 def test_requires_login():
-    c = TestClient(app)
+    c = TestClient(app, base_url="http://127.0.0.1:8000")
     assert c.get("/", follow_redirects=False).headers["location"] == "/login"
     assert c.post("/api/nmap/run", json={}).status_code == 401
 

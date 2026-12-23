@@ -465,3 +465,277 @@ def test_13_a_long_list_of_findings_is_cut_and_says_so(client, project, tmp_path
 def test_b_an_xml_file_cannot_hide_its_document_type(project, tmp_path):
     x = '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE r [<!ENTITY a "aaaa">]><report><results/></report>'
     assert "dtd_not_allowed" in imported(project, tmp_path, "openvas", x.encode("utf-16"))["error"]
+
+
+# ---------------------------------------------------------------- 1, 6: the limit of five password attempts a minute
+ADMIN = {"username": "admin", "password": "a-much-better-password"}
+
+
+@pytest.fixture
+def fresh(monkeypatch):
+    monkeypatch.setattr(auth, "_fails", {})
+
+
+def anon(**kw):
+    return TestClient(app, base_url=BASE, **kw)
+
+
+def test_1_attempts_at_the_same_time_are_all_counted(client, fresh, monkeypatch):
+    checked = []
+
+    def slow(pw, stored):
+        checked.append(pw)
+        time.sleep(0.1)
+        return False
+    monkeypatch.setattr(auth, "verify_pw", slow)
+    ts = [threading.Thread(target=lambda: anon().post("/login", data={"username": "admin", "password": "x"}, follow_redirects=False)) for _ in range(20)]
+    [t.start() for t in ts], [t.join() for t in ts]
+    assert len(checked) == 5
+
+
+def test_1_a_successful_login_does_not_use_up_attempts_or_give_new_ones(client, fresh):
+    codes = [anon().post("/login", data=ADMIN, follow_redirects=False).headers["location"] for _ in range(7)]
+    assert codes == ["/"] * 7
+    [anon().post("/login", data={**ADMIN, "password": "no"}) for _ in range(4)]
+    assert anon().post("/login", data=ADMIN, follow_redirects=False).headers["location"] == "/"
+    codes = [anon().post("/login", data={**ADMIN, "password": "no"}, follow_redirects=False).headers["location"] for _ in range(2)]
+    assert codes == ["/login?e=bad", "/login?e=rate"]
+
+
+def started(monkeypatch, tmp_path, capsys, **env):
+    """What main() prints and gives to the server, without starting it."""
+    seen = {}
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setenv("KSC_PORT", env.get("KSC_PORT", "18437"))
+    monkeypatch.setattr(sys, "argv", ["ksc"])
+    monkeypatch.setattr(main.os, "geteuid", lambda: 1000)
+    monkeypatch.setattr(main, "single_instance", lambda: None)
+    monkeypatch.setattr(main.signal, "signal", lambda *a: None)
+    monkeypatch.setattr(main.runner, "shutdown", lambda: None)
+    monkeypatch.setattr(main.agent, "shutdown", lambda: None)
+    monkeypatch.setattr(main.uvicorn, "run", lambda *a, **k: seen.update(k))
+    capsys.readouterr()
+    main.main()
+    return capsys.readouterr().out, seen
+
+
+def test_1_the_address_of_a_client_is_never_taken_from_the_request(client, monkeypatch, tmp_path, capsys):
+    assert started(monkeypatch, tmp_path, capsys)[1]["proxy_headers"] is False
+
+
+def test_6_the_current_password_cannot_be_guessed_without_a_limit(client, fresh):
+    c = anon()
+    c.post("/login", data=ADMIN)
+    tok = re.search(r'name="csrf" content="([^"]+)"', c.get("/").text).group(1)
+    form = {"csrf": tok, "current": "guess", "new": "another-password-1", "confirm": "another-password-1"}
+    codes = [c.post("/account/password", data=form, follow_redirects=False).headers["location"] for _ in range(6)]
+    assert codes == ["/account/password?e=current"] * 5 + ["/account/password?e=rate"]
+    assert i18n.t("ko", "pw.err.rate") in c.get("/account/password?e=rate").text
+    assert db.one("SELECT action FROM audit ORDER BY id DESC LIMIT 1")["action"] == "password_change_failed"
+
+
+# ---------------------------------------------------------------- 4: the size of a request
+def form_of(n, chunk=1 << 16):
+    yield b"username=admin&password="
+    for _ in range(n // chunk):
+        yield b"x" * chunk
+
+
+@pytest.mark.parametrize("path", ["/login", "/api/mcp", "/api/jobs", "/logout"])
+@pytest.mark.parametrize("chunked", [False, True])
+def test_4_nobody_can_send_a_large_request_before_login(client, path, chunked):
+    body = form_of(1 << 20) if chunked else b"".join(form_of(1 << 20))
+    r = anon().post(path, content=body, headers={"Content-Type": "application/x-www-form-urlencoded"}, follow_redirects=False)
+    # a door that refuses without reading the body may do so first
+    assert r.status_code == 413 or chunked and r.status_code in (303, 401) and path != "/login"
+    assert r.headers["x-frame-options"] == "DENY"
+
+
+@pytest.mark.parametrize("chunked", [False, True])
+def test_4_a_login_does_not_make_requests_endless(client, project, chunked, monkeypatch):
+    big = b'{"x":"' + b"a" * (2 << 20) + b'"}'
+    r = client.post("/api/scope/check", content=(big[i:i + 65536] for i in range(0, len(big), 65536)) if chunked else big, headers={"Content-Type": "application/json"})
+    assert r.status_code == 413 and r.json()["error"] == "too_large" and r.json()["message"]
+    use_project(client, project)
+    monkeypatch.setattr(imports, "run", lambda *a: 7)
+    r = client.post("/api/evidence", data={"kind": "airodump", "project": str(project)}, files={"f": ("a.csv", b"x" * (3 << 20))})
+    assert r.json() == {"job": 7}
+
+
+# ---------------------------------------------------------------- 7, 11, 12: which address KSC answers on
+@pytest.mark.parametrize("bind,lan", [("127.0.0.1", False), ("127.0.0.2", False), ("::1", False), ("localhost", False), ("0.0.0.0", True), ("::", True),
+                                      ("", True), ("192.168.0.7", True), ("kali.lan", True)])
+def test_7_every_address_but_this_computer_is_shown_as_open_to_the_network(client, monkeypatch, tmp_path, capsys, bind, lan):
+    monkeypatch.setenv("KSC_BIND", bind)
+    page = client.get("/settings").text
+    assert ("badge st-failed" in page) is lan
+    monkeypatch.setattr(main, "free_port", lambda host, port: port)
+    assert ("WARNING" in started(monkeypatch, tmp_path, capsys, KSC_BIND=bind)[0]) is lan
+
+
+def test_7_an_ipv6_address_is_printed_as_a_link(client, monkeypatch, tmp_path, capsys):
+    assert "http://[::1]:18437" in started(monkeypatch, tmp_path, capsys, KSC_BIND="::1")[0]
+
+
+def test_11_a_taken_port_is_announced(client, monkeypatch, tmp_path, capsys):
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), http.server.BaseHTTPRequestHandler) as other:
+        port = other.server_address[1]
+        out, args = started(monkeypatch, tmp_path, capsys, KSC_PORT=str(port))
+    assert args["port"] > port and f"port {port} " in out and "WARNING" in out and "비밀번호" in out
+    monkeypatch.undo()
+
+
+@pytest.mark.parametrize("host,ok", [("127.0.0.1:8000", True), ("localhost:8000", True), ("192.168.0.7", True), ("[::1]:8000", True), ("LOCALHOST", True),
+                                     ("rebind.evil.example:8000", False), ("127.0.0.1.evil.example", False), ("", False), ("localhost.evil.example", False), ("[evil]", False)])
+def test_12_only_this_computer_s_own_names_are_answered(client, fresh, host, ok):
+    r = anon().post("/login", data={**ADMIN, "password": "no"}, headers={"Host": host}, follow_redirects=False)
+    assert (r.status_code == 303) is ok and (r.status_code == 400) is not ok
+    assert bool(auth._fails) is ok and r.headers["x-frame-options"] == "DENY"
+
+
+def test_12_the_name_of_the_computer_and_the_configured_name_work(client, monkeypatch):
+    import socket
+    monkeypatch.setenv("KSC_BIND", "ksc.lab")
+    for h in ("ksc.lab", socket.gethostname(), socket.gethostname() + ".local"):
+        assert anon().get("/login", headers={"Host": h}).status_code == 200
+
+
+# ---------------------------------------------------------------- 16: sessions that outlive a password
+@pytest.fixture
+def user():
+    db.run("INSERT INTO users(username,pw_hash,must_change) VALUES('u16',?,0)", auth.hash_pw("first-password-1"))
+    yield db.one("SELECT * FROM users WHERE username='u16'")
+    db.run("DELETE FROM sessions WHERE user_id=(SELECT id FROM users WHERE username='u16')")
+    db.run("DELETE FROM users WHERE username='u16'")
+
+
+def test_16_the_browser_that_changes_the_password_gets_a_new_session(client, user, fresh):
+    c = anon()
+    c.post("/login", data={"username": "u16", "password": "first-password-1"})
+    old = c.cookies["ksc_session"]
+    tok = re.search(r'name="csrf" content="([^"]+)"', c.get("/").text).group(1)
+    r = c.post("/account/password", data={"csrf": tok, "current": "first-password-1", "new": "second-password-2", "confirm": "second-password-2"}, follow_redirects=False)
+    assert r.headers["location"] == "/account/password?ok=1" and "httponly" in r.headers["set-cookie"].lower()
+    assert not auth.session(old) and c.cookies["ksc_session"] != old and c.get("/", follow_redirects=False).status_code == 200
+
+
+def test_16_a_login_with_the_old_password_cannot_finish_after_the_change(user, fresh, monkeypatch):
+    real = auth.verify_pw
+
+    def late(pw, stored):
+        ok = real(pw, stored)
+        auth.change_password(user["id"], "second-password-2")
+        return ok
+    monkeypatch.setattr(auth, "verify_pw", late)
+    assert auth.login("u16", "first-password-1", "t") is None
+    assert not db.one("SELECT 1 FROM sessions WHERE user_id=?", user["id"])
+
+
+def test_16_of_two_changes_at_once_only_the_first_counts(user):
+    assert auth.change_password(user["id"], "second-password-2", old=user["pw_hash"])
+    assert not auth.change_password(user["id"], "third-password-3", old=user["pw_hash"])
+    assert auth.verify_pw("second-password-2", db.one("SELECT pw_hash FROM users WHERE id=?", user["id"])["pw_hash"])
+
+
+# ---------------------------------------------------------------- 17: older rows of the audit log
+def test_17_every_row_of_the_audit_log_can_be_reached(client):
+    db.audit("u17", "seventeen", "the first one")
+    for i in range(120):
+        db.audit("u17", "login_failed", f"n{i}")
+    page, seen = client.get("/jobs").text, 0
+    assert "the first one" not in page
+    while m := re.search(r'href="(/jobs\?[^"]*audit_before=\d+[^"]*)"', page):
+        page, seen = client.get(m[1].replace("&amp;", "&").split("#")[0]).text, seen + 1
+        assert "<details class=\"card\" id=\"audit\" open" in page
+        if "the first one" in page:
+            break
+    assert "the first one" in page and seen < 6
+    page = client.get("/jobs?audit_kind=seventeen").text
+    assert "the first one" in page and "n119" not in page
+    assert client.get("/jobs?audit_kind=nope&audit_before=x", follow_redirects=False).status_code in (200, 422)
+
+
+# ---------------------------------------------------------------- 8, 19 and smaller ones on the AI side
+@pytest.fixture
+def session(project, monkeypatch):
+    """An open AI session without a CLI behind it."""
+    sid = f"s{project}"
+    db.run("INSERT INTO agent_sessions(id,project_id,name,provider,state,control,lang,created,baseline) VALUES(?,?,'n','claude','connected','agent','ko',0,?)", sid, project, json.dumps(agent.snapshot(project)))
+    db.run("INSERT INTO scope(project_id,kind,value,exclude,created) VALUES(?,'ip','10.9.8.7',0,0)", project)
+    monkeypatch.setattr(agent, "by_token", lambda t: db.one("SELECT * FROM agent_sessions WHERE id=?", sid))
+    yield db.one("SELECT * FROM agent_sessions WHERE id=?", sid)
+    for t in ("agent_events", "agent_actions"):
+        db.run(f"DELETE FROM {t} WHERE session_id=?", sid)
+    db.run("DELETE FROM agent_sessions WHERE id=?", sid)
+
+
+class Ctx:
+    headers = {}
+
+
+def test_19_a_long_text_of_a_target_does_not_stop_everything_when_the_ai_reads_it(session, project):
+    start = time.perf_counter()
+    agent.redact("-eyJ" * 25_000)
+    assert time.perf_counter() - start < 0.5
+    j = job(project, "webcheck", status="success")
+    db.run("UPDATE jobs SET summary=?, out_dir=NULL WHERE id=?", json.dumps({"headers": [["X-Long", "a.-eyJ" * 50_000]] * 20, "http": 200}), j["id"])
+    start = time.perf_counter()
+    out = agent_mcp.get_job(Ctx(), j["id"])
+    assert time.perf_counter() - start < 0.5 and out["truncated"]
+    assert len(json.dumps(out)) < 60_000
+
+
+@pytest.mark.parametrize("text,safe", [
+    ("Authorisation Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3", "Authorisation Bearer [redacted]"),
+    ("jwt x-eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3 end", "jwt x-[redacted] end"),
+    ("go to http://admin:hunter2@10.0.0.1:80/x now", "go to http://[redacted]@10.0.0.1:80/x now"),
+    ("ftp://a:p@ss:w@host/", "ftp://[redacted]@host/"), ("http://10.0.0.1:80/a@b", "http://10.0.0.1:80/a@b")])
+def test_19_tokens_and_logins_in_an_address_are_still_hidden(text, safe):
+    assert agent.redact(text) == safe
+
+
+def test_8_a_new_proposal_never_goes_above_the_one_being_read(client, session):
+    for i, st in enumerate(("done", "pending", "rejected", "pending", "pending")):
+        db.run("INSERT INTO agent_actions(id,session_id,diag,tool,target,status,created) VALUES(?,?,'web_check','webcheck',?,?,0)", 9000 + i, session["id"], str(i), st)
+    r = client.get(f"/api/ai/sessions/{session['id']}").json()
+    assert [a["id"] for a in r["actions"]] == [9001, 9003, 9004, 9002, 9000]  # waiting ones in their order, then what was decided
+
+
+def test_8_the_page_does_not_move_under_the_pointer():
+    js = (Path(main.__file__).parent / "static/app.js").read_text("utf-8")
+    assert "pointerdown" in js and "ai.moved" in i18n.table("ko")  # the behaviour itself: docs/VERIFICATION.md (browser)
+
+
+def test_the_number_of_a_deleted_proposal_is_not_used_again(client, session, project):
+    first = agent.propose(session, "web_check", "http://10.9.8.7/", "r", "e")
+    assert first["accepted"]
+    agent.delete_for_project(project, "t")
+    db.run("INSERT INTO agent_sessions(id,project_id,name,provider,state,control,created) VALUES(?,?,'n','claude','connected','agent',0)", session["id"], project)
+    assert agent.propose(session, "web_check", "http://10.9.8.7/", "r", "e")["proposal_id"] > first["proposal_id"]
+
+
+def test_proposals_at_the_same_time_keep_to_the_limit(session, project, monkeypatch):
+    db.run("INSERT INTO scope(project_id,kind,value,exclude,created) VALUES(?,'cidr','10.9.8.0/24',0,0)", project)
+    real = launch.prepare
+    monkeypatch.setattr(launch, "prepare", lambda *a, **k: (time.sleep(0.05), real(*a, **k))[1])
+    ts = [threading.Thread(target=agent.propose, args=(session, "web_check", f"http://10.9.8.{i + 1}/", "r", "e")) for i in range(12)]
+    [t.start() for t in ts], [t.join() for t in ts]
+    assert db.one("SELECT COUNT(*) n FROM agent_actions WHERE session_id=?", session["id"])["n"] == agent.MAX_PENDING
+
+
+def test_a_report_that_does_not_exist_is_not_recorded_as_an_export(client, project):
+    n = db.one("SELECT COUNT(*) n FROM audit WHERE action='report_export'")["n"]
+    assert client.get(f"/reports/{project}/report.exe").status_code == 400
+    assert db.one("SELECT COUNT(*) n FROM audit WHERE action='report_export'")["n"] == n
+
+
+def test_the_login_page_shows_only_its_own_messages(client):
+    assert "call 0800" not in anon().get("/login?e=call+0800").text
+
+
+def test_the_ai_reaches_a_server_that_listens_on_one_address(monkeypatch):
+    monkeypatch.setenv("KSC_PORT", "8001")
+    for bind, url in (("127.0.0.1", "http://127.0.0.1:8001"), ("0.0.0.0", "http://127.0.0.1:8001"), ("192.168.0.7", "http://192.168.0.7:8001"), ("::", "http://[::1]:8001")):
+        monkeypatch.setenv("KSC_BIND", bind)
+        assert agent._mcp_url() == url + "/api/mcp"

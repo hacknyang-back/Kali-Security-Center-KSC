@@ -29,7 +29,7 @@ def _call(ctx: Context, name: str, fn, **args):
         return {"error": "call_budget_used"}
     agent.event(s["id"], "tool.call", "agent", tool=name, args={k: agent.redact(str(v)[:300]) for k, v in args.items() if v is not None})
     try:
-        out = agent.redact(fn(s))
+        out = agent.redact(runner.trim(fn(s), total=2 * MAX_CHARS, text=8000))  # cut first: a target decides how long its texts are
     except Exception as e:
         agent.event(s["id"], "tool.error", tool=name, error=type(e).__name__)
         return {"error": "tool_failed"}

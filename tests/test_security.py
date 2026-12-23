@@ -102,7 +102,7 @@ def test_project_delete_ignores_store_level_paths_from_old_rows(client, tmp_path
 @pytest.mark.parametrize("path", ["/login", "/login?e=bad", "/", "/static/app.css", "/api/jobs"])
 def test_security_headers_on_every_response_even_before_login(path):
     from fastapi.testclient import TestClient
-    r = TestClient(appmod.app).get(path, follow_redirects=False)
+    r = TestClient(appmod.app, base_url="http://127.0.0.1:8000").get(path, follow_redirects=False)
     assert r.headers["x-frame-options"] == "DENY" and "frame-ancestors 'none'" in r.headers["content-security-policy"]
     assert r.headers["x-content-type-options"] == "nosniff"
     assert "form-action 'self'" in r.headers["content-security-policy"] and "base-uri 'none'" in r.headers["content-security-policy"]

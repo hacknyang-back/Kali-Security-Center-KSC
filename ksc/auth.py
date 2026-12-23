@@ -2,12 +2,15 @@
 import hashlib
 import hmac
 import secrets
+import threading
 import time
 
 from . import db
 
 SESSION_TTL = 12 * 3600
-_fails: dict[str, list[float]] = {}
+PER_MINUTE = 5
+_fails: dict[str, list[float]] = {}  # address -> times of password checks that did not succeed, or are still running
+_lock = threading.Lock()
 
 
 def hash_pw(pw: str) -> str:
@@ -34,24 +37,42 @@ def ensure_admin() -> str | None:
     return pw
 
 
-def rate_limited(ip: str) -> bool:
+def attempt(ip: str) -> bool:
+    """Take one of the attempts of this minute. Call it before a password is checked: attempts at the same time count too."""
     now = time.time()
-    recent = [t for t in _fails.get(ip, []) if now - t < 60]
-    _fails[ip] = recent
-    return len(recent) >= 5
+    with _lock:
+        recent = _fails[ip] = [t for t in _fails.get(ip, []) if now - t < 60]
+        if len(recent) >= PER_MINUTE:
+            return False
+        recent.append(now)
+        return True
+
+
+def give_back(ip: str):
+    """The password was right: this attempt does not count, earlier wrong ones still do."""
+    with _lock:
+        if _fails.get(ip):
+            _fails[ip].pop()
 
 
 def login(username: str, pw: str, ip: str) -> str | None:
     u = db.one("SELECT * FROM users WHERE username=?", username)
-    if not u or not verify_pw(pw, u["pw_hash"]):
-        _fails.setdefault(ip, []).append(time.time())
+    token = secrets.token_urlsafe(32)
+    # the session is made only if the password is still the one that was checked
+    if not u or not verify_pw(pw, u["pw_hash"]) or not db.conn().execute(
+            "INSERT INTO sessions(token,user_id,csrf,expires) SELECT ?,id,?,? FROM users WHERE id=? AND pw_hash=?",
+            (token, secrets.token_urlsafe(24), time.time() + SESSION_TTL, u["id"], u["pw_hash"])).rowcount:
         db.audit(username[:40], "login_failed", ip)
         return None
-    token = secrets.token_urlsafe(32)
-    db.run("INSERT INTO sessions(token,user_id,csrf,expires) VALUES(?,?,?,?)",
-           token, u["id"], secrets.token_urlsafe(24), time.time() + SESSION_TTL)
     db.audit(username, "login", ip)
     return token
+
+
+def rotate(token: str) -> str:
+    """A new cookie value for the same session. Forms in other tabs keep working, a copied cookie does not."""
+    new = secrets.token_urlsafe(32)
+    db.run("UPDATE sessions SET token=? WHERE token=?", new, token)
+    return new
 
 
 def session(token: str | None):
@@ -66,7 +87,12 @@ def logout(token: str):
     db.run("DELETE FROM sessions WHERE token=?", token)
 
 
-def change_password(user_id: int, new: str, keep: str | None = None):
-    """New hash; every other session of the user ends (a stolen session must not outlive the old password)."""
-    db.run("UPDATE users SET pw_hash=?, must_change=0 WHERE id=?", hash_pw(new), user_id)
-    db.run("DELETE FROM sessions WHERE user_id=? AND token IS NOT ?", user_id, keep)
+def change_password(user_id: int, new: str, keep: str | None = None, old: str | None = None) -> bool:
+    """New hash; every other session of the user ends (a stolen session must not outlive the old password).
+    old: the hash that was checked. False when it is no longer the current one."""
+    h = hash_pw(new)
+    with db.tx():
+        if not db.conn().execute("UPDATE users SET pw_hash=?, must_change=0 WHERE id=? AND pw_hash=IFNULL(?,pw_hash)", (h, user_id, old)).rowcount:
+            return False
+        db.run("DELETE FROM sessions WHERE user_id=? AND token IS NOT ?", user_id, keep)
+    return True

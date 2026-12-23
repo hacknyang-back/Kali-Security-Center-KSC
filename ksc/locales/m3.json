@@ -295,9 +295,17 @@
 "관련 학습 카드",
 "Related lessons"
 ],
+"err.too_large": [
+"요청이 너무 커서 받지 않았습니다.",
+"The request is too large and was refused."
+],
+"err.unknown_host": [
+"이 컴퓨터의 이름이 아닌 주소로 온 요청이라 거절했습니다. http://127.0.0.1 이나 이 컴퓨터의 IP 주소로 여세요.",
+"Refused: this request used a name that does not belong to this computer. Open KSC at http://127.0.0.1 or at the IP address of this computer."
+],
 "err.file.too_large": [
-"파일이 너무 큽니다(최대 100MB).",
-"File too large (max 100 MB)."
+"파일이 너무 큽니다(분석과 가져오기는 200MB, 해시 실습은 100MB까지).",
+"File too large (up to 200 MB to analyse or import, 100 MB in the hash lab)."
 ],
 "err.cert.not_pem": [
 "PEM 형식 인증서(-----BEGIN CERTIFICATE-----)를 붙여 넣으세요.",

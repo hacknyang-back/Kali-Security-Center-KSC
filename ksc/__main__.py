@@ -7,14 +7,15 @@ import sys
 
 import uvicorn
 
-from . import VERSION, agent, auth, db, runner
+from . import VERSION, agent, auth, db, gate, runner
 
 
 def free_port(host, start):
     for port in range(start, start + 50):
-        with socket.socket() as s:
-            if s.connect_ex((host if host != "0.0.0.0" else "127.0.0.1", port)) != 0:
-                return port
+        try:
+            socket.create_connection(({"0.0.0.0": "127.0.0.1", "::": "::1", "": "127.0.0.1"}.get(host, host), port), timeout=2).close()
+        except OSError:
+            return port
     sys.exit("no free port found")
 
 
@@ -49,24 +50,31 @@ def main():
         print(f"admin password reset. New one-time password: {auth.ensure_admin()}")
         return
     single_instance()
-    host = os.environ.get("KSC_BIND", "127.0.0.1")
-    port = free_port(host, int(os.environ.get("KSC_PORT", "8000")))
+    host, wanted = gate.bind(), int(os.environ.get("KSC_PORT", "8000"))
+    port = free_port(host, wanted)
     os.environ["KSC_PORT"] = str(port)
     db.init()
     runner.recover()
     agent.recover()
     pw = auth.ensure_admin()
     bar = "=" * 62
-    print(f"\n{bar}\n Kali Security Center {VERSION}  —  http://{'127.0.0.1' if host == '127.0.0.1' else host}:{port}")
-    if host == "0.0.0.0":
-        print(" WARNING: listening on all interfaces (LAN exposed). Use only on an isolated lab network.")
+    print(f"\n{bar}\n Kali Security Center {VERSION}  —  http://{gate.netloc(host, port)}")
+    if port != wanted:
+        print(f"\n WARNING: port {wanted} is used by another program, so this KSC is on port {port}."
+              f"\n Never type the KSC password on port {wanted}: a page there is not this KSC."
+              f"\n 경고: {wanted}번 포트는 다른 프로그램이 쓰고 있어 KSC를 {port}번으로 열었습니다."
+              f"\n {wanted}번에 로그인 화면이 보여도 KSC 비밀번호를 입력하지 마세요.\n")
+    if gate.lan_exposed(host):
+        print(" WARNING: other computers can reach this address (LAN exposed), without encryption. Use only on an isolated lab network."
+              "\n 경고: 다른 컴퓨터에서도 이 주소에 접속할 수 있고 통신이 암호화되지 않습니다. 격리된 실습망에서만 사용하세요.")
     if pw:
         print(f"\n First run. Login: admin / {pw}\n This password is shown only once; you must change it after login.")
     print(f" Data: {db.DATA_DIR}\n{bar}\n", flush=True)
     if signal.getsignal(signal.SIGHUP) != signal.SIG_IGN:  # terminal closed = normal stop, so running tools end too; nohup keeps its meaning
         signal.signal(signal.SIGHUP, lambda *_: os.kill(os.getpid(), signal.SIGTERM))
     try:
-        uvicorn.run("ksc.app:app", host=host, port=port, log_level="warning", timeout_graceful_shutdown=3)
+        uvicorn.run("ksc.app:app", host=host, port=port, log_level="warning", timeout_graceful_shutdown=3,
+                    proxy_headers=False)  # KSC has no proxy in front: an address written into a request is not the client's
     finally:
         try:
             agent.shutdown()

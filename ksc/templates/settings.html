@@ -26,7 +26,7 @@
     <section class="card">
       <div class="card-head">{{ m.icon('server') }}<h2>{{ t('set.runtime') }}</h2></div>
       <dl class="kv">
-        <dt>{{ t('set.bind') }}</dt><dd class="mono">{{ bind }}:{{ port }} {% if bind == '0.0.0.0' %}<span class="badge st-failed">{{ t('set.lan_exposed') }}</span>{% else %}<span class="badge ok">{{ t('set.local_only') }}</span>{% endif %}</dd>
+        <dt>{{ t('set.bind') }}</dt><dd class="mono">{{ bind }}:{{ port }} {% if lan %}<span class="badge st-failed">{{ t('set.lan_exposed') }}</span>{% else %}<span class="badge ok">{{ t('set.local_only') }}</span>{% endif %}</dd>
         <dt>{{ t('set.uid') }}</dt><dd class="mono">uid={{ uid }} {% if uid == 0 %}<span class="badge st-failed">root</span>{% else %}<span class="badge ok">{{ t('set.non_root') }}</span>{% endif %}</dd>
         <dt>{{ t('set.data_dir') }}</dt><dd class="mono">{{ data_dir }}</dd>
         <dt>nmap raw socket</dt><dd>{{ t('yes') if raw else t('no') }}</dd>

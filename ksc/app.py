@@ -17,7 +17,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import VERSION, agent, agent_mcp, auth, content, db, easy, evidence, findings, i18n, imports, launch, nmap, reports, runner, scope, sysinfo, tools, trust, webtools
+from . import VERSION, agent, agent_mcp, auth, content, db, easy, evidence, findings, gate, i18n, imports, launch, nmap, reports, runner, scope, sysinfo, tools, trust, webtools
 
 BASE = Path(__file__).parent
 
@@ -183,7 +183,7 @@ async def guard(req: Request, call_next):
             return Response("forbidden origin", status_code=403)
         return await call_next(req)
     if path == "/api/mcp":  # AI sessions: own token, loopback only. A browser login does not open this door, and this token opens no other
-        local = req.client and req.client.host in ("127.0.0.1", "::1", "testclient")
+        local = req.client and req.client.host in ("127.0.0.1", "::1", "testclient", gate.bind())  # our own address is this computer too
         if not local or not agent.by_token(req.headers.get("authorization", "").removeprefix("Bearer ")):
             return JSONResponse({"error": "auth"}, status_code=401)
         return await call_next(req)
@@ -207,6 +207,9 @@ async def guard(req: Request, call_next):
     return await call_next(req)
 
 
+app.add_middleware(gate.Gate)  # around guard(), inside harden(): nothing is read before it, and its answers get the headers too
+
+
 @app.middleware("http")
 async def harden(req: Request, call_next):
     resp = await call_next(req)  # every response, including /login and redirects, gets the same headers
@@ -228,19 +231,23 @@ def _same_origin(req: Request) -> bool:
 @app.get("/login", response_class=HTMLResponse)
 def login_page(req: Request, e: str = ""):
     p = prefs(req)
-    return tpl.TemplateResponse(req, "login.html", {**p, "version": VERSION, "error": e,
+    return tpl.TemplateResponse(req, "login.html", {**p, "version": VERSION, "error": e if e in ("bad", "rate") else "",
                                                     "t": lambda k, **kw: i18n.t(p["lang"], k, **kw)})
 
 
 @app.post("/login")
 def login(req: Request, username: str = Form(...), password: str = Form(...)):
     ip = req.client.host if req.client else "?"
-    if auth.rate_limited(ip):
+    if not auth.attempt(ip):
         return RedirectResponse("/login?e=rate", status_code=303)
     token = auth.login(username, password, ip)
     if not token:
         return RedirectResponse("/login?e=bad", status_code=303)
-    r = RedirectResponse("/", status_code=303)
+    auth.give_back(ip)
+    return signed_in(RedirectResponse("/", status_code=303), token)
+
+
+def signed_in(r, token):
     r.set_cookie("ksc_session", token, httponly=True, samesite="strict", max_age=auth.SESSION_TTL)
     return r
 
@@ -260,16 +267,22 @@ def pw_page(req: Request, e: str = "", ok: str = ""):
 
 @app.post("/account/password")
 def pw_change(req: Request, current: str = Form(...), new: str = Form(...), confirm: str = Form(...)):
+    ip = req.client.host if req.client else "?"
+    if not auth.attempt(ip):
+        return RedirectResponse("/account/password?e=rate", status_code=303)
     u = db.one("SELECT * FROM users WHERE id=?", req.state.sess["user_id"])
     if not auth.verify_pw(current, u["pw_hash"]):
+        db.audit(u["username"], "password_change_failed", ip)
         return RedirectResponse("/account/password?e=current", status_code=303)
+    auth.give_back(ip)
     if new != confirm:
         return RedirectResponse("/account/password?e=mismatch", status_code=303)
     if len(new) < 10 or new == current:
         return RedirectResponse("/account/password?e=weak", status_code=303)
-    auth.change_password(u["id"], new, keep=req.state.sess["token"])
+    if not auth.change_password(u["id"], new, keep=req.state.sess["token"], old=u["pw_hash"]):
+        return RedirectResponse("/account/password?e=current", status_code=303)
     db.audit(u["username"], "password_changed")
-    return RedirectResponse("/account/password?ok=1", status_code=303)
+    return signed_in(RedirectResponse("/account/password?ok=1", status_code=303), auth.rotate(req.state.sess["token"]))
 
 
 # ---------- dashboard ----------
@@ -655,6 +668,8 @@ def report_export(req: Request, pid: int, fmt: str):
     lang = prefs(req)["lang"]
     if not db.one("SELECT id FROM projects WHERE id=?", pid):
         return Response("not found", status_code=404)
+    if fmt not in ("json", "csv", "md", "html"):
+        return Response("unknown format", status_code=400)
     d = reports.data(pid, lang)
     t = lambda k, **kw: i18n.t(lang, k, **kw)
     name = f"ksc-report-{pid}-{time.strftime('%Y%m%d-%H%M')}"
@@ -665,11 +680,9 @@ def report_export(req: Request, pid: int, fmt: str):
         return Response("\ufeff" + reports.to_csv(d), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
     if fmt == "md":
         return Response(reports.to_md(d, t), media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}.md"'})
-    if fmt == "html":
-        p = prefs(req)
-        return tpl.TemplateResponse(req, "report.html", {"d": d, "t": t, "statuses": findings.STATUSES, "confidences": reports.CONFIDENCE, "L": lambda o: i18n.L(o, lang), "lang": lang,
+    p = prefs(req)
+    return tpl.TemplateResponse(req, "report.html", {"d": d, "t": t, "statuses": findings.STATUSES, "confidences": reports.CONFIDENCE, "L": lambda o: i18n.L(o, lang), "lang": lang,
                                                          "fmt_ts": fmt_ts, "version": VERSION, "theme": p["theme"]})
-    return Response("unknown format", status_code=400)
 
 
 # ---------- M4 areas: evidence upload, result imports, local tools ----------
@@ -770,7 +783,7 @@ for _a in AREAS:  # registered before the generic placeholder route
 
 # ---------- jobs / audit ----------
 @app.get("/jobs", response_class=HTMLResponse)
-def jobs(req: Request, status: str = "", tool: str = "", all: str = ""):
+def jobs(req: Request, status: str = "", tool: str = "", all: str = "", audit_before: int = 0, audit_kind: str = ""):
     p = current_project(req)
     sql, args = "SELECT j.*, p.name project_name FROM jobs j LEFT JOIN projects p ON p.id=j.project_id WHERE 1=1", []
     if not all and p:
@@ -783,8 +796,9 @@ def jobs(req: Request, status: str = "", tool: str = "", all: str = ""):
         sql += " AND j.tool=?"
         args.append(tool)
     rows = db.q(sql + " ORDER BY j.id DESC LIMIT 300", *args)
-    audit = db.q("SELECT * FROM audit ORDER BY id DESC LIMIT 50")
-    return page(req, "jobs.html", rows=rows, status=status, tool=tool, all=all, audit=audit)
+    log = db.q("SELECT * FROM audit WHERE (? = 0 OR id < ?) AND (? = '' OR action = ?) ORDER BY id DESC LIMIT 51", audit_before, audit_before, audit_kind, audit_kind)
+    return page(req, "jobs.html", rows=rows, status=status, tool=tool, all=all, audit=log[:50], audit_more=len(log) > 50, audit_before=audit_before, audit_kind=audit_kind,
+                audit_kinds=[r["action"] for r in db.q("SELECT DISTINCT action FROM audit ORDER BY action")])
 
 
 @app.get("/jobs/{jid}", response_class=HTMLResponse)
@@ -899,7 +913,8 @@ def ai_session(req: Request, sid: str, after: int = 0):
     ev = db.q("SELECT * FROM agent_events WHERE session_id=? AND id>? ORDER BY id LIMIT 300", sid, max(0, after))
     for e in ev:
         e["detail"], e["time"] = json.loads(e["detail"]), fmt_ts(e["ts"])[11:]
-    acts = db.q("SELECT a.*, j.status job_status FROM agent_actions a LEFT JOIN jobs j ON j.id=a.job_id WHERE a.session_id=? ORDER BY a.id DESC", sid)
+    acts = db.q("SELECT a.*, j.status job_status FROM agent_actions a LEFT JOIN jobs j ON j.id=a.job_id WHERE a.session_id=?"
+                " ORDER BY a.status!='pending', CASE WHEN a.status='pending' THEN a.id ELSE -a.id END", sid)  # a new proposal goes below the ones being read
     return {"session": {k: s[k] for k in ("id", "name", "provider", "model", "state", "activity", "control", "error", "turns", "calls")}, "events": ev, "actions": acts,
             "metrics": agent.metrics(sid), "baseline": agent.baseline_check(s), "jobs_running": agent.running_jobs(sid)}
 
@@ -1103,7 +1118,7 @@ def learn_card(req: Request, cid: str):
 @app.get("/settings", response_class=HTMLResponse)
 def settings_page(req: Request, ok: str = ""):
     return page(req, "settings.html", lim=runner.limits(), mem_limit=runner.memory_limit() >> 20, data_dir=str(db.DATA_DIR), ok=ok,
-                bind=os.environ.get("KSC_BIND", "127.0.0.1"), port=os.environ.get("KSC_PORT", ""),
+                bind=gate.netloc(gate.bind(), "")[:-1], lan=gate.lan_exposed(gate.bind()), port=os.environ.get("KSC_PORT", ""),
                 raw=tools.nmap_raw_capable(), uid=os.getuid())
 
 
