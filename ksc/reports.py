@@ -53,10 +53,11 @@ def data(project_id: int, lang: str) -> dict:
         f["analysis"] = {k: i18n.L(steps.get(k), lang) for k in ("understanding", "risk", "remediation", "verification") if steps.get(k)}
         f["events"] = db.q("SELECT ts, kind, job_id, detail FROM finding_events WHERE finding_id=? ORDER BY id", f["id"])
     jobs = db.q("SELECT id, tool, target, display_cmd, status, exit_code, started, finished FROM jobs WHERE project_id=? ORDER BY id", project_id)
-    sev = {k: sum(1 for f in fs if f["severity"] == k and f["status"] != "false_positive") for k in findings.SEV_ORDER}
+    sev, sev_open = ({k: sum(1 for f in fs if f["severity"] == k and f["status"] not in closed) for k in findings.SEV_ORDER}
+                     for closed in (("false_positive",), findings.CLOSED))
     st = {k: sum(1 for f in fs if f["status"] == k) for k in findings.STATUSES}
     return {"generator": f"Kali Security Center {VERSION}", "generated": time.strftime("%Y-%m-%d %H:%M:%S"),
-            "project": p, "scope": sc, "assets": assets, "findings": fs, "jobs": jobs, "severity": sev, "status": st, "coverage": coverage(project_id),
+            "counts": findings.counts(st), "project": p, "scope": sc, "assets": assets, "findings": fs, "jobs": jobs, "severity": sev, "open_severity": sev_open, "status": st, "coverage": coverage(project_id),
             "open_services": sum(len(a["services"]) for a in assets)}
 
 
@@ -90,10 +91,10 @@ def to_md(d, t) -> str:
           f"## 2. {t('rep.scope')}", ""]
     L += [f"- {'EXCLUDE ' if s['exclude'] else ''}`{s['value']}` ({s['kind']}) {s['note'] or ''}" for s in d["scope"]]
     L += ["", f"## 3. {t('rep.summary')}", "",
-          f"| {t('kpi.assets')} | {t('kpi.services')} | {t('kpi.findings')} | Critical | High | Medium | Low | Info |",
+          f"| {t('kpi.assets')} | {t('kpi.services')} | {t('findings.open')} | Critical | High | Medium | Low | Info |",
           "|---|---|---|---|---|---|---|---|",
-          f"| {len(d['assets'])} | {d['open_services']} | {len(d['findings'])} | " + " | ".join(str(d['severity'][k]) for k in findings.SEV_ORDER) + " |",
-          "", f"### {t('cov.title')}", ""]
+          f"| {len(d['assets'])} | {d['open_services']} | {d['counts']['open']} | " + " | ".join(str(d['open_severity'][k]) for k in findings.SEV_ORDER) + " |",
+          "", t("findings.sum", **d["counts"]), "", f"### {t('cov.title')}", ""]
     if d["coverage"]:
         L += [t("cov.help"), "", f"| {t('job.target')} | {t('job.tool')} | {t('cov.runs')} | {t('cov.last')} | {t('cov.outcome')} | {t('cov.last_ok')} |", "|---|---|---|---|---|---|"]
         L += [f"| {_cell(c['target'])} | {c['tool']} | {c['runs']} | #{c['last_job']} {t('job.' + c['last_status'])} | {t('cov.' + c['outcome'])} | {'#%d' % c['last_success_job'] if c['last_success_job'] else '-'} |"

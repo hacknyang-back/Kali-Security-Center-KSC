@@ -6,8 +6,10 @@ ksc/
   app.py        FastAPI routes + auth/CSRF middleware + page() render helper + NAV (incl. "coming Mx" areas)
   db.py         SQLite schema/helpers (data dir outside source tree)
   auth.py       scrypt hashes, DB sessions, per-session CSRF token, login rate limit
-  scope.py      default-deny target validation (IP/CIDR/host/URL, excludes, DNS re-resolve, public ack); a URL entry authorizes only its scheme+host+port
+  scope.py      default-deny target validation (IP/CIDR/host/URL, excludes, DNS re-resolve, public ack); a URL entry authorizes only its scheme+host+port;
+                an exclusion always has an address (unresolvable names refused) and an excluded name covers its pinned + current addresses
   launch.py     the one path that starts a diagnostic (UI run and approved AI proposals): scope check, option allow-list, argv, re-check before exec
+                (target, used address and exclusions must all be unchanged, otherwise refused: the command is never rebuilt)
   agent.py      AI sessions: Claude Code / Codex adapters, proposals and approval, stop, recovery, experiment record (docs/AI_BOARDING.md)
   agent_mcp.py  ksc-mcp at /api/mcp: read tools + propose_diagnostic, per-session token, bound to one project
   runner.py     job engine: argv exec, process groups, timeout, output cap, cancel, live concurrency limit, shutdown kills running tools, PARSERS registry

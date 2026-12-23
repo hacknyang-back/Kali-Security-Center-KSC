@@ -1,4 +1,6 @@
 """Nmap: allow-listed option builder (same argv for display and exec) + XML parser."""
+import ipaddress
+import json
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -165,6 +167,22 @@ def parse_job(job: dict, out: Path) -> dict:
                        "ports": [f"{p['port']}/{p['proto']}" for p in h["ports"] if p["state"] == "open"]} for h in hosts],
             "host_count": len(hosts),
             "open_ports": sum(1 for h in hosts for p in h["ports"] if p["state"] == "open")}
+
+
+def unseen(a: dict):
+    """The newest finished scan that looked at this known host and got no answer, or None. nmap leaves such hosts out of its result."""
+    ip = ipaddress.ip_address(a["ip"])
+    for j in db.q("SELECT id, argv, summary, finished FROM jobs WHERE project_id=? AND tool='nmap' AND status='success' AND finished>? ORDER BY id DESC",
+                  a["project_id"], a["last_seen"]):
+        argv, s = json.loads(j["argv"]), json.loads(j["summary"] or "{}")
+        try:
+            skipped = argv[argv.index("--exclude") + 1].split(",") if "--exclude" in argv else []
+            looked = ip in ipaddress.ip_network(argv[-1], strict=False) and not any(ip in ipaddress.ip_network(n) for n in skipped)
+        except (ValueError, IndexError):
+            continue
+        if looked and not s.get("note") and "hosts" in s:
+            return None if any(h["ip"] == a["ip"] for h in s["hosts"]) else j
+    return None
 
 
 def diff(a: dict, b: dict) -> list[dict]:

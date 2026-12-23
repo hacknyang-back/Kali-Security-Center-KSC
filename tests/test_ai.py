@@ -1,8 +1,10 @@
 """AI boarding: the access door, the approval path, stop and recovery. The CLI here is a stand-in; real providers are covered by the
 recorded live runs in docs/AI_BOARDING.md, not by these tests."""
+import ipaddress
 import json
 import socket
 import sys
+import threading
 import time
 from types import SimpleNamespace
 
@@ -144,7 +146,7 @@ def test_proposals_are_checked_approved_once_and_verified(ai, monkeypatch):
     wait(sid, "ready")
 
     aid = prop()["proposal_id"]
-    monkeypatch.setattr(launch, "submit", lambda p, tid, target, opts, actor, via="": db.run(
+    monkeypatch.setattr(launch, "submit", lambda p, tid, target, opts, actor, via="", shown=None: db.run(
         "INSERT INTO jobs(project_id,tool,target,argv,status,created) VALUES(?,?,?,'[]','success',0)", p["id"], tid, target))
     jid = agent.approve(aid, "admin")
     with pytest.raises(agent.AgentError, match="already_decided"):
@@ -168,6 +170,46 @@ def test_scope_removed_after_the_proposal_blocks_approval(ai):
     with pytest.raises(scope.ScopeError):
         agent.approve(aid, "admin")
     assert db.one("SELECT status FROM agent_actions WHERE id=?", aid)["status"] == "pending"
+
+
+def test_the_job_runs_the_command_that_was_approved(ai, monkeypatch):
+    """A name with several addresses in the scope may be built differently between the approval check and the start."""
+    sid = ai.start()
+    wait(sid, "ready")
+    monkeypatch.setattr(scope, "resolve", lambda h: [ipaddress.ip_address("192.0.2.5")])
+    scope.add_entry(ai.pid, "web.lab.test")
+    aid = agent_mcp.propose_diagnostic(ctx(sid), "host_discovery", "web.lab.test", "why", "what")["proposal_id"]
+    real, built = launch.prepare, []
+
+    def prepare(*a, **kw):
+        built.append(1)
+        monkeypatch.setattr(scope, "resolve", lambda h: [ipaddress.ip_address("192.0.2.5" if len(built) < 2 else "192.0.2.6")])
+        return real(*a, **kw)
+    monkeypatch.setattr(launch, "prepare", prepare)
+    monkeypatch.setattr(launch.tools, "installed", lambda b: True)
+    monkeypatch.setattr(runner, "submit", lambda *a, **kw: pytest.fail("ran another command than the approved one"))
+    with pytest.raises(scope.ScopeError, match="changed"):
+        agent.approve(aid, "admin")
+
+
+def test_exclusion_added_after_approval_stops_the_waiting_job(ai, monkeypatch):
+    sid = ai.start()
+    wait(sid, "ready")
+    aid = agent_mcp.propose_diagnostic(ctx(sid), "host_discovery", "192.0.2.0/28", "why", "what")["proposal_id"]
+    ran, real = [], runner.submit
+
+    def submit(*a, pre=None, **kw):
+        return real(*a, pre=lambda: (scope.add_entry(ai.pid, "192.0.2.5", exclude=True), pre()), **kw)
+    monkeypatch.setattr(runner, "submit", submit)
+    monkeypatch.setattr(launch.tools, "installed", lambda b: True)
+    monkeypatch.setattr(runner, "subprocess", SimpleNamespace(Popen=lambda argv, **kw: ran.append(argv), STDOUT=-2, DEVNULL=-3))
+    jid = agent.approve(aid, "admin")
+    for _ in range(100):
+        j = db.one("SELECT status, error FROM jobs WHERE id=?", jid)
+        if j["status"] not in ("queued", "running"):
+            break
+        time.sleep(0.05)
+    assert ran == [] and j == {"status": "failed", "error": "ScopeError: changed"}
 
 
 def test_taking_control_expires_proposals_but_keeps_the_session(ai):
@@ -311,7 +353,7 @@ def test_start_needs_consent_for_the_project_on_screen(client, project):
     use_project(client, project)
     b = {"provider": "claude", "goal": "x", "project": project}
     assert client.post("/api/ai/start", json=b).json()["error"] == "ai.consent"
-    assert client.post("/api/ai/start", json={**b, "consent": True, "project": project + 999}).json()["error"] == "ai.project"
+    assert client.post("/api/ai/start", json={**b, "consent": True, "project": project + 999}).json()["error"] == "scope.project_changed"
     assert db.one("SELECT COUNT(*) n FROM agent_sessions WHERE project_id=?", project)["n"] == 0
     for lang in ("ko", "en"):
         client.cookies.set("lang", lang)
@@ -391,3 +433,21 @@ def test_nmap_service_fingerprints_never_leave():
     out = agent.redact({"output": fp})["output"]
     assert "LEAK" not in out and "8080/tcp open" in out and "Service Info: OS: Linux" in out
     assert "LEAK" not in agent.redact(fp[fp.index("SF::"):])  # output cut in the middle of a fingerprint
+
+
+def test_stop_while_connecting_is_final(ai, monkeypatch):
+    """The CLI's first answer may arrive in the same moment as Stop: it must not open the session again (every later start would be 'busy')."""
+    real, stopped = agent.event, threading.Event()
+
+    def event(sid, kind, *a, **kw):
+        real(sid, kind, *a, **kw)
+        if kind == "provider.connected" and not stopped.is_set():
+            agent.stop(sid, "admin")
+            stopped.set()
+    monkeypatch.setattr(agent, "event", event)
+    sid = ai.start()
+    assert stopped.wait(10)
+    for w in [t for t in threading.enumerate() if sid in t.name] or []:
+        w.join(10)
+    time.sleep(0.5)
+    assert agent.get(sid)["state"] not in agent.OPEN and agent.current() is None

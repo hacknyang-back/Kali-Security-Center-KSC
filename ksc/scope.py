@@ -4,12 +4,15 @@ Rules (REQUIREMENTS 14.2):
 - entries: ip, cidr, host, url (+ exclude flag)
 - hostnames are resolved right before execution; every resolved IP must be in scope, and the tool
   receives the verified IP (DNS rebinding defence). Host entries pin their IPs at registration.
+- an exclusion always has an address behind it: a name that does not resolve is refused, and an excluded
+  name covers its pinned addresses plus the ones it has now.
 - public ranges need an explicit ownership/authorization acknowledgement.
 """
 import ipaddress
 import json
 import re
 import socket
+import threading
 import time
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
@@ -19,6 +22,7 @@ from . import db
 HOST_RE = re.compile(r"^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
 URL_PATH_RE = re.compile(r"^[A-Za-z0-9/._~%!$&'()*+,;=:@?-]*$")
 MAX_PREFIX = {4: 22, 6: 120}  # largest network a single job may scan
+LOOKUP_WAIT = 2  # seconds to look up all excluded names again, together
 
 
 class ScopeError(ValueError):
@@ -57,7 +61,35 @@ def resolve(host: str) -> list:
         infos = socket.getaddrinfo(host, None, proto=socket.IPPROTO_TCP)
     except socket.gaierror:
         raise ScopeError("resolve_failed")
-    return sorted({_ip(i[4][0]) for i in infos}, key=lambda a: (a.version, a))
+    return sorted({_ip(i[4][0].split("%")[0]) for i in infos}, key=lambda a: (a.version, a))
+
+
+def _resolve_now(hosts) -> dict:
+    """Current addresses of excluded names. One that does not answer in time is left out: its pinned addresses still apply."""
+    found = {}
+
+    def look(h):
+        try:
+            found[h] = resolve(h)
+        except (ValueError, OSError):  # ScopeError is a ValueError
+            pass
+    threads = [threading.Thread(target=look, args=(h,), daemon=True) for h in hosts]
+    for t in threads:
+        t.start()
+    end = time.monotonic() + LOOKUP_WAIT
+    for t in threads:
+        t.join(max(0, end - time.monotonic()))
+    return dict(found)
+
+
+def _network(raw: str):
+    try:
+        net = ipaddress.ip_network(raw, strict=False)
+    except ValueError:
+        raise ScopeError("invalid")
+    if net.version == 6 and net.network_address.ipv4_mapped:  # compared as IPv6 it would never match the IPv4 hosts it names
+        raise ScopeError("invalid")
+    return net
 
 
 def parse_entry(raw: str):
@@ -69,10 +101,7 @@ def parse_entry(raw: str):
         u = _split_url(raw)
         return "url", f"{u[0]}://{u[1]}:{u[2]}", None
     if "/" in raw:
-        try:
-            net = ipaddress.ip_network(raw, strict=False)
-        except ValueError:
-            raise ScopeError("invalid")
+        net = _network(raw)
         return "cidr", str(net), net
     try:
         a = _ip(raw)
@@ -94,26 +123,31 @@ def _split_url(raw: str):
         raise ScopeError("invalid_url")
     host = p.hostname.lower()
     try:
-        _ip(host)
+        host = str(_ip(host))
     except ValueError:
         if not _valid_host(host):
             raise ScopeError("invalid_url")
-    path = p.path + (("?" + p.query) if p.query else "")
+    path = (p.path or "/") + (("?" + p.query) if p.query else "")  # always a "/" first: in "http://a?@b/" nikto reads b as the host
     if not URL_PATH_RE.match(path) or p.fragment:
         raise ScopeError("invalid_url")
-    return p.scheme, host, port or (443 if p.scheme == "https" else 80), path or "/"
+    return p.scheme, host, port or (443 if p.scheme == "https" else 80), path
+
+
+def _entry_host(kind, value):
+    return value if kind == "host" else value.split("://")[1].rsplit(":", 1)[0]
 
 
 def add_entry(project_id: int, raw: str, exclude=False, public_ack=False, note=""):
     kind, value, net = parse_entry(raw)
     pinned = []
     if kind in ("host", "url"):
-        host = value if kind == "host" else value.split("://")[1].rsplit(":", 1)[0]
+        host = _entry_host(kind, value)
         try:
             pinned = [str(a) for a in resolve(host)] if not _is_ip(host) else [host]
         except ScopeError:
-            if not exclude:
-                raise
+            if exclude:
+                raise ScopeError("exclude_unresolved")
+            raise
         nets = [ipaddress.ip_network(p) for p in pinned]
     else:
         nets = [net]
@@ -136,14 +170,21 @@ def _is_ip(s):
 
 
 def _load(project_id):
-    """-> allow nets (ip/cidr/host entries), deny nets, registered hostnames, URL origins {(scheme, host, port): pinned nets}.
+    """-> allow nets (ip/cidr/host entries), deny nets, registered hostnames, URL origins {(scheme, host, port): pinned nets},
+    blind (an exclusion saved by an earlier version has no address, so nothing is known to be excluded by it).
     A URL entry authorizes only its own origin, never the whole host (REQUIREMENTS 14.2: scheme·host·port)."""
     rows = db.q("SELECT * FROM scope WHERE project_id=?", project_id)
-    allow_nets, deny_nets, hosts, origins = [], [], set(), {}
+    allow_nets, deny_nets, hosts, origins, blind = [], [], set(), {}, False
+    names = {_entry_host(r["kind"], r["value"]) for r in rows if r["exclude"] and r["kind"] in ("host", "url")}
+    now = _resolve_now(n for n in names if not _is_ip(n))
     for r in rows:
         pinned = [ipaddress.ip_network(p) for p in json.loads(r["pinned"] or "[]")]
         nets = [ipaddress.ip_network(r["value"])] if r["kind"] in ("ip", "cidr") else pinned
-        if r["exclude"]:
+        if r["exclude"]:  # an earlier version accepted IPv4-mapped networks: apply them to the IPv4 hosts they name
+            nets = [ipaddress.ip_network((n.network_address.ipv4_mapped, n.prefixlen - 96)) if n.version == 6 and n.network_address.ipv4_mapped and n.prefixlen >= 96 else n for n in nets]
+            blind = blind or not nets
+            if r["kind"] in ("host", "url"):
+                nets += [ipaddress.ip_network(a) for a in now.get(_entry_host(r["kind"], r["value"]), [])]
             deny_nets += nets
             continue
         if r["kind"] == "url":
@@ -155,7 +196,7 @@ def _load(project_id):
         allow_nets += nets
         if r["kind"] == "host":
             hosts.add(r["value"])
-    return allow_nets, deny_nets, hosts, origins
+    return allow_nets, sorted(set(deny_nets), key=lambda n: (n.version, n)), hosts, origins, blind
 
 
 def _check_ip(a, allow, deny):
@@ -168,7 +209,7 @@ def _check_ip(a, allow, deny):
 def check(project_id: int, raw: str, want="host") -> Target:
     """Validate a job target. want='host' accepts ip/cidr/hostname, want='url' accepts http(s) URLs."""
     raw = (raw or "").strip()
-    allow, deny, hosts, origins = _load(project_id)
+    allow, deny, hosts, origins, blind = _load(project_id)
     if not allow and not origins:
         raise ScopeError("empty_scope")
     if not raw or raw.startswith("-") or any(c.isspace() for c in raw) or len(raw) > 300:
@@ -178,22 +219,23 @@ def check(project_id: int, raw: str, want="host") -> Target:
         scheme, host, port, path = _split_url(raw)
         # IP/CIDR/host entries cover every port; a URL entry adds only its own scheme+host+port
         ips = _host_ips(host, hosts, allow + origins.get((scheme, host, port), []), deny)
-        url = f"{scheme}://{host}" + ("" if port == (443 if scheme == "https" else 80) else f":{port}") + path
+        name = f"[{host}]" if ":" in host else host
+        path = path.replace(",", "%2C")  # nuclei -u and nikto -h split at commas: the rest would run as another, unchecked target
+        url = f"{scheme}://{name}" + ("" if port == (443 if scheme == "https" else 80) else f":{port}") + path
         return Target("url", url, raw, [str(i) for i in ips], host, port, scheme)
 
     if not allow:
         raise ScopeError("out_of_scope")  # only URL origins are authorized: no host-level (port scan) targets
     if "/" in raw:
-        try:
-            net = ipaddress.ip_network(raw, strict=False)
-        except ValueError:
-            raise ScopeError("invalid")
+        net = _network(raw)
         if net.prefixlen < MAX_PREFIX[net.version]:
             raise ScopeError("too_large")
         if not any(net.version == n.version and net.subnet_of(n) for n in allow):
             raise ScopeError("out_of_scope")
         if any(n.version == net.version and net.subnet_of(n) for n in deny):
             raise ScopeError("excluded")
+        if blind:
+            raise ScopeError("exclusion_blind")
         ex = [str(n) for n in deny if n.version == net.version and n.overlaps(net)]
         return Target("cidr", str(net), raw, excludes=ex)
 

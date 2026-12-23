@@ -331,3 +331,32 @@ def test_hold_reasons_are_explained_on_screen_and_in_reports(client, fixed, lang
     assert t("ev.not_verified") in client.get("/remediation").text
     last = db.one("SELECT MAX(id) n FROM jobs WHERE project_id=?", pid)["n"]
     assert t("evr.scope_differs") in client.get(f"/jobs/{last}").text
+
+
+def test_run_without_redirects_does_not_verify_a_run_that_followed_them(project):
+    old, new = '["nuclei","-u","x"]', '["nuclei","-u","x","-dr"]'
+    nuclei(project, [HIT], argv=old)
+    fid = only(project)["id"]
+    findings.set_status(fid, "resolved", "removed", "admin")
+    nuclei(project, argv=new)
+    assert only(project)["status"] == "resolved" and kinds(fid)[-1] == "not_detected"
+    nuclei(project, [HIT], argv=new)  # found again by the new form: from now on the two runs are comparable
+    findings.set_status(fid, "resolved", "removed", "admin")
+    nuclei(project, argv=new)
+    assert only(project)["status"] == "reverified"
+
+
+@pytest.mark.parametrize("errors,requests,status", [(50, 100, "resolved"), (11, 100, "resolved"), (10, 100, "reverified"), (0, 100, "reverified")])
+def test_mostly_failed_nuclei_run_is_not_proof(fixed, errors, requests, status):
+    pid, fid = fixed
+    _, s = nuclei(pid, out="[INF] Scan completed\n" + STATS % (errors, requests))
+    assert only(pid)["status"] == status and (s["requests"], s["errors"]) == (requests, errors)
+
+
+@pytest.mark.parametrize("scheme,status", [("http", "reverified"), ("https", "resolved"), ("HTTPS", "resolved")])
+def test_nikto_by_address_verifies_a_run_by_name_only_when_the_request_is_the_same(project, scheme, status):
+    url = f"{scheme}://web.lab.test/"
+    run(project, "nikto", url, files={"nikto.json": nikto_json(NIKTO_VULN), "output.txt": NIKTO_OK}, argv=json.dumps(["nikto", "-h", url]))
+    findings.set_status(only(project)["id"], "resolved", "x", "admin")
+    run(project, "nikto", url, files={"nikto.json": nikto_json(), "output.txt": NIKTO_OK}, argv=json.dumps(["nikto", "-h", f"{scheme}://192.0.2.5/", "-Add-header", "Host: web.lab.test"]))
+    assert only(project)["status"] == status

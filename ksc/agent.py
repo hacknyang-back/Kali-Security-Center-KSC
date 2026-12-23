@@ -366,7 +366,8 @@ def _turn(sid, live, prompt, verifying=False):
                     if kind == "thread":
                         if get(sid)["state"] == "connecting":
                             event(sid, "provider.connected", provider=s["provider"], model=v["model"])
-                        _set(sid, thread=v["id"], state="connected", **({"model": v["model"]} if v["model"] and not s["model"] else {}))
+                        db.run("UPDATE agent_sessions SET state='connected' WHERE id=? AND state='connecting'", sid)  # a stop since the check above stays final
+                        _set(sid, thread=v["id"], **({"model": v["model"]} if v["model"] and not s["model"] else {}))
                     elif kind == "message":
                         event(sid, "agent.message", "agent", text=redact(v)[:12000])
                     elif kind == "note":
@@ -557,7 +558,7 @@ def approve(aid, actor):
         raise AgentError("changed")  # what would run is no longer what the operator was shown
     a = _claim(aid, "running", actor)
     try:
-        jid = launch.submit(p, a["tool"], a["target"], json.loads(a["options"]), actor, via=f" [AI proposal {aid}, session {s['id']}, approved]")
+        jid = launch.submit(p, a["tool"], a["target"], json.loads(a["options"]), actor, via=f" [AI proposal {aid}, session {s['id']}, approved]", shown=a["display"])
     except Exception as e:
         db.run("UPDATE agent_actions SET status='failed', note=? WHERE id=?", type(e).__name__, aid)
         event(s["id"], "action.failed", action=aid, error=type(e).__name__)

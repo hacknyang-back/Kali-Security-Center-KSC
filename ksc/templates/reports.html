@@ -25,9 +25,9 @@
     <div class="card-head">{{ m.icon('file') }}<h2>{{ d.project.name }}</h2><span class="spacer"></span><span class="badge ok plain">{{ t('rep.db_only') }}</span></div>
     <dl class="kv">
       <dt>{{ t('rep.purpose') }}</dt><dd>{{ d.project.purpose or '-' }}</dd>
-      <dt>{{ t('rep.scope') }}</dt><dd class="mono">{{ d.scope | map(attribute='value') | join(', ') or '-' }}</dd>
+      <dt>{{ t('rep.scope') }}</dt><dd class="mono" data-rep-scope>{% for e in d.scope %}{{ e.value }}{% if e.exclude %} <span class="badge st-failed">{{ t('scope.exclude') }}</span>{% endif %}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</dd>
       <dt>{{ t('kpi.assets') }} / {{ t('kpi.services') }}</dt><dd>{{ d.assets | length }} / {{ d.open_services }}</dd>
-      <dt>{{ t('kpi.findings') }}</dt><dd>{{ d.findings | length }} — {% for k, n in d.severity.items() %}{{ t('sev.' ~ k) }} {{ n }}{{ ' · ' if not loop.last }}{% endfor %}</dd>
+      <dt>{{ t('kpi.findings') }}</dt><dd>{{ t('findings.open') }} {{ d.counts.open }} — {% for k, n in d.open_severity.items() %}{{ t('sev.' ~ k) }} {{ n }}{{ ' · ' if not loop.last }}{% endfor %}{{ m.counts(d.counts) }}</dd>
       <dt>{{ t('kpi.jobs') }}</dt><dd>{{ d.jobs | length }}</dd>
     </dl>
     <span class="label-tag">{{ t('rep.export') }}</span>

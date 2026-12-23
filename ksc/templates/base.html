@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/static/hn/css/hn-tokens.css?v={{ version }}"><link rel="stylesheet" href="/static/hn/css/brands/ksc.css?v={{ version }}">
 <link rel="stylesheet" href="/static/app.css?v={{ version }}">
 </head>
-<body data-l-copied="{{ t('ui.copied') }}" data-l-neterr="{{ t('ui.net_error') }}" data-l-srverr="{{ t('ui.server_error') }}" data-l-close="{{ t('ui.close') }}"
+<body data-project="{{ project.id if project else '' }}" data-l-copied="{{ t('ui.copied') }}" data-l-neterr="{{ t('ui.net_error') }}" data-l-srverr="{{ t('ui.server_error') }}" data-l-close="{{ t('ui.close') }}"
       data-l-confirm="{{ t('ui.confirm') }}" data-l-cancel="{{ t('ui.cancel') }}" data-l-confirm-title="{{ t('ui.confirm_title') }}"
       data-l-filter="{{ t('ui.grid.filter') }}" data-l-rows="{{ t('ui.grid.rows') }}" data-l-prev="{{ t('ui.grid.prev') }}" data-l-next="{{ t('ui.grid.next') }}"
       data-l-nomatch="{{ t('ui.grid.nomatch') }}" data-l-perpage="{{ t('ui.grid.perpage') }}">

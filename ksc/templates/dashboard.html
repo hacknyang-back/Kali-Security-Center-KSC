@@ -26,14 +26,14 @@
 {% else %}
 
 {% set phases = [('scope', s.scope > 0), ('discovery', s.assets > 0), ('assessment', s.findings > 0), ('analysis', s.findings > 0), ('validation', (s.remed.get('confirmed',0) + s.remed.get('false_positive',0)) > 0), ('remediation', s.remed.get('resolved',0) > 0), ('verification', s.remed.get('reverified',0) > 0), ('reporting', false)] %}
-{% set sevd = dict(s.sev) %}{% set risk = sevd.critical + sevd.high %}{% set total = s.sev | map(attribute=1) | sum %}
+{% set sevd = dict(s.sev) %}{% set risk = sevd.critical + sevd.high %}{% set total = s.sev | map(attribute=1) | sum %}{% set shown = s.sev_all | map(attribute=1) | sum %}
 <section class="card posture" aria-label="{{ t('posture.title') }}">
   <a href="/assets"><span class="p-label" style="--c:var(--primary)">{{ m.icon('server','sm') }}{{ t('kpi.assets') }}</span><span class="p-val">{{ s.assets }}</span><span class="p-sub">{{ t('kpi.assets.sub') }}</span></a>
   <a href="/assets"><span class="p-label" style="--c:var(--accent)">{{ m.icon('layers','sm') }}{{ t('kpi.services') }}</span><span class="p-val">{{ s.services }}</span><span class="p-sub">{{ t('kpi.services.sub') }}</span></a>
   <a href="/vulns"><span class="p-label" style="--c:var(--high)">{{ m.icon('bug','sm') }}{{ t('kpi.findings') }}</span><span class="p-val">{{ s.findings }}</span>
-    {% if total %}<span class="sevbar" role="img" aria-label="{% for k, n in s.sev %}{{ t('sev.' ~ k) }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}">{% for k, n in s.sev if n %}<i class="sev-{{ k }}" style="width:{{ 100 * n / total }}%;background:currentColor"></i>{% endfor %}</span>{% endif %}
+    {% if shown %}<span class="sevbar" role="img" aria-label="{% for k, n in s.sev_all %}{{ t('sev.' ~ k) }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}">{% for k, n in s.sev_all if n %}<i class="sev-{{ k }}" style="width:{{ 100 * n / shown }}%;background:currentColor"></i>{% endfor %}</span>{% endif %}
     <span class="p-sub">{{ t('kpi.findings.sub') }}</span></a>
-  <a href="/vulns" class="p-risk{{ ' zero' if not risk }}"><span class="p-label" style="--c:var(--crit)">{{ m.icon('alert','sm') }}{{ t('posture.risk') }}</span><span class="p-val">{{ risk }}</span><span class="p-sub">{{ t('sev.critical') }} {{ sevd.critical }} · {{ t('sev.high') }} {{ sevd.high }}</span></a>
+  <a href="/vulns" class="p-risk{{ ' zero' if not risk }}"><span class="p-label" style="--c:var(--crit)">{{ m.icon('alert','sm') }}{{ t('posture.risk') }}</span><span class="p-val" data-open="{{ risk }}">{{ risk }}</span><span class="p-sub">{{ t('findings.open') }} · {{ t('sev.critical') }} {{ sevd.critical }} · {{ t('sev.high') }} {{ sevd.high }}</span></a>
   <a href="/jobs"><span class="p-label" style="--c:var(--learn)">{{ m.icon('history','sm') }}{{ t('kpi.jobs') }}</span><span class="p-val">{{ s.jobs_total }}</span><span class="p-sub">{{ t('kpi.jobs.sub', n=s.jobs_running) }}</span></a>
 </section>
 
@@ -58,13 +58,14 @@
       </svg>
       <div class="legend col">{% for k, n in s.sev %}<span><i class="dot sev-{{ k }}" style="background:currentColor"></i>{{ t('sev.' ~ k) }} <b>{{ n }}</b></span>{% endfor %}</div>
     </div>
-    {% if not total %}<p class="help" style="margin-top:.7rem">{{ t('dash.sev.none') }}</p>{% endif %}
+    {% if not total %}<p class="help" style="margin-top:.7rem">{{ t('dash.sev.fixed') if s.counts.total else t('dash.sev.none') }}</p>{% endif %}
   </div>
   <div class="card">
     <div class="card-head"><h3>{{ t('dash.remed') }}</h3><span class="spacer"></span><a href="/remediation" class="btn sm ghost">{{ t('view_all') }}</a></div>
     {% for k in ['discovered','suspected','needs_review','confirmed','resolved','reverified','false_positive'] %}
-      <div class="hbar"><span>{{ t('fs.' ~ k) }}</span><span class="track"><i style="width:{{ (100 * s.remed.get(k,0) / (s.findings or 1)) | round }}%"></i></span><b class="num">{{ s.remed.get(k, 0) }}</b></div>
+      <div class="hbar"><span>{{ t('fs.' ~ k) }}</span><span class="track"><i style="width:{{ (100 * s.remed.get(k,0) / (s.counts.total or 1)) | round }}%"></i></span><b class="num">{{ s.remed.get(k, 0) }}</b></div>
     {% endfor %}
+    {{ m.counts(s.counts) }}
   </div>
   <div class="card">
     <div class="card-head"><h3>{{ t('dash.top_ports') }}</h3></div>
@@ -87,7 +88,7 @@
       <text x="400" y="202" text-anchor="middle" class="lbl">KSC ({{ t('scanner') }})</text>
       {% for n in topo %}
       <a href="/assets/{{ n.id }}"><g transform="translate({{ n.x }} {{ n.y }})">
-        <title>{{ n.ip }}{% if n.hostname %} ({{ n.hostname }}){% endif %} · {{ t('asset.open_ports') }} {{ n.open_ports }} · {{ t('kpi.findings') }} {{ n.findings }}</title>
+        <title>{{ n.ip }}{% if n.hostname %} ({{ n.hostname }}){% endif %} · {{ t('asset.open_ports') }} {{ n.open_ports }} · {{ t('findings.open') }} {{ n.findings }}</title>
         <circle class="node" r="17" fill="var(--surface-3)" stroke="{{ 'var(--crit)' if n.findings else ('var(--primary)' if n.open_ports else 'var(--faint)') }}" stroke-width="2"/>
         <text text-anchor="middle" dy="4" style="font-size:10px">{{ n.open_ports }}</text>
         <text text-anchor="middle" y="31">{{ n.ip }}</text>
@@ -101,8 +102,8 @@
   </div>
   <div class="card">
     <div class="card-head"><h3>{{ t('dash.asset_risk') }}</h3><span class="spacer"></span><a class="btn sm ghost" href="/assets">{{ t('view_all') }}</a></div>
-    {% if assets %}<div class="table-wrap"><table><thead><tr><th>IP</th><th>{{ t('asset.hostname') }}</th><th class="num">{{ t('asset.open_ports') }}</th><th class="num">{{ t('kpi.findings') }}</th></tr></thead><tbody>
-    {% for a in (assets | sort(attribute='findings', reverse=true))[:8] %}<tr><td><a href="/assets/{{ a.id }}" class="mono">{{ a.ip }}</a></td><td>{{ a.hostname or '-' }}</td><td class="num">{{ a.open_ports }}</td><td class="num">{{ a.findings }}</td></tr>{% endfor %}
+    {% if assets %}<div class="table-wrap"><table><thead><tr><th>IP</th><th>{{ t('asset.hostname') }}</th><th class="num">{{ t('asset.open_ports') }}</th><th class="num">{{ t('findings.open') }}</th></tr></thead><tbody>
+    {% for a in (assets | sort(attribute='findings', reverse=true))[:8] %}<tr><td><a href="/assets/{{ a.id }}" class="mono">{{ a.ip }}</a></td><td>{{ a.hostname or '-' }}</td><td class="num">{{ a.open_ports }}</td><td class="num" data-open="{{ a.findings }}">{{ a.findings }}</td></tr>{% endfor %}
     </tbody></table></div>{% else %}<p class="help">{{ t('none_yet') }}</p>{% endif %}
   </div>
 </div>
@@ -129,7 +130,7 @@
 {# ---------------- Kali host monitor (real /proc data, polled) ---------------- #}
 <section data-sysmon aria-labelledby="sys-title" style="margin-top:2rem">
   <div class="section-title"><h2 id="sys-title">{{ m.icon('terminal','sm') }} {{ t('sys.title') }} <span class="mono sys-host">{{ sys.host }}</span></h2>
-    <span class="live" data-live><i></i><span data-live-text data-on="{{ t('sys.live') }}" data-off="{{ t('sys.paused') }}">{{ t('sys.live') }}</span></span>
+    <span class="live" data-live><i></i><span data-live-text data-on="{{ t('sys.live') }}" data-off="{{ t('sys.paused') }}" data-lost="{{ t('sys.lost') }}">{{ t('sys.live') }}</span></span>
     <button type="button" class="btn sm ghost" data-sys-pause aria-pressed="false" data-l-pause="{{ t('sys.pause') }}" data-l-resume="{{ t('sys.resume') }}">{{ m.icon('pause','sm') }}<span>{{ t('sys.pause') }}</span></button>
   </div>
   <div class="grid g4">

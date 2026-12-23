@@ -29,14 +29,18 @@ def prepare(p, tid, target, options, demo_ok=False):
     return tool, t, argv, ex, opts
 
 
-def submit(p, tid, target, options, actor, via="") -> int:
+def submit(p, tid, target, options, actor, via="", shown=None) -> int:
+    """shown: the command a person approved earlier; anything else is refused."""
     tool, t, argv, _, opts = prepare(p, tid, target, options)
+    if shown is not None and runner.display(argv) != shown:
+        raise scope.ScopeError("changed")
     if not tools.installed(tool.bin):
         raise ToolMissing(tool.bin)
     target = str(target)
 
-    def pre():  # re-check scope (and re-resolve DNS) at exec time; the tool only ever gets the verified value
-        if scope.check(p["id"], target, want=tool.want).value != t.value:
+    def pre():  # re-check scope (and re-resolve DNS) at exec time: everything the scope put into argv must still be the same
+        now = scope.check(p["id"], target, want=tool.want)
+        if (now.value, now.ips[:1], now.excludes) != (t.value, t.ips[:1], t.excludes):
             raise scope.ScopeError("changed")
     helper = "nmap (cap_net_raw)" if tool is nmap and (opts["scan"] == "sS" or opts["O"]) else ""
     jid = runner.submit(p["id"], tid, tool.want, target, argv, options={**opts, "_ip": t.ips[0] if t.ips else ""}, pre=pre, helper=helper)

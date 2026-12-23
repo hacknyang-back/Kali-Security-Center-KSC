@@ -9,6 +9,9 @@
 
 {% macro sev(s) %}<span class="badge sev-{{ s }}">{{ t('sev.' ~ s) }}</span>{% endmacro %}
 
+{# one line, the same numbers on every screen: total = open + fixed + false positives #}
+{% macro counts(c) %}<p class="help" data-counts style="margin:.5rem 0 0">{{ t('findings.sum', total=c.total, open=c.open, fixed=c.fixed, fp=c.fp) }}</p>{% endmacro %}
+
 {% macro status(s) %}<span class="badge st-{{ s }}">{{ t('job.' ~ s) }}</span>{% endmacro %}
 
 {% macro fstatus(s) %}<span class="badge {{ {'discovered':'sev-info','suspected':'warn','needs_review':'warn','confirmed':'sev-high','false_positive':'sev-info','resolved':'sev-low','reverified':'ok'}[s] or 'sev-info' }}">{{ t('fs.' ~ s) }}</span>{% endmacro %}

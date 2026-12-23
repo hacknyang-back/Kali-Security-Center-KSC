@@ -44,6 +44,7 @@
   최종 코드로 SIGTERM 재검증(job 59: 0.7초 안에 종료, nmap 없음, `interrupted`). 회귀 테스트 `test_shutdown_during_pre_exec_check_still_kills_tool`.
 - **회귀 테스트**: `test_shutdown_kills_running_jobs`(프로세스가 실제로 사라졌는지 `os.kill(pid, 0)`로 확인).
 - **남은 한계**: SIGKILL·전원 차단은 정리할 수 없음(다음 시작 시 `interrupted` 표시는 유지).
+- **보완(2026-12-22)**: 위 시험은 종료 함수나 SIGTERM만 봐서 **터미널 창을 닫는 경우**(SIGHUP)를 놓쳤고, 그때는 도구가 남았다. 이제 창을 닫아도 같은 정리를 거친다. 새 시험 `test_closing_the_terminal_stops_the_tools_too`는 실제 가상 터미널을 닫아 확인한다 → [IMPROVEMENT_2026-12-22.md](IMPROVEMENT_2026-12-22.md)
 
 ### AUD-03 (Medium) 동시 실행 수 설정 미적용
 - **재현**: 설정에서 동시 실행 1 저장("저장되었습니다") → Nmap 2개 실행 → 두 작업 모두 `running`.
