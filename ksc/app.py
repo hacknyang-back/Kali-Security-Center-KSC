@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
 from fastapi import HTTPException, FastAPI, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -26,8 +26,10 @@ BASE = Path(__file__).parent
 async def lifespan(_app):
     async with agent_mcp.mcp.session_manager.run():
         yield
-    agent.shutdown()  # the AI first: it must not see or request anything while tools are being stopped
-    runner.shutdown()  # tools run in their own process group: stop them with the server, never leave them orphaned
+    try:
+        agent.shutdown()  # the AI first: it must not see or request anything while tools are being stopped
+    finally:
+        runner.shutdown()  # tools run in their own process group: stop them with the server, never leave them orphaned
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -818,8 +820,17 @@ def job_output(jid: int):
     """The whole log; the job page shows only its beginning."""
     j = db.one("SELECT out_dir FROM jobs WHERE id=?", jid)
     f = Path(j["out_dir"]) / "output.txt" if j and j["out_dir"] else None
-    # read at once: a file that still grows would not match the length announced for it (the size is capped by max_output_mb)
-    return Response(f.read_bytes(), media_type="text/plain") if f and f.is_file() else Response("not found", status_code=404)
+    if not f or not f.is_file():
+        return Response("not found", status_code=404)
+    size = f.stat().st_size
+
+    def body():  # never more than announced: the file of a running job still grows
+        left = size
+        with open(f, "rb") as fh:
+            while left and (part := fh.read(min(left, 1 << 20))):
+                left -= len(part)
+                yield part
+    return StreamingResponse(body(), media_type="text/plain", headers={"Content-Length": str(size)})
 
 
 @app.get("/api/jobs/{jid}")

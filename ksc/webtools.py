@@ -3,6 +3,7 @@
 Every tool = option spec (allow-list) + build(target, opts) -> argv + explanation keys + parse(job, out).
 Targets are scope.Target objects of kind 'url' (already validated; re-validated right before exec).
 """
+import functools
 import json
 import re
 import xml.etree.ElementTree as ET
@@ -288,6 +289,35 @@ class WhatWeb:
 
 
 # ---------------------------------------------------------------- nuclei
+def _templates() -> tuple[Path, str]:
+    """-> where nuclei keeps its templates for this user, and the text of its record of them (it changes with every update)."""
+    try:
+        text = (Path.home() / ".config/nuclei/.templates-config.json").read_text()
+        return Path(json.loads(text)["nuclei-templates-directory"]), text
+    except (OSError, ValueError, KeyError, TypeError):
+        return Path.home() / "nuclei-templates", ""
+
+
+# In a template: an address written out in full (a request to somebody else's server), or a port of its own on the target.
+_OUTSIDE = re.compile(r"""@Host:\s*(?:https?://\w|(?!https?://)\w)|\bpath:[ \t]*(?:\n\s*[-#].*)*?\n\s*-\s*["']?https?://\w""", re.I)
+_OWN_PORT = re.compile(r"\{\{(?:Host|Hostname|BaseURL|RootURL|FQDN|IP)\}\}:\d")
+
+
+@functools.lru_cache(maxsize=2)
+def _leaving(folder: Path, record: str, changed: float) -> tuple[list[str], list[str]]:
+    """-> ids of the installed templates that connect to another server, and to another port of the target, whatever the URL says."""
+    outside, port = set(), set()
+    for f in folder.glob("[!.]*/**/*.yaml"):
+        top, sub = f.relative_to(folder).parts[:2]
+        if top in ("network", "javascript", "code", "cloud", "file", "headless") or sub in ("osint", "token-spray", "credential-stuffing"):
+            continue  # left out by type, or never sent without an option or input that KSC does not give
+        text = f.read_text("utf-8", "replace")
+        for ids, pattern in ((outside, _OUTSIDE), (port, _OWN_PORT)):
+            if pattern.search(text) and (m := re.search(r"^id:\s*([\w.-]+)", text, re.M)):
+                ids.add(m.group(1))
+    return sorted(outside), sorted(port - outside)
+
+
 class Nuclei:
     id, bin, want, learn = "nuclei", "nuclei", "url", "tool-nuclei"
     EXCLUDED = "intrusive,dos,fuzz,brute-force,bruteforce,default-login"
@@ -297,12 +327,15 @@ class Nuclei:
 
     def build(self, t, o):
         url, host, hx = _pinned(t, "-H")
-        only = []
+        only, (d, record) = [], _templates()
+        ids, ports = _leaving(d, record, d.stat().st_mtime) if d.is_dir() else ([], [])
         if t.origin_only:  # templates of these types bring their own port, and without one in the URL every template may
             url, only = re.sub(r"^(https?://(?:\[[^]]*\]|[^/:]+))/", rf"\1:{t.port}/", url), ["-ept", "tcp,javascript"]
+            ids = ids + ports
+        only += ["-eid", ",".join(ids)] if ids else []
         argv = ["nuclei", "-u", url, *host, *(["-sni", t.host] if host else []), *only, "-dr", "-jsonl", "-o", "nuclei.jsonl", "-or", "-etags", self.EXCLUDED, "-ni", "-duc",
                 "-nc", "-rl", "20", "-timeout", "10", "-stats", "-si", "15"]
-        ex = [("-u", "nuclei.u"), *hx, *([("-sni " + t.host, "nuclei.sni")] if host else []), *([(" ".join(only), "nuclei.ept")] if only else []), ("-dr", "nuclei.dr"), ("-jsonl -o nuclei.jsonl", "nuclei.jsonl"), ("-or", "nuclei.or"),
+        ex = [("-u", "nuclei.u"), *hx, *([("-sni " + t.host, "nuclei.sni")] if host else []), *([("-ept tcp,javascript", "nuclei.ept")] if t.origin_only else []), *([("-eid", "nuclei.eid")] if "-eid" in only else []), ("-dr", "nuclei.dr"), ("-jsonl -o nuclei.jsonl", "nuclei.jsonl"), ("-or", "nuclei.or"),
               ("-etags " + self.EXCLUDED, "nuclei.etags"), ("-ni", "nuclei.ni"), ("-duc", "nuclei.duc"),
               ("-rl 20", "nuclei.rl"), ("-stats -si 15", "nuclei.stats")]
         if o["profile"] in self.PROFILE_TAGS:
@@ -340,7 +373,7 @@ class Nuclei:
                 cvss=str(cl.get("cvss-score") or ""), kb_id=nuclei_kb(r)))
         st = _nuclei_stats(txt := _output(out))
         s = {"findings": len(seen), "by_severity": count, **st}
-        dead = "unresponsive" in txt
+        dead = _gave_up(txt, ctx["port"])
         if not seen and st["requests"] and (dead or st["errors"] >= st["requests"]) and job.get("status") == "success":
             return {**s, "error": "no_response"}  # nuclei exits 0 when the target never answered
         return _finish(self, job, ctx, seen, s, complete=f.exists() and 0 < st["requests"] >= st["errors"] * 10 and not dead)  # shortcut: 10% is provisional, set it from normal runs on Kali
@@ -349,13 +382,26 @@ class Nuclei:
         n, o = new["options"], old["options"]
         if not {"profile", "info"} <= n.keys() & o.keys():
             return False
+        left_out = re.search(r'"-eid", "([^"]*)"', str(new.get("argv")))
+        if left_out and f["rule_id"].split(":")[0] in left_out[1].split(","):
+            return False  # this run did not use the template that found it
         if not 0 < (old["summary"].get("templates") or 0) <= (new["summary"].get("templates") or 0):
             return False  # fewer templates than then (removed or half updated): the one that found it may be gone
         return _comparable(new, old) and n["profile"] in (o["profile"], "full") and (n["info"] or not o["info"])
 
 
+def _gave_up(txt: str, port: int) -> bool:
+    """nuclei drops each address on its own. Some templates also try other ports: a closed one there says nothing about the target."""
+    for a in re.findall(r"Skipped (\S+) from target list as found unresponsive", txt):
+        m = re.search(r"(?:^[^:]+|\]):(\d+)$", a)
+        if not m or int(m.group(1)) == port:
+            return True
+    return False
+
+
 def _nuclei_stats(txt: str) -> dict:
-    """The last `-stats` JSON line is the only proof in the output that requests were really sent."""
+    """The last `-stats` JSON line is the only proof in the output that requests were really sent. A run stopped before the first
+    one still says how many templates it had."""
     for line in reversed(txt.splitlines()):
         if line.startswith("{") and '"requests"' in line:
             try:
@@ -363,7 +409,8 @@ def _nuclei_stats(txt: str) -> dict:
                 return {k: int(d.get(k) or 0) for k in ("requests", "errors", "templates")}
             except ValueError:
                 pass
-    return {"requests": 0, "errors": 0, "templates": 0}
+    m = re.search(r"Templates loaded for current scan: (\d+)", txt)
+    return {"requests": 0, "errors": 0, "templates": int(m.group(1)) if m else 0}
 
 
 def nuclei_kb(r):

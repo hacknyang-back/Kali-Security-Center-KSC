@@ -68,8 +68,10 @@ def main():
     try:
         uvicorn.run("ksc.app:app", host=host, port=port, log_level="warning", timeout_graceful_shutdown=3)
     finally:
-        agent.shutdown()
-        runner.shutdown()
+        try:
+            agent.shutdown()
+        finally:
+            runner.shutdown()
 
 
 if __name__ == "__main__":

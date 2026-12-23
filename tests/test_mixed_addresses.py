@@ -1,4 +1,6 @@
 """IPv6, addresses that cannot be read, and messages that must stay visible (independent review before 1.6.0)."""
+import asyncio
+
 import pytest
 
 from conftest import use_project
@@ -81,3 +83,10 @@ def test_a_log_that_is_still_growing_can_be_opened(client, project, tmp_path):
     jid = db.run("INSERT INTO jobs(project_id,tool,action,target,argv,status,created,out_dir) VALUES(?,'nmap','host','10.7.7.7','[]','running',0,?)", project, str(tmp_path))
     r = client.get(f"/jobs/{jid}/output.txt")
     assert r.status_code == 200 and r.text == "a" * 100 and r.headers["content-type"].startswith("text/plain")
+    r = app.job_output(jid)
+    with open(tmp_path / "output.txt", "a") as fh:
+        fh.write("b" * 100)  # the tool writes on after the length was announced
+
+    async def read():
+        return b"".join([part async for part in r.body_iterator])
+    assert asyncio.run(read()) == b"a" * int(r.headers["content-length"]) == b"a" * 100

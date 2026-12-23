@@ -202,6 +202,15 @@ def test_url_job_stops_when_its_pinned_address_changed(lab, held, names):
     assert held.ran == [] and j["error"] == "ScopeError: changed"
 
 
+def test_url_job_stops_when_only_its_url_is_still_allowed(lab, held):
+    """Its command was made for every port of the host; the narrower scope would have made another one."""
+    scope.add_entry(lab, "192.168.56.20")
+    scope.add_entry(lab, "http://192.168.56.20/")
+    held.change = lambda: db.run("DELETE FROM scope WHERE project_id=? AND value NOT LIKE 'http%'", lab)
+    j = finished(launch.submit({"id": lab}, "nuclei", "http://192.168.56.20/", {}, "t"))
+    assert held.ran == [] and j["error"] == "ScopeError: changed"
+
+
 def test_reports_page_marks_excluded_addresses(lab, client):
     scope.add_entry(lab, "192.168.56.5", exclude=True)
     use_project(client, lab)

@@ -1,5 +1,6 @@
 """Defects the independent reviews before 1.6.0 found in the job engine, the tool commands and the exports."""
 import asyncio
+import contextlib
 import csv
 import http.client
 import io
@@ -11,10 +12,11 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from ksc import db, evidence, i18n, imports, launch, reports, runner, scope, webtools
+from ksc import agent, app, db, evidence, i18n, imports, launch, reports, runner, scope, webtools
 
 ROOT = Path(__file__).parent.parent
 
@@ -53,6 +55,36 @@ def test_nuclei_stays_on_the_port_for_a_name_too(project, monkeypatch):
     scope.add_entry(project, "https://web.lab.test/")
     argv = _build("nuclei", scope.check(project, "https://web.lab.test/", want="url"))
     assert argv[argv.index("-u") + 1] == "https://10.7.7.5:443/" and "Host: web.lab.test" in argv and "-ept" in argv
+
+
+TEMPLATES = {
+    "http/a.yaml": 'id: panel-a\ninfo:\n  reference:\n    - https://example.com/a\nhttp:\n  - method: GET\n    path:\n      - "https://{{Host}}:5814/x"\n',
+    "http/b.yaml": 'id: plain\ninfo:\n  reference:\n    - https://example.com/b\nhttp:\n  - method: GET\n    path:\n      - "{{BaseURL}}/x"\n    matchers:\n      - type: word\n        words:\n          - "https://example.com"\n',
+    "http/c.yaml": 'id: CVE-2026-1\nhttp:\n  - raw:\n      - |\n        @Host: {{Hostname}}:9780\n        GET / HTTP/1.1\n',
+    "http/d/d.yaml": 'id: tenant\nhttp:\n  - raw:\n      - |\n        @Host: https://login.example.com:443\n        GET /{{Host}} HTTP/1.1\n',
+    "http/e.yaml": 'id: whois\nhttp:\n  - method: GET\n    path:\n      - "{{BaseURL}}"\n      # second\n      - "https://rdap.example.net/{{Host}}"\n',
+    "http/h.yaml": 'id: own-port\nhttp:\n  - raw:\n      - |\n        @Host: http://{{Host}}:8081\n        GET / HTTP/1.1\n',
+    "http/osint/g.yaml": 'id: someone\nself-contained: true\nhttp:\n  - method: GET\n    path:\n      - "https://social.example.org/{{user}}"\n',
+    "network/f.yaml": 'id: net\ntcp:\n  - host:\n      - "{{Host}}:22"\n'}
+
+
+def test_nuclei_leaves_out_the_installed_templates_that_leave_the_scope(project, tmp_path, monkeypatch):
+    """Measured with the official templates 10.5.4: one asks Microsoft about the target, others try fixed ports of the same host."""
+    monkeypatch.setattr(webtools.Path, "home", lambda: tmp_path)
+    d = tmp_path / "elsewhere"
+    for name, text in TEMPLATES.items():
+        (d / name).parent.mkdir(parents=True, exist_ok=True)
+        (d / name).write_text(text)
+    scope.add_entry(project, "http://10.7.7.5/")
+    t = scope.check(project, "http://10.7.7.5/", want="url")
+    assert "-eid" not in _build("nuclei", t)  # no templates installed: nuclei says so itself
+    (tmp_path / ".config/nuclei").mkdir(parents=True)
+    (tmp_path / ".config/nuclei/.templates-config.json").write_text(json.dumps({"nuclei-templates-directory": str(d)}))
+    argv = _build("nuclei", t)
+    assert argv[argv.index("-eid") + 1] == "tenant,whois,CVE-2026-1,own-port,panel-a"
+    scope.add_entry(project, "10.7.7.5")  # every port of the host, but still no other server
+    argv = _build("nuclei", scope.check(project, "http://10.7.7.5/", want="url"))
+    assert argv[argv.index("-eid") + 1] == "tenant,whois"
 
 
 def test_tools_use_only_the_options_on_screen_and_ask_no_outside_server(project):
@@ -117,6 +149,48 @@ def test_cancel_also_ends_a_child_that_ignores_the_first_signal(project, tmp_pat
     else:
         os.kill(pid, signal.SIGKILL)
         raise AssertionError("child still runs")
+
+
+def test_tools_are_stopped_when_the_ai_session_cannot_be_closed(project, monkeypatch):
+    """Full disk or locked database while the server stops."""
+    ai = subprocess.Popen(["sleep", "62"], start_new_session=True)
+    live = agent._Live("t")
+    live.proc = ai
+    monkeypatch.setitem(agent._live, "s", live)
+    monkeypatch.setattr(agent, "current", lambda: {"id": "s"})
+
+    def end(*a):
+        raise sqlite3.OperationalError("database is locked")
+
+    @contextlib.asynccontextmanager
+    async def run():
+        yield
+    monkeypatch.setattr(agent, "end", end)
+    monkeypatch.setattr(app, "agent_mcp", SimpleNamespace(mcp=SimpleNamespace(session_manager=SimpleNamespace(run=run))))
+    jid = runner.submit(project, "test", "t", "-", ["sleep", "63"])
+    time.sleep(0.8)
+    tool = runner._procs[jid]
+
+    async def serve():
+        async with app.lifespan(app.app):
+            pass
+    try:
+        with pytest.raises(sqlite3.OperationalError):
+            asyncio.run(serve())
+        assert ai.poll() is not None and tool.poll() is not None and _wait(jid)["status"] == "interrupted"
+    finally:
+        runner._stopping = False
+
+
+def test_the_result_of_a_finished_tool_is_kept_when_the_server_stops(project, monkeypatch):
+    monkeypatch.setitem(runner.PARSERS, "slow", lambda job, out: time.sleep(1.5) or {"findings": 0})
+    jid = runner.submit(project, "slow", "t", "-", ["true"])
+    time.sleep(1)
+    try:
+        runner.shutdown()
+        assert db.one("SELECT status, summary FROM jobs WHERE id=?", jid) == {"status": "success", "summary": '{"findings": 0}'}
+    finally:
+        runner._stopping = False
 
 
 def test_server_stops_with_an_open_request_and_keeps_its_files_private(tmp_path):

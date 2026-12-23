@@ -396,3 +396,29 @@ def test_nuclei_without_some_template_types_does_not_verify_a_run_with_all_of_th
     findings.set_status(only(project)["id"], "resolved", "removed", "admin")
     nuclei(project, argv='["nuclei","-u","x","-ept","tcp,javascript","-dr"]')
     assert only(project)["status"] == "resolved"
+
+
+@pytest.mark.parametrize("skipped,status", [("127.0.0.1:5814", "reverified"), ("127.0.0.1:8099", "resolved"), ("127.0.0.1", "resolved"), ("[::1]:5814", "reverified"), ("::1", "resolved")])
+def test_only_the_target_itself_counts_as_not_answering(fixed, skipped, status):
+    """Official nuclei templates also try other ports. A closed one made every run incomplete, so nothing was ever verified."""
+    pid, _ = fixed
+    line = f'[INF] Skipped {skipped} from target list as found unresponsive permanently: cause="port closed or filtered" address={skipped}\n'
+    nuclei(pid, out=line + "[INF] Scan completed\n" + STATS % (1, 400))
+    assert only(pid)["status"] == status
+
+
+@pytest.mark.parametrize("left_out,status", [("other,exposed-env", "resolved"), ("other,exposed", "reverified")])
+def test_a_run_without_the_template_that_found_it_is_not_proof(fixed, left_out, status):
+    pid, _ = fixed
+    nuclei(pid, argv=json.dumps(["nuclei", "-u", "x", "-eid", left_out]))
+    assert only(pid)["status"] == status
+
+
+@pytest.mark.parametrize("now,status", [(5000, "reverified"), (4999, "resolved")])
+def test_a_finding_from_a_run_stopped_in_its_first_seconds_can_be_reverified(project, now, status):
+    """Without a statistics line yet, the count comes from the line nuclei prints when it starts."""
+    _, s = nuclei(project, [HIT], out="[INF] Templates loaded for current scan: 5000\n", status="cancelled", code=-15)
+    assert s["templates"] == 5000 and s["incomplete"]
+    findings.set_status(only(project)["id"], "resolved", "removed", "admin")
+    nuclei(project, out=json.dumps({"requests": "9000", "errors": "3", "templates": str(now)}))
+    assert only(project)["status"] == status

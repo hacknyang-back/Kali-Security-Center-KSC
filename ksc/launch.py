@@ -40,7 +40,7 @@ def submit(p, tid, target, options, actor, via="", shown=None) -> int:
 
     def pre():  # re-check scope (and re-resolve DNS) at exec time: everything the scope put into argv must still be the same
         now = scope.check(p["id"], target, want=tool.want)
-        if (now.value, now.ips[:1], now.excludes) != (t.value, t.ips[:1], t.excludes):
+        if (now.value, now.ips[:1], now.excludes) != (t.value, t.ips[:1], t.excludes) or now.origin_only and not t.origin_only:
             raise scope.ScopeError("changed")
     helper = "nmap (cap_net_raw)" if tool is nmap and (opts["scan"] == "sS" or opts["O"]) else ""
     jid = runner.submit(p["id"], tid, tool.want, target, argv, options={**opts, "_ip": t.ips[0] if t.ips else ""}, pre=pre, helper=helper)

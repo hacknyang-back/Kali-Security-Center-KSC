@@ -489,13 +489,13 @@ def recover():
 
 
 def shutdown():
-    s = current()
-    live = _live.get(s["id"]) if s else None
-    proc = live.proc if live else None
-    if s:
-        end(s["id"], "interrupted", "server_stopped")
-    if proc:
-        runner._kill(proc)
+    procs = [live.proc for live in list(_live.values()) if live.proc]
+    try:
+        if s := current():
+            end(s["id"], "interrupted", "server_stopped")
+    finally:  # also when the session could not be recorded as ended
+        for proc in procs:
+            runner._kill(proc)
 
 
 # ---------------------------------------------------------------- proposals

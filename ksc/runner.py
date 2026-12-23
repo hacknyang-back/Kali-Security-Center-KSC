@@ -192,9 +192,9 @@ def shutdown():
         t.start()
     for t in killers:
         t.join()
-    for _ in range(50):  # let worker threads record the final state
+    for _ in range(50):  # let worker threads read the result of a tool that had finished, and record the final state
         with _lock:
-            if not _procs:
+            if not _procs and not _active:
                 break
         time.sleep(0.1)
     db.run("UPDATE jobs SET status='interrupted', finished=? WHERE status IN ('queued','running')", time.time())
