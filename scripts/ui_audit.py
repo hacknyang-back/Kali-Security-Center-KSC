@@ -99,11 +99,11 @@ def discover(pg):
     found += links("/assets", r"/assets/\d+")[:1]
     pg.goto(URL + "/jobs")
     rows = pg.eval_on_selector_all("tbody tr", "rs => rs.map(r => [r.querySelector('a[href^=\"/jobs/\"]')?.getAttribute('href'), r.innerText])")
-    seen = set()
+    seen = []
     for href, text in rows:
-        key = re.sub(r"\d+", "", " ".join(text.split()[:3]))
+        key = [c.strip() for c in text.split("\t")][3:7:3]  # tool and status
         if href and key not in seen:
-            seen.add(key); found.append(href)
+            seen.append(key); found.append(href)
     found = found[:40]
     finds = links("/vulns", r"/findings/\d+")
     found += finds[:4] + links("/remediation", r"/findings/\d+")[:3]
