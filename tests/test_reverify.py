@@ -331,3 +331,94 @@ def test_hold_reasons_are_explained_on_screen_and_in_reports(client, fixed, lang
     assert t("ev.not_verified") in client.get("/remediation").text
     last = db.one("SELECT MAX(id) n FROM jobs WHERE project_id=?", pid)["n"]
     assert t("evr.scope_differs") in client.get(f"/jobs/{last}").text
+
+
+def test_run_without_redirects_does_not_verify_a_run_that_followed_them(project):
+    old, new = '["nuclei","-u","x"]', '["nuclei","-u","x","-dr"]'
+    nuclei(project, [HIT], argv=old)
+    fid = only(project)["id"]
+    findings.set_status(fid, "resolved", "removed", "admin")
+    nuclei(project, argv=new)
+    assert only(project)["status"] == "resolved" and kinds(fid)[-1] == "not_detected"
+    nuclei(project, [HIT], argv=new)  # found again by the new form: from now on the two runs are comparable
+    findings.set_status(fid, "resolved", "removed", "admin")
+    nuclei(project, argv=new)
+    assert only(project)["status"] == "reverified"
+
+
+@pytest.mark.parametrize("errors,requests,status", [(50, 100, "resolved"), (11, 100, "resolved"), (10, 100, "reverified"), (0, 100, "reverified")])
+def test_mostly_failed_nuclei_run_is_not_proof(fixed, errors, requests, status):
+    pid, fid = fixed
+    _, s = nuclei(pid, out="[INF] Scan completed\n" + STATS % (errors, requests))
+    assert only(pid)["status"] == status and (s["requests"], s["errors"]) == (requests, errors)
+
+
+@pytest.mark.parametrize("scheme", ["http", "https"])
+def test_nikto_with_a_fixed_host_header_does_not_verify_a_run_without_it(project, scheme):
+    """The fixed header takes the place of the one some nikto checks send, and over HTTPS the name is not in TLS."""
+    url = f"{scheme}://web.lab.test/"
+    old, new = ["nikto", "-h", url], ["nikto", "-h", f"{scheme}://10.7.7.5/", "-Add-header", "Host: web.lab.test"]
+    clean = {"nikto.json": nikto_json(), "output.txt": NIKTO_OK}
+    run(project, "nikto", url, files={"nikto.json": nikto_json(NIKTO_VULN), "output.txt": NIKTO_OK}, argv=json.dumps(old))
+    findings.set_status(only(project)["id"], "resolved", "x", "admin")
+    run(project, "nikto", url, files=clean, argv=json.dumps(new))
+    assert only(project)["status"] == "resolved"
+    run(project, "nikto", url, files={"nikto.json": nikto_json(NIKTO_VULN), "output.txt": NIKTO_OK}, argv=json.dumps(new))
+    findings.set_status(only(project)["id"], "resolved", "x", "admin")
+    run(project, "nikto", url, files=clean, argv=json.dumps(new))
+    assert only(project)["status"] == "reverified"
+
+
+@pytest.mark.parametrize("nid,named,status", [("007306", True, "resolved"), ("007644", True, "resolved"), ("007306", False, "reverified"), ("007352", True, "reverified")])
+def test_nikto_checks_sent_with_two_host_headers_are_never_verified_by_a_named_run(project, nid, named, status):
+    """Measured with nikto 2.6.1: which of the two comes first is random, so an answer without the problem is no proof."""
+    url = "http://web.lab.test/"
+    leak = {**NIKTO_VULN, "id": nid, "msg": "Site reflects arbitrary CORS Origin headers without validation."}
+    argv = json.dumps(["nikto", "-h", "http://10.7.7.5/", *(["-Add-header", "Host: web.lab.test"] if named else [])])
+    run(project, "nikto", url, files={"nikto.json": nikto_json(leak), "output.txt": NIKTO_OK}, argv=argv)
+    findings.set_status(only(project)["id"], "resolved", "x", "admin")
+    run(project, "nikto", url, files={"nikto.json": nikto_json(), "output.txt": NIKTO_OK}, argv=argv)
+    assert only(project)["status"] == status
+
+
+@pytest.mark.parametrize("before,after,status", [("4", "4", "reverified"), ("4", "9", "reverified"), ("4", "3", "resolved"), (None, "4", "resolved"), ("4", None, "resolved")])
+def test_nuclei_with_fewer_templates_is_not_proof(project, before, after, status):
+    def out(n):
+        return "[INF] Scan completed\n" + (STATS % (0, 40)).replace('"templates":"4",', f'"templates":"{n}",' if n else "")
+    nuclei(project, [HIT], out=out(before))
+    findings.set_status(only(project)["id"], "resolved", "removed", "admin")
+    nuclei(project, out=out(after))
+    assert only(project)["status"] == status
+
+
+def test_nuclei_without_some_template_types_does_not_verify_a_run_with_all_of_them(project):
+    nuclei(project, [HIT], argv='["nuclei","-u","x","-dr"]')
+    findings.set_status(only(project)["id"], "resolved", "removed", "admin")
+    nuclei(project, argv='["nuclei","-u","x","-ept","tcp,javascript","-dr"]')
+    assert only(project)["status"] == "resolved"
+
+
+@pytest.mark.parametrize("skipped,status", [("127.0.0.1:5814", "reverified"), ("127.0.0.1:8099", "resolved"), ("127.0.0.1", "resolved"), ("[::1]:5814", "reverified"), ("::1", "resolved")])
+def test_only_the_target_itself_counts_as_not_answering(fixed, skipped, status):
+    """Official nuclei templates also try other ports. A closed one made every run incomplete, so nothing was ever verified."""
+    pid, _ = fixed
+    line = f'[INF] Skipped {skipped} from target list as found unresponsive permanently: cause="port closed or filtered" address={skipped}\n'
+    nuclei(pid, out=line + "[INF] Scan completed\n" + STATS % (1, 400))
+    assert only(pid)["status"] == status
+
+
+@pytest.mark.parametrize("left_out,status", [("other,exposed-env", "resolved"), ("other,exposed", "reverified")])
+def test_a_run_without_the_template_that_found_it_is_not_proof(fixed, left_out, status):
+    pid, _ = fixed
+    nuclei(pid, argv=json.dumps(["nuclei", "-u", "x", "-eid", left_out]))
+    assert only(pid)["status"] == status
+
+
+@pytest.mark.parametrize("now,status", [(5000, "reverified"), (4999, "resolved")])
+def test_a_finding_from_a_run_stopped_in_its_first_seconds_can_be_reverified(project, now, status):
+    """Without a statistics line yet, the count comes from the line nuclei prints when it starts."""
+    _, s = nuclei(project, [HIT], out="[INF] Templates loaded for current scan: 5000\n", status="cancelled", code=-15)
+    assert s["templates"] == 5000 and s["incomplete"]
+    findings.set_status(only(project)["id"], "resolved", "removed", "admin")
+    nuclei(project, out=json.dumps({"requests": "9000", "errors": "3", "templates": str(now)}))
+    assert only(project)["status"] == status

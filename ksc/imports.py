@@ -6,21 +6,40 @@ Severity/CVE/CVSS come only from the source file; when a tool gives no severity,
 import collections
 import csv
 import io
+import ipaddress
 import json
 import re
+import sqlite3
+import threading
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from . import db, findings
+from . import db, findings, runner
 
 SEV = {"critical": "critical", "high": "high", "medium": "medium", "moderate": "medium", "low": "low",
        "log": "info", "info": "info", "informational": "info", "unknown": "info", "none": "info"}
-IP_RE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$|^[0-9a-fA-F:]+:[0-9a-fA-F:]*$")
+
+
+class WrongFile(ValueError):
+    """Not a result of the tool it was imported as. Decided by the format's own marks, never by the number of results: a clean report has none."""
+
+
+def _expect(ok, kind):
+    if not ok:
+        raise WrongFile(f"wrong_file: {kind}")
 
 
 def _sev(v):
     return SEV.get(str(v or "").strip().lower(), "info")
+
+
+def _ip(host):
+    """The address, or None for a name or anything unreadable: every screen sorts and compares asset addresses."""
+    try:
+        return str(ipaddress.ip_address(host)) if "%" not in host else None
+    except ValueError:
+        return None
 
 
 def _txt(el, path, default=""):
@@ -39,6 +58,7 @@ def _xml(path: Path):
 # ------------------------------------------------------------------ Greenbone / OpenVAS report XML
 def openvas(path: Path):
     root = _xml(path)
+    _expect(root.tag == "get_results_response" or any(r.find("results") is not None for r in root.iter("report")), "openvas")
     out, hosts = [], set()
     for r in root.iter("result"):
         nvt = r.find("nvt")
@@ -57,7 +77,7 @@ def openvas(path: Path):
         # QoD <= 80 means remote banner / version checks: never treat as confirmed (REQUIREMENTS 05)
         banner = qod <= 80 and sev != "info"
         out.append(dict(target=host, host_key=host, port=pnum, rule_id=f"gvm-{nvt.get('oid')}", title=_txt(r, "name") or _txt(nvt, "name"),
-                        severity=sev, ip=host if IP_RE.match(host) else None, cve=",".join(cves), cvss=score if score not in ("", "0.0") else "",
+                        severity=sev, ip=_ip(host), cve=",".join(cves), cvss=score if score not in ("", "0.0") else "",
                         confidence="tentative" if banner else "firm", status="suspected" if banner else "discovered",
                         evidence=f"{port} · QoD {qod}% ({_txt(r, 'qod/type')})\n{_txt(r, 'description')}"[:8000],
                         description=tags.get("summary", "") + ("\n" + tags["insight"] if tags.get("insight") else ""),
@@ -71,14 +91,17 @@ def openvas(path: Path):
 # ------------------------------------------------------------------ Suricata eve.json (alerts are events, not vulnerabilities)
 def suricata(path: Path):
     sigs, srcs, dsts, sev, hours, cats = (collections.Counter() for _ in range(6))
-    events, n, other = [], 0, 0
+    events, n, other, known = [], 0, 0, False
     with open(path, encoding="utf-8", errors="replace") as fh:
         for line in fh:
             try:
                 e = json.loads(line)
             except ValueError:
                 continue
-            if e.get("event_type") != "alert":
+            if not isinstance(e, dict) or "event_type" not in e:
+                continue
+            known = True
+            if e["event_type"] != "alert":
                 other += 1
                 continue
             n += 1
@@ -92,6 +115,7 @@ def suricata(path: Path):
             if len(events) < 50:
                 events.append({k: e.get(k) for k in ("timestamp", "src_ip", "src_port", "dest_ip", "dest_port", "proto")} |
                               {"sig": a.get("signature"), "sid": a.get("signature_id"), "action": a.get("action"), "severity": a.get("severity")})
+    _expect(known, "suricata")
     return {"alerts": n, "other_events": other, "by_severity": dict(sev), "signatures": [[s[0], s[1], c] for s, c in sigs.most_common(20)],
             "sources": srcs.most_common(10), "destinations": dsts.most_common(10), "categories": cats.most_common(10),
             "timeline": sorted(hours.items()), "events": events}, []
@@ -100,6 +124,7 @@ def suricata(path: Path):
 # ------------------------------------------------------------------ PingCastle healthcheck XML (AD)
 def pingcastle(path: Path):
     root = _xml(path)
+    _expect(root.tag == "HealthcheckData", "pingcastle")
     domain = _txt(root, "DomainFQDN") or "domain"
     out, cats = [], collections.Counter()
     for r in root.iter("HealthcheckRiskRule"):
@@ -117,7 +142,8 @@ def pingcastle(path: Path):
 # ------------------------------------------------------------------ Trivy JSON (images, filesystems, IaC)
 def trivy(path: Path):
     d = json.loads(path.read_text("utf-8"))
-    art = d.get("ArtifactName", "artifact")
+    _expect(isinstance(d, dict) and "SchemaVersion" in d and "ArtifactName" in d, "trivy")  # a clean report has no Results
+    art = d["ArtifactName"]
     out, kinds = [], collections.Counter()
     for res in d.get("Results") or []:
         tgt = res.get("Target", art)
@@ -130,6 +156,8 @@ def trivy(path: Path):
                             evidence=f"{tgt}\n{v.get('PkgName')} installed {v.get('InstalledVersion')} → fixed {v.get('FixedVersion') or '(no fix yet)'}\n{v.get('PrimaryURL', '')}",
                             description=v.get("Title", ""), remediation=f"Upgrade {v.get('PkgName')} to {v.get('FixedVersion')}" if v.get("FixedVersion") else ""))
         for m in res.get("Misconfigurations") or []:
+            if m.get("Status") == "PASS":  # listed with --include-non-failures
+                continue
             kinds["misconfig"] += 1
             out.append(dict(target=art, host_key=art, port=None, rule_id=f"{m.get('ID')}:{tgt}", title=m.get("Title", m.get("ID")), severity=_sev(m.get("Severity")),
                             evidence=f"{tgt}\n{m.get('Message', '')}", description=m.get("Description", ""), remediation=m.get("Resolution", "")))
@@ -147,9 +175,11 @@ def trivy(path: Path):
 def checkov(path: Path):
     d = json.loads(path.read_text("utf-8"))
     runs = d if isinstance(d, list) else [d]
+    # an empty run is only the counters, at the top level and without check_type
+    _expect(runs and all(isinstance(r, dict) and ("check_type" in r or {"passed", "failed", "checkov_version"} <= r.keys()) for r in runs), "checkov")
     out, summary = [], collections.Counter()
     for run in runs:
-        for k, v in (run.get("summary") or {}).items():
+        for k, v in (run.get("summary") or ({} if "check_type" in run else run)).items():
             if isinstance(v, int):
                 summary[k] += v
         for c in (run.get("results") or {}).get("failed_checks") or []:
@@ -159,6 +189,7 @@ def checkov(path: Path):
                             evidence=f"{c.get('file_path')} {c.get('file_line_range')}\nresource: {c.get('resource')}\ncheck: {c.get('check_id')}"
                                      + ("" if c.get("severity") else "\n(severity not provided by Checkov — shown as info)"),
                             remediation=c.get("guideline") or ""))
+    _expect(out or not summary["failed"], "checkov")  # failures counted but not listed: nothing to show is not "nothing found"
     return {"summary": dict(summary), "failed": len(out)}, out
 
 
@@ -190,10 +221,10 @@ def lynis(path: Path):
 
 # ------------------------------------------------------------------ airodump-ng CSV (Wi-Fi survey)
 def airodump(path: Path):
-    text = path.read_text("utf-8", "replace").replace("\r", "").split("Station MAC")[0]  # AP section only; clients are not needed
+    text = path.read_text("utf-8", "replace").replace("\r", "").split("\nStation MAC,")[0]  # AP section only; clients are not needed
     rows = [r for r in csv.reader(io.StringIO(text.strip())) if r]
     if not rows or rows[0][0].strip() != "BSSID":
-        raise ValueError("not_airodump")
+        raise WrongFile("wrong_file: airodump")
     head = [h.strip() for h in rows[0]]
     aps, out = [], []
     for r in rows[1:]:
@@ -212,8 +243,13 @@ def airodump(path: Path):
     return {"aps": aps[:200], "count": len(aps), "by_privacy": dict(collections.Counter(a["Privacy"] or "?" for a in aps))}, out
 
 
+def _lynis_file(path: Path):
+    _expect(re.search(r"^(lynis_version|report_version_major)=", path.read_text("utf-8", "replace"), re.M), "lynis")
+    return lynis(path)
+
+
 KINDS = {"openvas": (openvas, "nav.vulns"), "suricata": (suricata, "nav.threat"), "pingcastle": (pingcastle, "nav.ad"),
-         "trivy": (trivy, "nav.container"), "checkov": (checkov, "nav.container"), "lynis": (lynis, "nav.system"),
+         "trivy": (trivy, "nav.container"), "checkov": (checkov, "nav.container"), "lynis": (_lynis_file, "nav.system"),
          "airodump": (airodump, "nav.wireless")}
 
 
@@ -259,14 +295,21 @@ def run(project_id, kind, ev, actor) -> int:
     """Parse an evidence file as `kind`, record it as a job (for history/audit) and upsert findings."""
     parser = KINDS[kind][0]
     now = time.time()
-    jid = db.run("""INSERT INTO jobs(project_id,tool,action,target,argv,display_cmd,options,status,created,started,out_dir,helper)
-                    VALUES(?,?,?,?,?,?,?,'running',?,?,?,?)""", project_id, kind, "import", ev["name"], "[]",
+    jid = db.run(f"""INSERT INTO jobs(id,project_id,tool,action,target,argv,display_cmd,options,status,created,started,out_dir,helper)
+                    VALUES({db.next_id('jobs')},?,?,?,?,?,?,?,'running',?,?,?,?)""", project_id, kind, "import", ev["name"], "[]",
                  f"import {kind} {ev['name']}", json.dumps({"evidence_id": ev["id"]}), now, now, str(Path(ev["path"]).parent), "import")
     try:
+        if not ev["size"]:
+            raise WrongFile("empty_file")
         summary, items = parser(Path(ev["path"]))
         summary["findings"] = store(project_id, jid, kind, items)
         db.run("UPDATE jobs SET status='success', exit_code=0, finished=?, summary=? WHERE id=?", time.time(), json.dumps(summary), jid)
     except Exception as e:  # any unexpected file shape: the job row must still reach a final state
-        db.run("UPDATE jobs SET status='failed', finished=?, error=? WHERE id=?", time.time(), f"parse_error: {type(e).__name__}: {e}"[:300], jid)
+        err = str(e) if isinstance(e, WrongFile) else f"parse_error: {type(e).__name__}: {e}"[:300]
+        try:
+            db.run("UPDATE jobs SET status='failed', finished=?, error=? WHERE id=?", time.time(), err, jid)
+        except sqlite3.OperationalError:
+            threading.Thread(target=runner._final, args=(jid, "failed", None, err), daemon=True).start()
+            return jid
     db.audit(actor, "import", f"{kind} {ev['name']} job #{jid}")
     return jid

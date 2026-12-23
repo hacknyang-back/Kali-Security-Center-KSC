@@ -3,6 +3,7 @@
 Every tool = option spec (allow-list) + build(target, opts) -> argv + explanation keys + parse(job, out).
 Targets are scope.Target objects of kind 'url' (already validated; re-validated right before exec).
 """
+import functools
 import json
 import re
 import xml.etree.ElementTree as ET
@@ -30,6 +31,25 @@ def normalize(tool, opts: dict) -> dict:
 
 def _origin(t):
     return f"{t.scheme}://{t.host}:{t.port}"
+
+
+def _pinned(t, flag):
+    """-> (URL with the verified IP, args and explanations that still name the virtual host). These tools look names up themselves,
+    so a name in the URL could lead to an address the scope check never saw."""
+    if t.host == t.ips[0]:
+        return t.value, [], []
+    ip = f"[{t.ips[0]}]" if ":" in t.ips[0] else t.ips[0]
+    netloc, path = t.value.split("/", 3)[2:]
+    head = f"Host: {netloc}"
+    return f"{t.scheme}://{ip}{netloc[len(t.host):]}/{path}", [flag, head], [(f"{flag} '{head}'", "web.host")]
+
+
+def _comparable(new, old):
+    """False when the newer command may miss what the older one saw, so that not finding it is no proof of a fix: nuclei without
+    redirects or without some template types, and nikto with a fixed Host header (no site name in TLS, and it hides the Host
+    header that some of its checks send)."""
+    a, b = str(new.get("argv") or ""), str(old.get("argv") or "")
+    return all(x not in a or x in b for x in ('"-dr"', '"-ept"', *(['"Host: '] if new.get("tool") == "nikto" else [])))
 
 
 def _ctx(job):
@@ -65,11 +85,11 @@ class WebCheck:
     OPTIONS = [{"name": "method", "kind": "select", "choices": ["GET", "HEAD"], "default": "GET"}]
 
     def build(self, t, o):
-        argv = ["curl", "-sS", "-k", "--max-time", "15", "--max-filesize", "2097152", "-A", UA,
+        argv = ["curl", "-q", "-sS", "-k", "--max-time", "15", "--max-filesize", "2097152", "-A", UA,
                 "-X" if o["method"] == "HEAD" else None, "HEAD" if o["method"] == "HEAD" else None,
                 "-D", "headers.txt", "-o", "body.bin", "-w", "%{json}"]
         argv = [a for a in argv if a]
-        ex = [("-sS", "curl.sS"), ("-k", "curl.k"), ("--max-time 15", "curl.maxtime"),
+        ex = [("-q", "curl.q"), ("-sS", "curl.sS"), ("-k", "curl.k"), ("--max-time 15", "curl.maxtime"),
               ("-D headers.txt", "curl.D"), ("-o body.bin", "curl.o"), ("-w %{json}", "curl.w")]
         if t.host != t.ips[0]:
             ip = f"[{t.ips[0]}]" if ":" in t.ips[0] else t.ips[0]
@@ -246,9 +266,10 @@ class WhatWeb:
     OPTIONS = []
 
     def build(self, t, o):
-        argv = ["whatweb", "-a", "1", "--color=never", "--follow-redirect=never", "-U", UA, "--log-json=whatweb.json", t.value]
+        url, host, hx = _pinned(t, "--header")
+        argv = ["whatweb", "-a", "1", "--color=never", "--follow-redirect=never", "-U", UA, *host, "--log-json=whatweb.json", url]
         return argv, [("-a 1", "whatweb.a1"), ("--follow-redirect=never", "whatweb.noredir"),
-                      ("--log-json=whatweb.json", "whatweb.json"), (t.value, "curl.url")]
+                      *hx, ("--log-json=whatweb.json", "whatweb.json"), (url, "curl.url")]
 
     def parse(self, job, out: Path):
         f = out / "whatweb.json"
@@ -268,6 +289,38 @@ class WhatWeb:
 
 
 # ---------------------------------------------------------------- nuclei
+def _templates() -> tuple[Path, str]:
+    """-> where nuclei keeps its templates for this user, and the text of its record of them (it changes with every update)."""
+    try:
+        text = (Path.home() / ".config/nuclei/.templates-config.json").read_text()
+        return Path(json.loads(text)["nuclei-templates-directory"]), text
+    except (OSError, ValueError, KeyError, TypeError):
+        return Path.home() / "nuclei-templates", ""
+
+
+# In a template: an address written out in full (a request to somebody else's server), or a port of its own on the target
+# (written after the host, or in a tcp part, or in a script that opens connections itself).
+_OUTSIDE = re.compile(r"""@Host:\s*(?:https?://\w|(?!https?://)\w)|\bpath:[ \t]*(?:\n\s*[-#].*)*?\n\s*-\s*["']?https?://\w""", re.I)
+_OWN_PORT = re.compile(r"\{\{(?:Host|Hostname|BaseURL|RootURL|FQDN|IP)\}\}:\d|^(?:tcp|network):|"
+                       r"""require\(\s*["']nuclei/(?!bytes|structs)|\bis(?:UDP)?PortOpen\(""", re.M)
+
+
+@functools.lru_cache(maxsize=2)
+def _leaving(folder: Path, record: str, changed: float) -> tuple[list[str], list[str]]:
+    """-> ids of the installed templates that connect to another server, and to another port of the target, whatever the URL says."""
+    outside, port = set(), set()
+    for f in folder.glob("[!.]*/**/*.yaml"):
+        if f.relative_to(folder).parts[1] in ("osint", "token-spray", "credential-stuffing"):
+            continue  # never sent without an input that KSC does not give
+        text = f.read_text("utf-8", "replace")
+        if not re.search(r"^(?:http|requests|ssl):", text, re.M):
+            continue  # left out by its type (-ept), or needs an option that KSC does not use; one that also has http is not
+        for ids, pattern in ((outside, _OUTSIDE), (port, _OWN_PORT)):
+            if pattern.search(text) and (m := re.search(r"^id:\s*([\w.-]+)", text, re.M)):
+                ids.add(m.group(1))
+    return sorted(outside), sorted(port - outside)
+
+
 class Nuclei:
     id, bin, want, learn = "nuclei", "nuclei", "url", "tool-nuclei"
     EXCLUDED = "intrusive,dos,fuzz,brute-force,bruteforce,default-login"
@@ -276,9 +329,16 @@ class Nuclei:
     PROFILE_TAGS = {"quick": "misconfig,exposure,tech,headers,ssl", "cve": "cve"}
 
     def build(self, t, o):
-        argv = ["nuclei", "-u", t.value, "-jsonl", "-o", "nuclei.jsonl", "-or", "-etags", self.EXCLUDED, "-ni", "-duc",
+        url, host, hx = _pinned(t, "-H")
+        only, (d, record) = [], _templates()
+        ids, ports = _leaving(d, record, d.stat().st_mtime) if d.is_dir() else ([], [])
+        if t.origin_only:  # templates of these types bring their own port, and without one in the URL every template may
+            url, only = re.sub(r"^(https?://(?:\[[^]]*\]|[^/:]+))/", rf"\1:{t.port}/", url), ["-ept", "tcp,javascript"]
+            ids = ids + ports
+        only += ["-eid", ",".join(ids)] if ids else []
+        argv = ["nuclei", "-u", url, *host, *(["-sni", t.host] if host else []), *only, "-r", "resolvers.txt", "-dr", "-jsonl", "-o", "nuclei.jsonl", "-or", "-etags", self.EXCLUDED, "-ni", "-duc",
                 "-nc", "-rl", "20", "-timeout", "10", "-stats", "-si", "15"]
-        ex = [("-u", "nuclei.u"), ("-jsonl -o nuclei.jsonl", "nuclei.jsonl"), ("-or", "nuclei.or"),
+        ex = [("-u", "nuclei.u"), *hx, *([("-sni " + t.host, "nuclei.sni")] if host else []), *([("-ept tcp,javascript", "nuclei.ept")] if t.origin_only else []), *([("-eid", "nuclei.eid")] if "-eid" in only else []), ("-r resolvers.txt", "nuclei.r"), ("-dr", "nuclei.dr"), ("-jsonl -o nuclei.jsonl", "nuclei.jsonl"), ("-or", "nuclei.or"),
               ("-etags " + self.EXCLUDED, "nuclei.etags"), ("-ni", "nuclei.ni"), ("-duc", "nuclei.duc"),
               ("-rl 20", "nuclei.rl"), ("-stats -si 15", "nuclei.stats")]
         if o["profile"] in self.PROFILE_TAGS:
@@ -314,30 +374,46 @@ class Nuclei:
                 remediation=info.get("remediation", "") or "",
                 cve=",".join(cl.get("cve-id") or []).upper(), cwe=",".join(cl.get("cwe-id") or []).upper(),
                 cvss=str(cl.get("cvss-score") or ""), kb_id=nuclei_kb(r)))
-        s = {"findings": len(seen), "by_severity": count}
         st = _nuclei_stats(txt := _output(out))
-        dead = "unresponsive" in txt
+        s = {"findings": len(seen), "by_severity": count, **st}
+        dead = _gave_up(txt, ctx["port"])
         if not seen and st["requests"] and (dead or st["errors"] >= st["requests"]) and job.get("status") == "success":
             return {**s, "error": "no_response"}  # nuclei exits 0 when the target never answered
-        return _finish(self, job, ctx, seen, s, complete=f.exists() and st["requests"] > st["errors"] and not dead)
+        return _finish(self, job, ctx, seen, s, complete=f.exists() and 0 < st["requests"] >= st["errors"] * 10 and not dead)  # shortcut: 10% is provisional, set it from normal runs on Kali
 
     def covers(self, f, new, old):
         n, o = new["options"], old["options"]
         if not {"profile", "info"} <= n.keys() & o.keys():
             return False
-        return n["profile"] in (o["profile"], "full") and (n["info"] or not o["info"])
+        left_out = re.search(r'"-eid", "([^"]*)"', str(new.get("argv")))
+        if left_out and f["rule_id"].split(":")[0] in left_out[1].split(","):
+            return False  # this run did not use the template that found it
+        if not 0 < (old["summary"].get("templates") or 0) <= (new["summary"].get("templates") or 0):
+            return False  # fewer templates than then (removed or half updated): the one that found it may be gone
+        return _comparable(new, old) and n["profile"] in (o["profile"], "full") and (n["info"] or not o["info"])
+
+
+def _gave_up(txt: str, port: int) -> bool:
+    """nuclei drops each address on its own. Some templates also try other ports: a closed one there says nothing about the target."""
+    for a in re.findall(r"Skipped (\S+) from target list as found unresponsive", txt):
+        m = re.search(r"(?:^[^:]+|\]):(\d+)$", a)
+        if not m or int(m.group(1)) == port:
+            return True
+    return False
 
 
 def _nuclei_stats(txt: str) -> dict:
-    """The last `-stats` JSON line is the only proof in the output that requests were really sent."""
+    """The last `-stats` JSON line is the only proof in the output that requests were really sent. A run stopped before the first
+    one still says how many templates it had."""
     for line in reversed(txt.splitlines()):
         if line.startswith("{") and '"requests"' in line:
             try:
                 d = json.loads(line)
-                return {k: int(d.get(k) or 0) for k in ("requests", "errors")}
+                return {k: int(d.get(k) or 0) for k in ("requests", "errors", "templates")}
             except ValueError:
                 pass
-    return {"requests": 0, "errors": 0}
+    m = re.search(r"Templates loaded for current scan: (\d+)", txt)
+    return {"requests": 0, "errors": 0, "templates": int(m.group(1)) if m else 0}
 
 
 def nuclei_kb(r):
@@ -361,15 +437,19 @@ NIKTO_HDR = {"x-content-type-options": "hdr-xcto", "content-security-policy": "h
 
 class Nikto:
     id, bin, want, learn = "nikto", "nikto", "url", "tool-nikto"
+    # Checks of nikto 2.6.1 (db_tests) with request headers of their own: next to -Add-header they carry two Host headers, in random order
+    TWO_HOSTS = {"001191", "001192", "007085", "007086", "007254", "007266", "007267", "007268", *(f"{n:06}" for n in range(7306, 7319)),
+                 "007644", "007645", "007668"}
     TUNING = "123be"  # interesting files, misconfig, info disclosure, software id, admin consoles
     OPTIONS = [{"name": "maxtime", "kind": "select", "choices": ["5m", "10m", "20m"], "default": "10m"}]
 
     def build(self, t, o):
-        argv = ["nikto", "-h", t.value, "-Format", "json", "-o", "nikto.json", "-Tuning", self.TUNING,
-                "-maxtime", o["maxtime"], "-nointeractive", "-ask", "no", "-useragent", UA]
-        return argv, [("-h", "nikto.h"), ("-Format json -o nikto.json", "nikto.json"),
+        url, host, hx = _pinned(t, "-Add-header")  # not -vhost: nikto opens its first connection to that name
+        argv = ["nikto", "-h", url, *host, "-Format", "json", "-o", "nikto.json", "-Tuning", self.TUNING,
+                "-maxtime", o["maxtime"], "-nointeractive", "-ask", "no", "-nocheck", "-useragent", UA]
+        return argv, [("-h", "nikto.h"), *hx, ("-Format json -o nikto.json", "nikto.json"),
                       ("-Tuning " + self.TUNING, "nikto.tuning"), ("-maxtime " + o["maxtime"], "nikto.maxtime"),
-                      ("-nointeractive -ask no", "nikto.noint")]
+                      ("-nointeractive -ask no", "nikto.noint"), ("-nocheck", "nikto.nocheck")]
 
     def parse(self, job, out: Path):
         ctx = _ctx(job)
@@ -412,7 +492,9 @@ class Nikto:
                        complete=bool(re.search(r"^\+ \d+ requests: ", txt, re.M)) and "Scan terminated" not in txt)
 
     def covers(self, f, new, old):
-        return True  # fixed -Tuning; -maxtime only matters when it cuts the run short, and that run is never complete
+        if f["rule_id"][6:].split(":")[0] in self.TWO_HOSTS and '"Host: ' in str(new.get("argv")):
+            return False  # which site answered is chance
+        return _comparable(new, old)  # fixed -Tuning; -maxtime only matters when it cuts the run short, and that run is never complete
 
 
 TOOLS = {t.id: t for t in (WebCheck(), SSLScan(), WhatWeb(), Nuclei(), Nikto())}

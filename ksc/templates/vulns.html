@@ -3,6 +3,7 @@
 {% block content %}
 <div class="page-head"><div class="grow"><div class="crumb">{{ m.icon('bug','sm') }} {{ t('navg.' ~ nav_group) }}</div><h1>{{ t('nav.vulns') }}</h1><p>{{ t('vulns.desc') }}</p></div>
   <a class="btn" href="/remediation">{{ m.icon('wrench','sm') }} {{ t('nav.remediation') }}</a></div>
+{% if error == 'project_changed' %}<div class="alert error" role="alert">{{ m.icon('alert') }}<span>{{ t('finding.not_saved') }}</span></div>{% endif %}
 {% include '_related_tools.html' %}
 {{ m.safe_lab_notice() }}
 {% if project %}<section class="card" style="margin-bottom:1rem">
@@ -14,7 +15,8 @@
     <select name="tool" style="max-width:150px"><option value="">{{ t('finding.tool') }}: {{ t('all') }}</option>{% for tl in ['nuclei','nikto','webcheck','sslscan'] %}<option value="{{ tl }}" {% if tool == tl %}selected{% endif %}>{{ tl }}</option>{% endfor %}</select>
     <button class="btn">{{ m.icon('search','sm') }} {{ t('filter') }}</button>
   </form>
-  {% include '_findings_table.html' %}
+  {% if not rows and (q or sev or status or tool) %}<p class="help" data-clear-filter>{{ t('findings.nomatch') }} <a class="btn sm" href="/vulns">{{ t('filter.clear') }}</a></p>
+  {% else %}{% include '_findings_table.html' %}{% endif %}
 </section>{% endif %}
 
 <div class="split">

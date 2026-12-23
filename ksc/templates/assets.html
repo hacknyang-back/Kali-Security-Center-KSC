@@ -9,12 +9,12 @@
     <button class="btn">{{ m.icon('search','sm') }} {{ t('filter') }}</button>
   </form>
   {% if rows %}<div class="table-wrap" data-grid><table>
-    <thead><tr><th>IP</th><th>{{ t('asset.hostname') }}</th><th>MAC / {{ t('asset.vendor') }}</th><th>{{ t('asset.os') }}</th><th>{{ t('asset.open_ports') }}</th><th class="num">{{ t('kpi.findings') }}</th><th>{{ t('asset.last_seen') }}</th></tr></thead>
+    <thead><tr><th>IP</th><th>{{ t('asset.hostname') }}</th><th>MAC / {{ t('asset.vendor') }}</th><th>{{ t('asset.os') }}</th><th>{{ t('asset.open_ports') }}</th><th class="num">{{ t('findings.open') }}</th><th>{{ t('asset.last_seen') }}</th></tr></thead>
     <tbody>{% for a in rows %}<tr>
       <td><a class="mono" href="/assets/{{ a.id }}"><b>{{ a.ip }}</b></a>{% if a.is_sample %} <span class="edu-label">{{ t('sample') }}</span>{% endif %}</td>
       <td>{{ a.hostname or '-' }}</td><td class="mono help">{{ a.mac or '-' }}{% if a.vendor %}<br>{{ a.vendor }}{% endif %}</td><td>{{ a.os or '-' }}</td>
       <td>{% for p in (a.portlist or '').split(', ') if p %}{{ m.port_chip(p | int) }} {% endfor %}</td>
-      <td class="num">{{ a.findings }}</td><td style="white-space:nowrap">{{ fmt_ts(a.last_seen) }}</td></tr>{% endfor %}</tbody>
+      <td class="num" data-open="{{ a.findings }}">{{ a.findings }}</td><td style="white-space:nowrap">{{ fmt_ts(a.last_seen) }}</td></tr>{% endfor %}</tbody>
   </table></div>
   {% else %}{{ m.empty(t('dash.no_assets'), t('dash.no_assets.desc'), 'detect', t('nav.discovery'), '/discovery', learn='concept-ip', mascot=True) }}{% endif %}
 </div>

@@ -1,6 +1,7 @@
 """Entry point: python -m ksc. Binds 127.0.0.1 unless KSC_BIND is set explicitly; refuses to run as root."""
 import fcntl
 import os
+import signal
 import socket
 import sys
 
@@ -29,11 +30,18 @@ def single_instance():
         fcntl.flock(_lock_fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         sys.exit(f"KSC is already running on {db.DATA_DIR}. Use ./run.sh --restart or stop it first.")
+    (db.DATA_DIR / "ksc.pid").write_text(str(os.getpid()))  # only the holder of the lock writes it: ./run.sh --stop never signals another program
 
 
 def main():
     if os.geteuid() == 0:
         sys.exit("KSC must not run as root. Run ./run.sh as a normal user.")
+    os.umask(0o077)  # scan results, evidence and the database are for this user only
+    if db.DATA_DIR.is_dir():
+        try:
+            db.DATA_DIR.chmod(0o700)  # made by run.sh or an earlier version with the default mode
+        except PermissionError:  # another owner's folder that we may still use
+            pass
     if "--reset-password" in sys.argv:
         db.init()
         db.run("DELETE FROM users")
@@ -55,7 +63,15 @@ def main():
     if pw:
         print(f"\n First run. Login: admin / {pw}\n This password is shown only once; you must change it after login.")
     print(f" Data: {db.DATA_DIR}\n{bar}\n", flush=True)
-    uvicorn.run("ksc.app:app", host=host, port=port, log_level="warning")
+    if signal.getsignal(signal.SIGHUP) != signal.SIG_IGN:  # terminal closed = normal stop, so running tools end too; nohup keeps its meaning
+        signal.signal(signal.SIGHUP, lambda *_: os.kill(os.getpid(), signal.SIGTERM))
+    try:
+        uvicorn.run("ksc.app:app", host=host, port=port, log_level="warning", timeout_graceful_shutdown=3)
+    finally:
+        try:
+            agent.shutdown()
+        finally:
+            runner.shutdown()
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 <div class="page-head">
   <div class="grow"><div class="crumb"><a href="/jobs">{{ t('nav.jobs') }}</a> {{ m.icon('chevron','sm') }} {{ j.project_name or '-' }}</div>
     <h1>#{{ j.id }} · {{ j.tool }} <span class="mono" style="font-size:.9rem;color:var(--muted)">{{ j.target }}</span></h1></div>
-  <a class="btn" href="{{ rerun }}?target={{ j.target | urlencode }}">{{ m.icon('refresh','sm') }} {{ t('job.rerun') }}</a>
+  <a class="btn" href="{{ rerun }}">{{ m.icon('refresh','sm') }} {{ t('finding.reimport') if reimport else t('job.rerun') }}</a>
 </div>
 
 <div class="split">
@@ -24,10 +24,12 @@
         <dt>{{ t('job.exit') }}</dt><dd class="mono">{{ j.exit_code if j.exit_code is not none else '-' }}</dd>
         <dt>{{ t('job.started') }}</dt><dd>{{ fmt_ts(j.started) }}</dd>
         <dt>{{ t('job.duration') }}</dt><dd data-job-elapsed>{{ fmt_dur(j.started, j.finished) }}</dd>
-        <dt>{{ t('job.outdir') }}</dt><dd class="mono help">{{ j.out_dir }}</dd>
+        {% if j.tool == 'nuclei' and j.summary and 'requests' in j.summary %}<dt>{{ t('job.requests') }}</dt><dd>{{ t('job.requests.n', sent=j.summary.requests, failed=j.summary.errors) }}</dd>{% endif %}
+        <dt>{{ t('job.outdir') }}</dt><dd class="mono help">{{ j.out_dir or "-" }}</dd>
       </dl>
       <div class="term-head"><span class="dots"><i></i><i></i><i></i></span>output.txt <span class="spacer" style="flex:1"></span><button class="btn sm ghost" type="button" data-copy="#job-out" style="height:22px;color:#8fb1d6">{{ m.icon('copy','sm') }}</button></div>
       <pre class="term" id="job-out"></pre>
+      <p class="help" data-log-cut hidden>{{ t('job.log_cut') }} (<span data-log-size></span>) · <a href="/jobs/{{ j.id }}/output.txt" target="_blank" rel="noopener">{{ t('job.log_open') }}</a></p>
     </section>
 
     {% if j.tool == 'nmap' and hosts %}

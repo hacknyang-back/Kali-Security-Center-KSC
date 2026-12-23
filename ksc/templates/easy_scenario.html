@@ -3,7 +3,7 @@
 {% block content %}
 {% set n = s.steps | length %}{% set here = '/easy/' ~ s.id ~ '?step=' ~ i %}
 <div class="page-head"><div class="grow"><div class="crumb"><a href="/easy">{{ m.icon('spark','sm') }} {{ t('nav.easy') }}</a></div><h1>{{ L(s.title) }}</h1><p>{{ L(s.tagline) }}</p></div>
-  {% if project %}<form method="post" action="/easy/{{ s.id }}/reset"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="btn sm ghost">{{ m.icon('refresh','sm') }} {{ t('easy.reset') }}</button></form>{% endif %}</div>
+  {% if project %}<form method="post" action="/easy/{{ s.id }}/reset"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="project" value="{{ project.id if project else '' }}"><button class="btn sm ghost">{{ m.icon('refresh','sm') }} {{ t('easy.reset') }}</button></form>{% endif %}</div>
 
 <nav class="stepper" aria-label="{{ t('easy.progress') }}"><ol>
 {% for x in s.steps %}<li class="{{ 'cur' if loop.index0 == i }} {{ 'done' if x.id in prog.done }}"><a href="/easy/{{ s.id }}?step={{ loop.index0 }}" {% if loop.index0 == i %}aria-current="step"{% endif %}><span class="dot">{% if x.id in prog.done and loop.index0 != i %}✓{% else %}{{ loop.index }}{% endif %}</span><span class="lbl">{{ L(x.title) }}</span></a></li>{% endfor %}
@@ -30,7 +30,7 @@
 
   {% if st.kind == 'network' and project %}
     {% if nets %}<p class="lead">{{ t('easy.net.choose') }}</p>
-    <div class="choices">{% for v in nets %}<form method="post" action="/easy/{{ s.id }}/go"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="step" value="{{ i + 1 }}"><input type="hidden" name="key" value="net"><input type="hidden" name="value" value="{{ v }}">
+    <div class="choices">{% for v in nets %}<form method="post" action="/easy/{{ s.id }}/go"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="project" value="{{ project.id if project else '' }}"><input type="hidden" name="step" value="{{ i + 1 }}"><input type="hidden" name="key" value="net"><input type="hidden" name="value" value="{{ v }}">
       <button class="choice {{ 'sel' if prog.net == v }}">{{ m.icon('radar') }}<b class="mono">{{ v }}</b><span>{{ t('easy.net.in_scope') }}</span></button></form>{% endfor %}</div>{% endif %}
     {% if suggest %}<p class="lead" style="margin-top:1rem">{{ t('easy.net.found') }}</p>
     <div class="choices">{% for v in suggest %}<form method="post" action="/projects/{{ project.id }}/scope"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="value" value="{{ v }}"><input type="hidden" name="note" value="Easy Center"><input type="hidden" name="next" value="{{ here }}">
@@ -40,13 +40,13 @@
   {% endif %}
 
   {% if st.kind == 'pick' and project %}
-    {% if assets %}<div class="nodes">{% for a in assets %}<form method="post" action="/easy/{{ s.id }}/go"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="step" value="{{ i + 1 }}"><input type="hidden" name="key" value="node"><input type="hidden" name="value" value="{{ a.ip }}">
+    {% if assets %}<div class="nodes">{% for a in assets %}<form method="post" action="/easy/{{ s.id }}/go"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="project" value="{{ project.id if project else '' }}"><input type="hidden" name="step" value="{{ i + 1 }}"><input type="hidden" name="key" value="node"><input type="hidden" name="value" value="{{ a.ip }}">
       <button class="node {{ 'sel' if prog.node == a.ip }}">{{ m.icon('server') }}<b class="mono">{{ a.ip }}</b><span>{{ a.hostname or a.vendor or a.os or '—' }}</span>{% if a.nopen %}<em>{{ t('easy.open_n', n=a.nopen) }}</em>{% endif %}</button></form>{% endfor %}</div>
     {% else %}{{ m.empty(t('easy.pick.none'), t('easy.pick.none.d'), 'detect', t('easy.find_devices'), ('/easy/' ~ s.id ~ '?step=' ~ (i - 1)) if s.id == 'network' else '/easy/network?step=1') }}{% endif %}
   {% endif %}
 
   {% if st.kind == 'pickurl' and project %}
-    {% if urls %}<div class="choices">{% for u in urls %}<form method="post" action="/easy/{{ s.id }}/go"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="step" value="{{ i + 1 }}"><input type="hidden" name="key" value="url"><input type="hidden" name="value" value="{{ u }}">
+    {% if urls %}<div class="choices">{% for u in urls %}<form method="post" action="/easy/{{ s.id }}/go"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="project" value="{{ project.id if project else '' }}"><input type="hidden" name="step" value="{{ i + 1 }}"><input type="hidden" name="key" value="url"><input type="hidden" name="value" value="{{ u }}">
       <button class="choice {{ 'sel' if prog.url == u }}">{{ m.icon('globe') }}<b class="mono">{{ u }}</b><span>{{ 'HTTPS' if u.startswith('https') else 'HTTP' }}</span></button></form>{% endfor %}</div>
     {% else %}{{ m.empty(t('easy.url.none'), t('easy.url.none.d'), 'detect', t('nav.easy') ~ ': ' ~ t('easy.s.network'), '/easy/network') }}{% endif %}
   {% endif %}
@@ -173,7 +173,7 @@
   <div class="step-nav">
     {% if i > 0 %}<a class="btn" href="/easy/{{ s.id }}?step={{ i - 1 }}">← {{ t('easy.prev') }}</a>{% endif %}
     <span class="spacer"></span>
-    {% if i < n - 1 %}<form method="post" action="/easy/{{ s.id }}/go"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="step" value="{{ i + 1 }}">
+    {% if i < n - 1 %}<form method="post" action="/easy/{{ s.id }}/go"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="project" value="{{ project.id if project else '' }}"><input type="hidden" name="step" value="{{ i + 1 }}">
       <button class="btn {{ 'primary' if j or st.kind in ('learn','lab','services') or st.optional else '' }}">{{ t('easy.next') }}: {{ L(s.steps[i + 1].title) }} →</button></form>{% endif %}
   </div>
 </section>

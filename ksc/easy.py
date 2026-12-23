@@ -64,4 +64,9 @@ def in_network(assets: list[dict], net: str | None) -> list[dict]:
         n = ipaddress.ip_network(net, strict=False) if net else None
     except ValueError:
         n = None
-    return [a for a in assets if not n or ipaddress.ip_address(a["ip"]) in n][:60]
+    def inside(ip):
+        try:
+            return ipaddress.ip_address(ip) in n
+        except ValueError:  # an unreadable address an earlier version stored
+            return False
+    return [a for a in assets if not n or inside(a["ip"])][:60]

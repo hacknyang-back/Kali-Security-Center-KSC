@@ -38,8 +38,10 @@
   <ul>{% for s in d.scope %}<li><span class="mono">{{ s.value }}</span> ({{ s.kind }}){% if s.exclude %} <b>{{ t('scope.exclude') }}</b>{% endif %} {{ s.note or '' }}</li>{% endfor %}</ul>
   <h2>3. {{ t('rep.summary') }}</h2>
   <dl class="rep-kpis"><div><dt>{{ t('kpi.assets') }}</dt><dd>{{ d.assets|length }}</dd></div><div><dt>{{ t('kpi.services') }}</dt><dd>{{ d.open_services }}</dd></div>
-    {% for k, n in d.severity.items() %}<div><dt>{{ t('sev.' ~ k) }}</dt><dd>{{ n }}</dd></div>{% endfor %}
+    <div><dt>{{ t('findings.open') }}</dt><dd>{{ d.counts.open }}</dd></div>
+    {% for k, n in d.open_severity.items() %}<div><dt>{{ t('sev.' ~ k) }}</dt><dd>{{ n }}</dd></div>{% endfor %}
     <div><dt>{{ t('fs.resolved') }}</dt><dd>{{ d.status.resolved }}</dd></div><div><dt>{{ t('fs.reverified') }}</dt><dd>{{ d.status.reverified }}</dd></div><div><dt>{{ t('fs.false_positive') }}</dt><dd>{{ d.status.false_positive }}</dd></div></dl>
+  {{ m.counts(d.counts) }}
   <h3>{{ t('cov.title') }}</h3>
   {% with coverage = d.coverage %}{% include '_coverage.html' %}{% endwith %}
   <h3>{{ t('legend.title') }}</h3><p class="help">{{ t('legend.d') }}</p>

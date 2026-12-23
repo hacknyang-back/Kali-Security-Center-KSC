@@ -2,6 +2,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const CSRF = document.querySelector('meta[name=csrf]')?.content || '';
+const PROJECT = document.body.dataset.project || '';  // the project this page shows; the server refuses when another tab has selected a different one since
 
 function setCookie(k, v) { document.cookie = `${k}=${encodeURIComponent(v)}; path=/; max-age=31536000; samesite=strict`; }
 
@@ -39,9 +40,18 @@ async function postForm(url, fd) {
 }
 const busy = (btn, on) => { if (btn) { btn.disabled = on; on ? btn.setAttribute('aria-busy', 'true') : btn.removeAttribute('aria-busy'); } };
 
+// --- a message in the address (?e=...) is shown once: reloading, as it asks for, must not show it again ---
+if (new URLSearchParams(location.search).has('e')) {
+  const u = new URL(location.href); u.searchParams.delete('e'); u.searchParams.delete('v'); history.replaceState(history.state, '', u);
+}
+
 // --- preferences (cookies, read server-side) ---
 $$('[data-pref]').forEach(b => b.addEventListener('click', () => { setCookie(b.dataset.pref, b.dataset.value); location.reload(); }));
-$('#project-switch')?.addEventListener('change', e => { setCookie('project', e.target.value); location.reload(); });
+$('#project-switch')?.addEventListener('change', e => {
+  setCookie('project', e.target.value);
+  if (/^\/projects\/\d+$/.test(location.pathname)) location.href = `/projects/${e.target.value}`;  // reloading /projects/<old> would select the old one again
+  else location.reload();
+});
 // --- navigation: off-canvas on small screens, collapsible icon rail on desktop (remembered in a cookie) ---
 const menuBtn = $('.menu-btn');
 const setNav = open => { document.body.classList.toggle('nav-open', open); menuBtn?.setAttribute('aria-expanded', open); if (open) $('.nav a.active, .nav a')?.focus(); };
@@ -111,6 +121,8 @@ function watchJob(root) {
       if (cancel) cancel.hidden = true;
       if (j.error) out.textContent += `\n[KSC] ${j.error}\n`;
       if (j.exit_code !== null && j.exit_code !== undefined) out.textContent += `\n[KSC] exit code ${j.exit_code}\n`;
+      const cut = $('[data-log-cut]', root);
+      if (cut && j.offset < j.size) { cut.hidden = false; $('[data-log-size]', cut).textContent = `${(j.offset / 1048576).toFixed(2)} / ${(j.size / 1048576).toFixed(2)} MB`; }
       root.dispatchEvent(new CustomEvent('jobdone', { detail: j, bubbles: true }));
     }
   }
@@ -132,7 +144,7 @@ function toolForm(form) {
       else if (el.type === 'radio') { if (el.checked) opts[el.name] = el.value; }
       else opts[el.name] = el.value;
     }
-    return { target: form.elements.target.value.trim(), options: opts };
+    return { target: form.elements.target.value.trim(), project: PROJECT, options: opts };
   }
   let t, seq = 0;
   async function update() {
@@ -207,7 +219,7 @@ $$('form[data-crypto]').forEach(form => form.addEventListener('submit', async e 
 $$('form[data-upload]').forEach(form => form.addEventListener('submit', async e => {
   e.preventDefault();
   const btn = $('button.primary', form), errEl = $('[data-err]', form), fd = new FormData(form);
-  fd.append('kind', form.dataset.upload);
+  fd.append('kind', form.dataset.upload); fd.append('project', PROJECT);
   busy(btn, true);
   const r = await postForm('/api/evidence', fd);
   if (r.error) { errEl.hidden = false; errEl.querySelector('span').textContent = r.message; busy(btn, false); return; }
@@ -216,7 +228,7 @@ $$('form[data-upload]').forEach(form => form.addEventListener('submit', async e 
 $$('form[data-run-local]').forEach(form => form.addEventListener('submit', async e => {
   e.preventDefault();
   const btn = e.submitter || $('button', form); busy(btn, true);
-  const r = await api(form.dataset.runLocal, {}), errEl = $('[data-err]', form);
+  const r = await api(form.dataset.runLocal, { project: PROJECT }), errEl = $('[data-err]', form);
   if (r.error) { errEl.hidden = false; errEl.querySelector('span').textContent = r.message; busy(btn, false); return; }
   goJob(form, r.job);
 }));
@@ -247,6 +259,9 @@ $$('form[data-run-local]').forEach(form => form.addEventListener('submit', async
     if (paused || document.hidden) return;
     let s;
     try { s = await api('/api/system'); } catch { s = { error: 'network' }; }
+    const lt = $('[data-live-text]', root);
+    if (!paused) $('[data-live]', root).classList.toggle('off', !!s.error);
+    if (!paused) lt.textContent = s.error ? lt.dataset.lost : lt.dataset.on;
     if (s.error) { timer = setTimeout(tick, 5000); return; }
     for (const [k, v] of [['cpu', s.cpu], ['rx', s.net.rx], ['tx', s.net.tx]]) { hist[k].push(v); if (hist[k].length > N) hist[k].shift(); }
     if (hist.cpu.length > 1) root.dataset.ready = '';
@@ -390,7 +405,7 @@ $$('[data-grid]').forEach(dataGrid);
     const d = e.detail, who = ['agent', 'system'].includes(e.actor) ? tr(`who.${e.actor}`) : e.actor;
     let sub = '', txt = '', more = '';
     if (e.kind === 'tool.call') sub = `${d.tool} ${Object.keys(d.args).length ? JSON.stringify(d.args) : ''}`;
-    else if (e.kind === 'tool.result') { sub = d.tool; let p = d.data; try { p = JSON.stringify(JSON.parse(d.data), null, 1); } catch { /* shortened for the log */ } more = p; }
+    else if (e.kind === 'tool.result') { sub = d.tool; let p = d.data; try { p = JSON.stringify(JSON.parse(d.data), null, 1); } catch { /* shortened for the log */ } more = d.size > d.data.length ? `[${tr('cut')} ${d.size.toLocaleString()}]\n${p}` : p; }
     else if (e.kind === 'tool.error') sub = `${d.tool}: ${d.error}`;
     else if (e.kind === 'session.start') { sub = `${d.provider} ${d.version}${d.os_sandbox ? ` · ${tr('box_on')}` : ''}`; txt = d.goal; }
     else if (e.kind === 'provider.connected') sub = d.model;

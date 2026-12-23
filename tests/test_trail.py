@@ -111,5 +111,5 @@ def test_finding_of_another_project_goes_back_to_the_list(client, project):
     r = client.get(f"/findings/{f['id']}", follow_redirects=False)
     assert (r.status_code, r.headers["location"]) == (303, "/vulns")
     r = client.post(f"/findings/{f['id']}/status", data={"status": "false_positive"}, follow_redirects=False)
-    assert r.headers["location"] == "/vulns"
+    assert r.headers["location"] == "/vulns?e=project_changed"  # nothing was saved, and the list says why
     assert db.one("SELECT status FROM findings WHERE id=?", f["id"])["status"] == "discovered"

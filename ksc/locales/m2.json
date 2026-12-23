@@ -1,5 +1,6 @@
 {
 "err.opt.https_only": ["TLS 점검은 https:// URL에서만 가능합니다.", "TLS scanning needs an https:// URL."],
+"err.opt.single_host": ["이 도구는 대역이 아니라 장비 하나의 IP나 호스트명이 필요합니다.", "This tool needs one IP or hostname, not a network."],
 "err.opt.unknown_tool": ["지원하지 않는 도구입니다.", "Unsupported tool."],
 "err.opt.profile": ["허용되지 않는 프로필입니다.", "Profile not allowed."], "err.opt.maxtime": ["허용되지 않는 시간입니다.", "Time not allowed."], "err.opt.method": ["허용되지 않는 메서드입니다.", "Method not allowed."],
 
@@ -51,7 +52,7 @@
 "opt.nuclei.info": ["info 등급 포함 (기술 식별 등)", "Include info severity (tech detection…)"],
 "opt.nikto.maxtime": ["최대 점검 시간", "Maximum scan time"], "opt.nikto.maxtime.5m": ["5분", "5 min"], "opt.nikto.maxtime.10m": ["10분", "10 min"], "opt.nikto.maxtime.20m": ["20분", "20 min"],
 "opt.webcheck.method": ["HTTP 메서드", "HTTP method"], "opt.webcheck.method.GET": ["GET (본문 포함, 디렉터리 리스팅 확인)", "GET (with body, detects directory listing)"], "opt.webcheck.method.HEAD": ["HEAD (헤더만)", "HEAD (headers only)"],
-"ex.curl.sS": ["진행 표시 없이 실행, 오류는 표시", "Silent, but show errors"], "ex.curl.k": ["인증서 오류여도 헤더를 받음. 인증서 검증 결과는 ssl_verify_result로 따로 기록", "Fetch headers even if the certificate is bad; validity is recorded separately (ssl_verify_result)"],
+"ex.curl.q": ["사용자의 curl 설정 파일(~/.curlrc)을 읽지 않음 — 화면에 보이는 옵션만 적용", "Ignore the user's ~/.curlrc: only the options shown here apply"], "ex.curl.sS": ["진행 표시 없이 실행, 오류는 표시", "Silent, but show errors"], "ex.curl.k": ["인증서 오류여도 헤더를 받음. 인증서 검증 결과는 ssl_verify_result로 따로 기록", "Fetch headers even if the certificate is bad; validity is recorded separately (ssl_verify_result)"],
 "ex.curl.maxtime": ["최대 15초 후 중단", "Abort after 15 seconds"], "ex.curl.D": ["응답 헤더를 파일로 저장 (분석 근거)", "Save response headers (the evidence)"],
 "ex.curl.o": ["본문 저장 (디렉터리 리스팅 판정용, 2MB 제한)", "Save body (for listing detection, 2 MB cap)"], "ex.curl.w": ["상태 코드·인증서 검증 등 메타데이터를 JSON으로 출력", "Print status, cert verification etc. as JSON"],
 "ex.curl.resolve": ["호스트명을 검증된 IP로 고정 — DNS가 바뀌어도 범위 밖으로 가지 않음", "Pin the hostname to the verified IP so a DNS change cannot leave the scope"],
@@ -59,6 +60,9 @@
 "ex.sslscan.nocolour": ["색상 코드 제거", "No colour codes"], "ex.sslscan.xml": ["XML 결과 저장 → KSC가 파싱", "Write XML for KSC to parse"],
 "ex.sslscan.sni": ["TLS SNI에 원래 호스트명 전달 (가상 호스트 인증서 확인)", "Send the original hostname as SNI (virtual-host certificate)"], "ex.sslscan.target": ["검증된 IP:포트에 직접 연결", "Connect to the verified IP:port"],
 "ex.whatweb.a1": ["공격성 1: 요청 1회만 (stealthy)", "Aggression 1: a single request"], "ex.whatweb.noredir": ["리다이렉트를 따라가지 않음 (범위 이탈 방지)", "Do not follow redirects (stay in scope)"], "ex.whatweb.json": ["JSON 결과 저장", "Write JSON results"],
+"ex.web.host": ["확인된 IP로 접속하고 원래 이름은 Host 헤더로 전달 — DNS가 바뀌어도 다른 장비로 가지 않음. HTTPS에서 이름(SNI)으로 사이트를 고르는 서버는 기본 사이트로 답할 수 있음(WhatWeb·Nikto)", "Connect to the verified IP and send the original name in the Host header, so a DNS change cannot lead to another device. Over HTTPS, a server that picks the site by name (SNI) may answer with its default site (WhatWeb, Nikto)"],
+"ex.nuclei.sni": ["TLS에도 원래 이름을 전달 (가상 호스트)", "Send the original name in TLS too (virtual host)"], "ex.nuclei.ept": ["포트를 스스로 정하는 템플릿 종류 제외 — 범위가 이 주소(포트)뿐이므로", "Skip template types that choose their own port: the scope is this address and port only"], "ex.nuclei.eid": ["범위 밖(다른 회사의 서버, 등록하지 않은 포트)으로 접속하는 템플릿 제외 — 설치된 템플릿에서 찾은 목록", "Skip the templates that connect outside the scope (other companies' servers, ports that are not registered), found in the installed templates"], "ex.nuclei.r": ["대상 주소를 공용 DNS 서버(1.1.1.1 등)에 묻지 않음 — KSC는 확인한 IP로 접속하므로 이름 조회가 필요 없음. 파일 내용은 127.0.0.1:53 한 줄", "Never ask public DNS servers (1.1.1.1 and others) about the target: KSC connects to the checked IP, so no lookup is needed. The file holds one line, 127.0.0.1:53"],
+"ex.nuclei.dr": ["리다이렉트를 따라가지 않음 (범위 이탈 방지)", "Never follow redirects (they could leave the scope)"],
 "ex.nuclei.u": ["대상 URL", "Target URL"], "ex.nuclei.jsonl": ["결과를 JSON Lines 파일로 저장 → KSC가 파싱", "Write JSON Lines for KSC to parse"], "ex.nuclei.or": ["원본 요청/응답 생략 (민감 정보 저장 최소화)", "Omit raw request/response (store less sensitive data)"],
 "ex.nuclei.etags": ["침투적·DoS·퍼징·무차별 대입·기본 계정 로그인 템플릿 제외", "Exclude intrusive, DoS, fuzzing, brute-force and default-login templates"],
 "ex.nuclei.ni": ["interactsh 외부 콜백 비활성화 (외부 서버로 데이터가 나가지 않음)", "Disable interactsh callbacks (no data to external servers)"], "ex.nuclei.duc": ["실행 중 업데이트 확인 안 함 (오프라인 동작)", "No update check during scans (offline)"],
@@ -66,7 +70,7 @@
 "ex.nuclei.tags": ["이 태그의 템플릿만 사용", "Only templates with these tags"], "ex.nuclei.severity": ["포함할 심각도", "Severities to include"],
 "ex.nikto.h": ["대상 URL", "Target URL"], "ex.nikto.json": ["JSON 보고서 저장 → KSC가 파싱", "Write a JSON report for KSC"],
 "ex.nikto.tuning": ["1 흥미로운 파일, 2 설정 오류, 3 정보 노출, b 소프트웨어 식별, e 관리 콘솔만 점검", "Only 1 interesting files, 2 misconfig, 3 info disclosure, b software id, e admin consoles"],
-"ex.nikto.maxtime": ["최대 점검 시간", "Maximum scan time"], "ex.nikto.noint": ["대화형 입력·업데이트 전송 질문 끔", "No interactive prompts or update submissions"],
+"ex.nikto.maxtime": ["최대 점검 시간", "Maximum scan time"], "ex.nikto.nocheck": ["시작할 때 새 버전을 외부에 묻지 않음", "Do not ask an outside server for a newer version at start"], "ex.nikto.noint": ["대화형 입력·업데이트 전송 질문 끔", "No interactive prompts or update submissions"],
 
 "web.desc": ["HTTP 헤더, 쿠키 속성, TLS 설정, 웹 기술을 점검합니다. 리다이렉트는 따라가지 않아 승인 범위를 벗어나지 않습니다.", "Checks HTTP headers, cookie flags, TLS and web technologies. Redirects are never followed, so checks stay in scope."],
 "web.headers": ["응답 헤더", "Response headers"], "web.no_response": ["응답을 받지 못했습니다.", "No response received."], "web.redirect_not_followed": ["리다이렉트 미추적", "redirect not followed"],

@@ -43,6 +43,8 @@
 "evr.interrupted": ["서버가 멈춰 작업이 중단되었습니다.", "The job was interrupted when the server stopped."],
 "evr.timeout": ["제한 시간을 넘겨 중단되었습니다.", "The job hit the time limit."],
 "evr.output_limit": ["출력 크기 제한을 넘겨 중단되었습니다.", "The job hit the output size limit."],
+"evr.wrong_file": ["이 도구의 결과 파일이 아니거나 지원하지 않는 형식이라 가져오지 않았습니다. 탐지된 것이 없다는 뜻이 아닙니다.", "This is not a result file of this tool, or its format is not supported, so nothing was imported. It does not mean nothing was detected."],
+"evr.empty_file": ["파일에 내용이 없어 가져오지 않았습니다. 탐지된 것이 없다는 뜻이 아닙니다.", "The file is empty, so nothing was imported. It does not mean nothing was detected."],
 "evr.parse_error": ["결과 파일을 읽지 못했습니다.", "The result file could not be read."],
 "evr.no_json": ["도구가 결과 파일을 만들지 않았습니다.", "The tool wrote no result file."],
 "evr.no_xml": ["도구가 결과 파일을 만들지 않았습니다.", "The tool wrote no result file."],
@@ -50,5 +52,5 @@
 "evr.no_capture": ["캡처 파일이 만들어지지 않았습니다.", "No capture file was produced."],
 "evr.json_incomplete": ["결과 파일이 중간에 끊겼습니다.", "The result file was cut off."],
 "evr.tool_not_installed": ["도구가 설치되어 있지 않습니다.", "The tool is not installed."],
-"evr.ScopeError": ["실행 직전 범위 재검증에서 대상이 승인 범위를 벗어나 도구를 실행하지 않았습니다.", "The scope re-check right before execution found the target outside the authorized scope, so the tool was not started."]
+"evr.ScopeError": ["실행 직전 범위 재검증에서 대상이 승인 범위를 벗어났거나 범위·제외 대상이 바뀌어 도구를 실행하지 않았습니다.", "The scope re-check right before execution found the target outside the authorized scope, or the scope or an exclusion had changed, so the tool was not started."]
 }

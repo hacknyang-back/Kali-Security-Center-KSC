@@ -53,16 +53,16 @@ def test_flow_with_project(client, project):
     use_project(client, str(project))
     scope.add_entry(project, "192.0.2.0/24")
     # choices must be in scope
-    r = client.post("/easy/network/go", data={"step": 2, "key": "node", "value": "198.51.100.7"}, follow_redirects=False)
+    r = client.post("/easy/network/go", data={"project": project, "step": 2, "key": "node", "value": "198.51.100.7"}, follow_redirects=False)
     assert "e=out_of_scope" in r.headers["location"]
-    r = client.post("/easy/network/go", data={"step": 1, "key": "net", "value": "192.0.2.0/24"}, follow_redirects=False)
+    r = client.post("/easy/network/go", data={"project": project, "step": 1, "key": "net", "value": "192.0.2.0/24"}, follow_redirects=False)
     assert r.headers["location"] == "/easy/network?step=1"
     prog = easy.progress(project, "network")
     assert prog["net"] == "192.0.2.0/24" and prog["step"] == 1 and "net" in prog["done"]
     html = client.get("/easy/network?step=1").text
     assert 'data-tool-form="nmap"' in html and 'value="192.0.2.0/24"' in html and 'name="scan" value="sn"' in html
     # the run step uses the normal engine preview: -sn host discovery against the chosen network
-    pv = client.post("/api/nmap/preview", json={"target": "192.0.2.0/24", "options": {"scan": "sn"}}).json()
+    pv = client.post("/api/nmap/preview", json={"target": "192.0.2.0/24", "options": {"scan": "sn"}, "project": project}).json()
     assert pv["display"].startswith("nmap -sn ") and "-sV" not in pv["display"] and pv["display"].endswith("192.0.2.0/24")
     # a job started from the step is attached to it (only jobs of this project)
     jid = db.run("INSERT INTO jobs(project_id,tool,target,argv,status,summary,created) VALUES(?,?,?,?,?,?,0)",
@@ -74,7 +74,7 @@ def test_flow_with_project(client, project):
     assert easy.progress(project, "network")["jobs"]["sweep"] == jid and "192.0.2.5" in html
     # summary lists the real job; reset clears progress
     assert f"#{jid}" in client.get("/easy/network?step=5").text
-    client.post("/easy/network/reset")
+    client.post("/easy/network/reset", data={"project": project})
     assert easy.progress(project, "network")["jobs"] == {}
 
 
@@ -113,4 +113,4 @@ def test_pick_lists_only_nodes_in_chosen_network():
 def test_lynis_endpoint_is_not_shadowed_by_generic_tool_route(client, project, monkeypatch):
     use_project(client, str(project))
     monkeypatch.setattr(tools, "installed", lambda tid: False)  # don't start a real audit in tests
-    assert client.post("/api/local/lynis", json={}).json()["error"] == "tool_missing"
+    assert client.post("/api/local/lynis", json={"project": project}).json()["error"] == "tool_missing"

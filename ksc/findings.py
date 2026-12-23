@@ -12,6 +12,8 @@ import time
 from . import db, scope
 
 STATUSES = ["discovered", "suspected", "needs_review", "confirmed", "false_positive", "resolved", "reverified"]
+CLOSED = ("resolved", "reverified", "false_positive")
+OPEN_SQL = "status NOT IN ('resolved','reverified','false_positive') AND is_sample=0"  # the one meaning of "open", on every screen
 SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 # Rule-based findings KSC derives itself. kb = learning card id (9.2 structure).
 RULES = {
@@ -32,6 +34,13 @@ RULES = {
     "tls-cert-expired": ("medium", "vuln-cert-invalid", {"ko": "만료된 인증서", "en": "Expired certificate"}),
     "tls-self-signed": ("low", "vuln-cert-invalid", {"ko": "자체 서명 인증서", "en": "Self-signed certificate"}),
 }
+
+
+def counts(by_status: dict) -> dict:
+    """{status: n} -> the line every screen shows: total = open + fixed + false positives."""
+    fixed, fp = by_status.get("resolved", 0) + by_status.get("reverified", 0), by_status.get("false_positive", 0)
+    total = sum(by_status.values())
+    return {"total": total, "open": total - fixed - fp, "fixed": fixed, "fp": fp}
 
 
 def title(f: dict, lang: str) -> str:
@@ -153,13 +162,22 @@ def trail(f) -> dict:
             files.append({**row, "job_id": jid})
     return {"asset": db.one("SELECT id, ip, hostname FROM assets WHERE id=?", f["asset_id"]) if f["asset_id"] else None,
             "first": first, "first_known": bool(made), "evidence": files,
-            "status": [{**e, "detail": json.loads(e["detail"])} for e in ev if e["kind"] == "status"],
+            "status": [{**e, "detail": status_detail(e["detail"])} for e in ev if e["kind"] == "status"],
             "checks": [e for e in ev if e["kind"] not in ("created", "status")]}
 
 
 def event(fid, kind, job_id=None, detail=""):
     db.run("INSERT INTO finding_events(finding_id,ts,kind,job_id,detail) VALUES(?,?,?,?,?)",
-           fid, time.time(), kind, job_id, detail[:500])
+           fid, time.time(), kind, job_id, detail if kind == "status" else detail[:500])  # cutting JSON makes it unreadable; set_status limits the note
+
+
+def status_detail(raw):
+    """The stored status change, or None when the row cannot be read (earlier versions cut long ones in the middle)."""
+    try:
+        d = json.loads(raw)
+        return d if d["from"] in STATUSES and d["to"] in STATUSES else None
+    except (ValueError, TypeError, KeyError):
+        return None
 
 
 def set_status(fid: int, status: str, note: str, actor: str):
