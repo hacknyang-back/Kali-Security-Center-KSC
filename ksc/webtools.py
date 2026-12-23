@@ -85,37 +85,37 @@ class WebCheck:
     OPTIONS = [{"name": "method", "kind": "select", "choices": ["GET", "HEAD"], "default": "GET"}]
 
     def build(self, t, o):
-        argv = ["curl", "-q", "-sS", "-k", "--max-time", "15", "--max-filesize", "2097152", "-A", UA,
-                "-X" if o["method"] == "HEAD" else None, "HEAD" if o["method"] == "HEAD" else None,
-                "-D", "headers.txt", "-o", "body.bin", "-w", "%{json}"]
-        argv = [a for a in argv if a]
-        ex = [("-q", "curl.q"), ("-sS", "curl.sS"), ("-k", "curl.k"), ("--max-time 15", "curl.maxtime"),
-              ("-D headers.txt", "curl.D"), ("-o body.bin", "curl.o"), ("-w %{json}", "curl.w")]
-        if t.host != t.ips[0]:
-            ip = f"[{t.ips[0]}]" if ":" in t.ips[0] else t.ips[0]
-            argv += ["--resolve", f"{t.host}:{t.port}:{ip}"]
-            ex.append((f"--resolve {t.host}:{t.port}:{ip}", "curl.resolve"))
-        argv.append(t.value)
-        ex.append((t.value, "curl.url"))
+        ip = f"[{t.ips[0]}]" if ":" in t.ips[0] else t.ips[0]
+        pin = ["--resolve", f"{t.host}:{t.port}:{ip}"] if t.host != t.ips[0] else []
+        argv, ex = ["curl", "-q", "-sS"], [("-q", "curl.q"), ("-sS", "curl.sS")]
+        if t.scheme == "https":  # -k below reads the headers whatever the certificate is, but then curl does not judge it (and loads no CA)
+            argv += ["-I", "--max-time", "15", "-A", UA, "-o", "/dev/null", "-w", r"%{json}\n", *pin, t.value, "--next"]
+            ex += [("-I … --next", "curl.verify")]
+        head = ["-I"] if o["method"] == "HEAD" else []
+        argv += ["-k", "--max-time", "15", "--max-filesize", "2097152", "-A", UA, *head, "-D", "headers.txt", "-o", "body.bin", "-w", r"%{json}\n", *pin, t.value]
+        ex += [("-k", "curl.k"), ("--max-time 15", "curl.maxtime"), *([("-I", "curl.I")] if head else []),
+               ("-D headers.txt", "curl.D"), ("-o body.bin", "curl.o"), (r"-w %{json}\n", "curl.w"), *([(" ".join(pin), "curl.resolve")] if pin else []), (t.value, "curl.url")]
         return argv, ex
 
     def parse(self, job, out: Path):
         ctx = _ctx(job)
         txt = (out / "output.txt").read_text("utf-8", "replace")
-        meta = _curl_json(txt)
+        got = _curl_json(txt)
+        meta = got[-1] if got else {}
+        cert = _cert_verdict(got[0]) if len(got) > 1 else None
         hdr_raw = (out / "headers.txt").read_text("latin-1") if (out / "headers.txt").exists() else ""
         if not hdr_raw:
             return {"error": "no_response", "curl": meta.get("errormsg")}
         headers = analyse_headers(hdr_raw)
         body = (out / "body.bin").read_bytes()[:200000].decode("utf-8", "replace") if (out / "body.bin").exists() else ""
         seen = set()
-        for rule, evidence in header_rules(ctx["scheme"], headers, body, meta):
+        for rule, evidence in header_rules(ctx["scheme"], headers, body, meta, cert):
             seen.add(_rule(job["project_id"], job["id"], self.id, ctx, rule, evidence))
         # curl exits 56 when a server drops TLS without close_notify after a full response: the data is still valid
         got = bool(meta.get("http_code"))
         s = {"status_code": meta.get("http_code"), "redirect": meta.get("redirect_url"),
-             "ssl_verify_result": meta.get("ssl_verify_result"), "ip": meta.get("remote_ip"),
-             "headers": headers["list"], "cookies": headers["cookies"], "findings": len(seen)}
+             "cert_ok": cert and cert[0], "cert_error": cert and cert[1], "ip": meta.get("remote_ip"),
+             "headers": headers["list"], "cookies": [{k: v for k, v in c.items() if k != "shown"} for c in headers["cookies"][:MAX_COOKIES]], "findings": len(seen)}
         s = _finish(self, {**job, "status": "success"} if got else job, ctx, seen, s, complete=job.get("exit_code") in (0, 56))
         return {**({"status_override": "success"} if got else {}), **s}
 
@@ -126,41 +126,66 @@ class WebCheck:
             return str(new["summary"].get("redirect") or "").startswith("https://")
         if f["rule_id"] == "dir-listing" and new["options"].get("method") != "GET":
             return False  # HEAD has no body to look at
+        if f["rule_id"] == "tls-cert-invalid":
+            return new["summary"].get("cert_ok") is not None  # it is judged before the response, and not when the server did not answer in time
         return bool(a) and a // 100 == b // 100
 
 
-def _curl_json(txt: str) -> dict:
-    """`-w %{json}` prints one JSON object line (curl 8 starts it with "certs", 7.81 with "content_type")."""
-    for line in reversed(txt.splitlines()):
+def _curl_json(txt: str) -> list[dict]:
+    """`-w %{json}` prints one JSON object line per request (curl 8 starts it with "certs", 7.81 with "content_type")."""
+    out = []
+    for line in txt.split("\n"):
         if line.startswith("{") and "http_code" in line:
             try:
-                return json.loads(line)
+                out.append(json.loads(line))
             except ValueError:
                 pass
-    return {}
+    return out
+
+
+def _cert_verdict(meta: dict):
+    """What the request without -k says about the certificate: (True, ""), (False, reason), or None when it got no answer to judge."""
+    if meta.get("exitcode") in (51, 60):  # chain, dates or name (curl before 7.62 had 51 for the name)
+        return False, str(meta.get("errormsg") or "")
+    return (True, "") if meta.get("http_code") else None
+
+
+def _masked(cookie: str) -> tuple[str, str]:
+    """-> (name, Set-Cookie value without the secret part). Only the first characters of the value stay, to tell two cookies apart."""
+    pair, sep, attrs = cookie.partition(";")
+    name, eq, value = pair.partition("=")
+    if not (eq and name.strip()):  # "Set-Cookie: value" is a cookie without a name: what stands there is the value
+        return "(no name)", "(no name)" + sep + attrs
+    return name.strip(), f"{name.strip()}={value.strip()[:4]}…" + sep + attrs
+
+
+MAX_COOKIES = 50  # shown and stored of one response; the checks look at all of them
 
 
 def analyse_headers(raw: str) -> dict:
     """Last response block only (curl without -L writes one; keep it robust anyway)."""
     block = [b for b in re.split(r"\r?\n\r?\n", raw.strip()) if b.startswith("HTTP/")][-1:]
-    lines = block[0].splitlines() if block else []
+    lines = re.split(r"\r?\n", block[0]) if block else []  # not splitlines(): it also ends a line at characters a value may contain
     lst, d, cookies = [], {}, []
     for ln in lines[1:]:
         if ":" not in ln:
             continue
         k, v = ln.split(":", 1)
         k, v = k.strip(), v.strip()
-        lst.append([k, v])
-        d.setdefault(k.lower(), []).append(v)
         if k.lower() == "set-cookie":
             attrs = [a.strip().lower() for a in v.split(";")[1:]]
-            cookies.append({"name": v.split("=", 1)[0], "secure": "secure" in attrs, "httponly": "httponly" in attrs,
-                            "samesite": next((a.split("=", 1)[1] for a in attrs if a.startswith("samesite=")), "")})
+            name, v = _masked(v)
+            cookies.append({"name": name[:200], "secure": "secure" in attrs, "httponly": "httponly" in attrs,
+                            "samesite": next((a.split("=", 1)[1] for a in attrs if a.startswith("samesite=")), ""), "shown": v[:300]})
+            if len(cookies) > MAX_COOKIES:
+                continue
+        lst.append([k, v])
+        d.setdefault(k.lower(), []).append(v)
     return {"status_line": lines[0] if lines else "", "list": lst, "map": d, "cookies": cookies}
 
 
-def header_rules(scheme, h, body, meta):
-    """Rule-based web checks -> [(rule_id, evidence)]. Evidence quotes exactly what was (not) received."""
+def header_rules(scheme, h, body, meta, cert=None):
+    """Rule-based web checks -> [(rule_id, evidence)], each rule once. Evidence quotes exactly what was (not) received."""
     d, out = h["map"], []
     code = meta.get("http_code") or 0
     sl = h["status_line"]
@@ -181,8 +206,7 @@ def header_rules(scheme, h, body, meta):
     for v in d.get("x-powered-by", []):
         out.append(("info-powered", f"X-Powered-By: {v}"))
     for c in h["cookies"]:
-        raw = next((v for v in d.get("set-cookie", []) if v.startswith(c["name"] + "=")), "")
-        shown = re.sub(r"=([^;]{4})[^;]*", r"=\1…", raw, count=1)  # never store full session values
+        shown = c["shown"]
         if scheme == "https" and not c["secure"]:
             out.append(("cookie-secure", f"Set-Cookie: {shown}"))
         if not c["httponly"]:
@@ -194,9 +218,12 @@ def header_rules(scheme, h, body, meta):
     if re.search(r"<title>\s*(Index of|Directory listing for)", body, re.I):
         m = re.search(r"<title>[^<]*</title>", body, re.I)
         out.append(("dir-listing", f"{sl}\n{m.group(0) if m else ''}"))
-    if scheme == "https" and meta.get("ssl_verify_result") not in (0, None):
-        out.append(("tls-cert-invalid", f"curl ssl_verify_result={meta.get('ssl_verify_result')} (0 = valid)"))
-    return out
+    if cert and not cert[0]:
+        out.append(("tls-cert-invalid", f"curl (without -k): {cert[1]}"))
+    by_rule = {}
+    for rule, ev in out:
+        by_rule.setdefault(rule, []).append(ev)
+    return [(rule, "\n".join(evs[:5]) + (f"\n… ({len(evs)})" if len(evs) > 5 else "")) for rule, evs in by_rule.items()]
 
 
 # ---------------------------------------------------------------- sslscan
@@ -278,7 +305,7 @@ class WhatWeb:
             try:
                 data = json.loads(f.read_text() or "[]")
             except json.JSONDecodeError:
-                data = [json.loads(l) for l in f.read_text().splitlines() if l.strip().startswith("{")]
+                data = [json.loads(l) for l in f.read_text().split("\n") if l.strip().startswith("{")]
             for entry in data if isinstance(data, list) else [data]:
                 for name, v in (entry.get("plugins") or {}).items():
                     techs.append({"name": name, "version": ", ".join(map(str, v.get("version", []))),
@@ -352,11 +379,14 @@ class Nuclei:
     def parse(self, job, out: Path):
         ctx = _ctx(job)
         f = out / "nuclei.jsonl"
-        seen, count = set(), {}
-        for line in (f.read_text("utf-8", "replace").splitlines() if f.exists() else []):
+        seen, count, unread = set(), {}, 0
+        for line in (f.read_text("utf-8", "replace").split("\n") if f.exists() else []):  # not splitlines(): a value may hold U+0085 or U+2028
+            if not line.strip():
+                continue
             try:
                 r = json.loads(line)
             except json.JSONDecodeError:
+                unread += 1
                 continue
             info = r.get("info", {})
             cl = info.get("classification") or {}
@@ -379,7 +409,7 @@ class Nuclei:
         dead = _gave_up(txt, ctx["port"])
         if not seen and st["requests"] and (dead or st["errors"] >= st["requests"]) and job.get("status") == "success":
             return {**s, "error": "no_response"}  # nuclei exits 0 when the target never answered
-        return _finish(self, job, ctx, seen, s, complete=f.exists() and 0 < st["requests"] >= st["errors"] * 10 and not dead)  # shortcut: 10% is provisional, set it from normal runs on Kali
+        return _finish(self, job, ctx, seen, s, complete=f.exists() and not unread and 0 < st["requests"] >= st["errors"] * 10 and not dead)  # shortcut: 10% is provisional, set it from normal runs on Kali
 
     def covers(self, f, new, old):
         n, o = new["options"], old["options"]
@@ -405,7 +435,7 @@ def _gave_up(txt: str, port: int) -> bool:
 def _nuclei_stats(txt: str) -> dict:
     """The last `-stats` JSON line is the only proof in the output that requests were really sent. A run stopped before the first
     one still says how many templates it had."""
-    for line in reversed(txt.splitlines()):
+    for line in reversed(txt.split("\n")):
         if line.startswith("{") and '"requests"' in line:
             try:
                 d = json.loads(line)

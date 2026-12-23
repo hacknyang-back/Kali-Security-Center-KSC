@@ -41,6 +41,7 @@ tpl.env.globals["SCOUT_IMG"] = "/static/img/scout/scout-ksc-512.png"      # hero
 tpl.env.globals["SCOUT_IMG_SM"] = "/static/img/scout/scout-ksc-128.png"   # sidebar brand, diagram nodes
 tpl.env.globals["SCOUT_ROLE_ICON"] = {"detect": "search", "guard": "shield", "hack": "terminal", "learn": "book", "ok": "check"}
 tpl.env.filters["fromjson"] = json.loads
+tpl.env.filters["sh"] = shlex.quote  # for a value in a command to copy
 runner.PARSERS["nmap"] = nmap.parse_job
 runner.PARSERS.update({k: v.parse for k, v in webtools.TOOLS.items()})
 runner.PARSERS.update(exiftool=evidence.EXIFTOOL.parse, tshark=evidence.TSHARK.parse, dumpcap=evidence.CAPTURE.parse, lynis=imports.LYNIS.parse)
@@ -1100,7 +1101,7 @@ def learn_card(req: Request, cid: str):
 # ---------- settings / about ----------
 @app.get("/settings", response_class=HTMLResponse)
 def settings_page(req: Request, ok: str = ""):
-    return page(req, "settings.html", lim=runner.limits(), data_dir=str(db.DATA_DIR), ok=ok,
+    return page(req, "settings.html", lim=runner.limits(), mem_limit=runner.memory_limit() >> 20, data_dir=str(db.DATA_DIR), ok=ok,
                 bind=os.environ.get("KSC_BIND", "127.0.0.1"), port=os.environ.get("KSC_PORT", ""),
                 raw=tools.nmap_raw_capable(), uid=os.getuid())
 

@@ -87,7 +87,7 @@
       <ul>{% for k in ['1','2','3','4'] %}<li>{{ t('job.learn.p' ~ k) }}</li>{% endfor %}</ul>
       <span class="label-tag">{{ t('cmd.explain') }}</span>
       <ul class="explain">{% for o in nmap_tool.options if o.flag in j.display_cmd %}<li><code>{{ o.flag }}</code><span>{{ L(o) }}</span></li>{% endfor %}</ul>
-      <details class="learn-more"><summary>{{ t('job.learn.verify.title') }}</summary><p style="margin-top:.5rem">{{ t('job.learn.verify') }}</p>{{ m.cmd('ss -tlnp   # ' ~ t('job.learn.verify.local')) }}{{ m.cmd('nc -vz ' ~ j.target ~ ' 22') }}</details>
+      <details class="learn-more"><summary>{{ t('job.learn.verify.title') }}</summary><p style="margin-top:.5rem">{{ t('job.learn.verify') }}</p>{{ m.cmd('ss -tlnp   # ' ~ t('job.learn.verify.local')) }}{{ m.cmd('nc -vz ' ~ (j.target|sh) ~ ' 22') }}</details>
     {% endcall %}
     {% elif tool_info %}
     {% call m.principle_card(tool_info.name, 'detect') %}

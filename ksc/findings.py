@@ -106,8 +106,8 @@ def reconcile(project_id, job_id, tool, target, seen: set, covers=None, now: dic
 
 
 def _rechecked(f, tool, now, covers) -> bool:
-    """True when every URL where `tool` reported this finding was checked again, with enough scope, after its last report there.
-    The run `now` answers for its own URL; other URLs need their own earlier clean run. A missing job row = unknown = False."""
+    """True when every URL and server where `tool` reported this finding was checked again, with enough scope, after its last report
+    there. The run `now` answers for its own; the others need their own earlier clean run. A missing job row = unknown = False."""
     rows = db.q("""SELECT e.kind, e.job_id, j.id, j.tool, j.action, j.target, j.argv, j.options, j.summary, j.status FROM finding_events e
                    LEFT JOIN jobs j ON j.id=e.job_id WHERE e.finding_id=?
                    AND (e.kind IN ('created','seen') AND e.detail=? OR e.kind='not_detected' AND j.tool=?) ORDER BY e.id""", f["id"], tool, tool)
@@ -115,15 +115,20 @@ def _rechecked(f, tool, now, covers) -> bool:
     for r in rows:
         if r["id"] is None:
             return False
-        u = _url(r["target"])
+        u = _where(r)
         if r["kind"] == "not_detected":
             if r["status"] == "success":
                 clean.setdefault(u, []).append(r)
         else:
             hits.setdefault(u, []).append(r)
             clean.pop(u, None)  # reported again: earlier clean runs no longer count
-    clean.setdefault(_url(now["target"]), []).append(now)
-    return bool(hits) and all(any(covers(f, _load(new), _load(old)) for new in clean.get(u, []) for old in olds) for u, olds in hits.items())
+    clean.setdefault(_where(now), []).append(now)
+    return bool(hits) and all(any(covers(f, new, old) for new in map(_load, clean.get(u, [])) for old in map(_load, olds)) for u, olds in hits.items())
+
+
+def _where(j) -> tuple:
+    """The URL a run looked at, and the server: one name can have several addresses, and each run checks one of them."""
+    return _url(j["target"]), _load(j)["options"].get("_ip")
 
 
 def _load(j) -> dict:

@@ -165,6 +165,7 @@
 "ex.nmap.F": ["상위 100개 포트만 스캔", "Scan the top 100 ports only"], "ex.nmap.common": ["지정한 주요 서비스 포트만 스캔", "Scan the listed common service ports"],
 "ex.nmap.all": ["1~65535 전체 포트 스캔 (오래 걸림)", "Scan all ports 1-65535 (slow)"], "ex.nmap.top1000": ["포트 옵션이 없으면 Nmap은 가장 흔한 1000개 포트를 스캔", "Without a port option Nmap scans the 1000 most common ports"],
 "ex.nmap.sV": ["서비스·버전 식별 프로브 전송", "Send service/version detection probes"], "ex.nmap.sC": ["default 범주 NSE 스크립트 실행", "Run default-category NSE scripts"],
+"ex.nmap.n": ["IP의 이름을 찾지 않음. 이름을 알면 버전 확인과 스크립트가 같은 도메인의 다른 서버로 가는 리다이렉트를 따라가 범위를 벗어날 수 있음", "Do not look up names. With a name, version checks and scripts may follow a redirect to another server of the same domain, outside the scope"],
 "ex.nmap.O": ["OS 지문 탐지", "OS fingerprinting"], "ex.nmap.v6": ["IPv6 주소를 진단", "Scan IPv6 addresses"], "ex.nmap.Pn": ["호스트 탐색 생략, 모두 살아있다고 간주", "Skip discovery; treat all hosts as up"],
 "ex.nmap.reason": ["포트 상태를 판단한 근거(syn-ack, reset 등)를 기록 — 진단 근거", "Record why each state was chosen (syn-ack, reset...) — the evidence"],
 "ex.nmap.stats": ["10초마다 진행률 출력", "Print progress every 10 seconds"], "ex.nmap.oX": ["XML 결과 저장. KSC가 파싱해 자산·서비스로 저장", "Write XML; KSC parses it into assets and services"],
@@ -236,7 +237,7 @@
 "pw.learn.cli": ["같은 원리를 Python 표준 라이브러리로 직접 확인할 수 있습니다. 실행할 때마다 결과가 달라지는 이유가 Salt입니다.", "Try the same principle with Python's standard library. The output changes every run because of the salt."],
 
 "set.display": ["화면", "Display"], "set.limits": ["실행 제한", "Execution limits"], "set.max_concurrent": ["동시 실행 작업 수", "Concurrent jobs"], "set.timeout": ["작업 타임아웃 (분)", "Job timeout (min)"], "set.max_output": ["작업 출력 상한 (MB)", "Output cap per job (MB)"],
-"set.limits.help": ["타임아웃·출력 상한을 넘으면 프로세스 그룹 전체를 종료합니다. 동시 실행 수 변경은 재시작 후 적용됩니다.", "Exceeding the timeout or output cap kills the whole process group. Concurrency changes apply after restart."],
+"set.limits.help": ["제한 시간이나 출력 상한(작업 폴더에 쓴 결과 파일 포함)을 넘거나, 이 컴퓨터 메모리의 절반({mem} MB)을 넘게 쓰면 프로세스 그룹 전체를 종료합니다. 바꾼 값은 다음 작업부터 적용됩니다.", "A job that passes the timeout, the output cap (result files in its folder included) or half of this computer's memory ({mem} MB) is stopped with its whole process group. Changes apply from the next job."],
 "set.runtime": ["실행 환경", "Runtime"], "set.bind": ["접속 주소", "Listening on"], "set.lan_exposed": ["LAN 노출", "LAN exposed"], "set.local_only": ["로컬 전용", "Local only"],
 "set.uid": ["웹 프로세스 권한", "Web process user"], "set.non_root": ["일반 사용자", "Non-root"], "set.data_dir": ["데이터·결과 저장 경로", "Data & results directory"],
 "set.bind.help": ["기본은 127.0.0.1입니다. LAN에 노출하려면 아래처럼 명시적으로 실행하세요. 격리된 실습망에서만 사용하세요.", "Default is 127.0.0.1. To expose on the LAN, start it explicitly as below — isolated lab networks only."],

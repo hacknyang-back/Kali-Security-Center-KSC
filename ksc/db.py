@@ -85,7 +85,14 @@ def one(sql, *args):
     return dict(r) if r else None
 
 
+def before_write(check):
+    """Has `check` called before every write of this thread (None: no longer). It may raise: reading a result is one long row of writes."""
+    _local.check = check
+
+
 def run(sql, *args) -> int:
+    if check := getattr(_local, "check", None):
+        check()
     return conn().execute(sql, args).lastrowid
 
 

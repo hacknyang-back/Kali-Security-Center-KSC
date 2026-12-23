@@ -36,6 +36,11 @@
     "en": "Run NSE scripts in the default category (= --script=default)"
    },
    {
+    "flag": "-n",
+    "ko": "IP의 이름을 찾지 않음. 버전 확인(-sV)과 스크립트(-sC)가 이름을 보고 같은 도메인의 다른 서버로 따라가는 것을 막음",
+    "en": "Do not look up names. Keeps version checks (-sV) and scripts (-sC) from following a name to another server of the same domain"
+   },
+   {
     "flag": "-O",
     "ko": "TCP/IP 스택 지문으로 운영체제 추정. raw socket 권한 필요",
     "en": "Guess the OS from TCP/IP stack fingerprint. Needs raw-socket privilege"

@@ -22,8 +22,8 @@
      "en": "How KSC runs it"
     },
     "body": {
-     "ko": "요청 1회, 리다이렉트 미추적(-L 없음), 15초 제한, 본문 2MB 제한. 호스트명은 범위 검증 때 확인한 IP로 --resolve 고정합니다. -k로 인증서 오류가 있어도 헤더를 받되, 검증 결과는 ssl_verify_result로 따로 기록해 '인증서 검증 실패' 항목으로 남깁니다.",
-     "en": "One request, no redirects (no -L), 15 s limit, 2 MB body cap. The hostname is pinned with --resolve to the IP verified at scope check. -k fetches headers despite cert errors, but ssl_verify_result is recorded separately as a finding."
+     "ko": "요청 1회(HTTPS는 인증서를 확인하는 HEAD 요청 1회 추가), 리다이렉트 미추적(-L 없음), 15초 제한, 본문 2MB 제한. 호스트명은 범위 검증 때 확인한 IP로 --resolve 고정합니다. 인증서는 -k 없이 먼저 확인하고, 유효하지 않으면 '인증서 검증 실패' 항목으로 남깁니다. 헤더는 -k로 인증서 오류가 있어도 받습니다. -k를 붙인 요청은 CA 목록을 읽지 않아 정상 인증서도 '발급자 미확인'으로 나오므로, 그 결과로 인증서를 판단하면 안 됩니다.",
+     "en": "One request (HTTPS: one more HEAD request that checks the certificate), no redirects (no -L), 15 s limit, 2 MB body cap. The hostname is pinned with --resolve to the IP verified at scope check. The certificate is checked first, without -k, and an invalid one becomes a finding. The headers are fetched with -k, so a bad certificate does not hide them. A request with -k loads no CA list and calls every issuer unknown, so its verify result says nothing about the certificate."
     }
    },
    {
@@ -37,7 +37,7 @@
     },
     "cmd": [
      "curl -sS -D - -o /dev/null https://lab.local/",
-     "curl -sS -o /dev/null -w '%{http_code} %{ssl_verify_result} %{redirect_url}\\n' https://lab.local/"
+     "curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\\n' https://lab.local/"
     ]
    }
   ],

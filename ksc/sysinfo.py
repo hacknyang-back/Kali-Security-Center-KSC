@@ -37,7 +37,8 @@ def _net():
     return out
 
 
-def _meminfo():
+def memory():
+    """/proc/meminfo in bytes."""
     m = {}
     with open("/proc/meminfo") as f:
         for line in f:
@@ -89,7 +90,7 @@ def snapshot():
         tot, idle = cpu[k][0] - pc.get(k, cpu[k])[0], cpu[k][1] - pc.get(k, cpu[k])[1]
         return round(100 * (tot - idle) / tot, 1) if tot > 0 else 0.0
 
-    m = _meminfo()
+    m = memory()
     mem_used = m["MemTotal"] - m.get("MemAvailable", m["MemFree"])
     disks = []
     for label, path in (("/", "/"), ("KSC data", str(db.DATA_DIR))):

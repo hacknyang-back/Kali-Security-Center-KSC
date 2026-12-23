@@ -84,6 +84,8 @@ def _resolve_now(hosts) -> dict:
 
 
 def _network(raw: str):
+    if "%" in raw:  # an IPv6 zone may hold any character
+        raise ScopeError("zone_id")
     try:
         net = ipaddress.ip_network(raw, strict=False)
     except ValueError:

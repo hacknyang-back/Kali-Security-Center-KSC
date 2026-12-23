@@ -20,7 +20,7 @@
         <div class="field"><label for="to">{{ t('set.timeout') }}</label><input id="to" type="number" name="timeout_min" min="1" max="240" value="{{ lim.timeout_min }}"></div>
         <div class="field"><label for="mo">{{ t('set.max_output') }}</label><input id="mo" type="number" name="max_output_mb" min="1" max="500" value="{{ lim.max_output_mb }}"></div>
       </div>
-      <p class="help">{{ t('set.limits.help') }}</p>
+      <p class="help">{{ t('set.limits.help', mem=mem_limit) }}</p>
       <button class="btn primary">{{ t('save') }}</button>
     </form>
     <section class="card">
