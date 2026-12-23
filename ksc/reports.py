@@ -62,8 +62,20 @@ def data(project_id: int, lang: str) -> dict:
             "open_services": sum(len(a["services"]) for a in assets)}
 
 
-def _cell(s) -> str:
-    return str(s or "-").replace("|", "\\|").replace("\n", " ")
+def _md(s) -> str:
+    """Text of a target, a file or a person as text of the report: it cannot become a heading, a table cell, a link or a picture."""
+    s = re.sub(r"[\x00-\x20\x7f\x85\u2028\u2029]+", " ", str(s or "")).strip()
+    s = re.sub(r"([\\`*_\[\]<>&|~!#])", r"\\\1", s)
+    s = re.sub(r"(?i)\b(www)\.", r"\1\\.", s.replace("://", "\\://"))  # some viewers turn a bare address into a link
+    return re.sub(r"^(\d*)(?=[-+=]|[.)](?: |$))", r"\1\\", s) or "-"  # what would start a list or underline a heading
+
+
+def _code(s, cell=False) -> str:
+    s = re.sub(r"[\x00-\x20\x7f\x85\u2028\u2029]+", " ", str(s or "")).strip() or "-"
+    if cell and "\\|" in s:  # viewers do not agree on this one inside a table
+        return _md(s)
+    q, s = "`" * (1 + max(map(len, re.findall("`+", s)), default=0)), s.replace("|", "\\|") if cell else s
+    return f"{q} {s} {q}" if len(q) > 1 else f"`{s}`"
 
 
 def _event(e, t) -> str:
@@ -97,10 +109,10 @@ def to_csv(d) -> str:
 
 def to_md(d, t) -> str:
     p, L = d["project"], []
-    L += [f"# {t('rep.title')}: {p['name']}", "", f"_{d['generator']} · {d['generated']}_", "",
-          f"## 1. {t('rep.purpose')}", p["purpose"] or "-", "", p["description"] or "", "",
+    L += [f"# {t('rep.title')}: {_md(p['name'])}", "", f"_{d['generator']} · {d['generated']}_", "",
+          f"## 1. {t('rep.purpose')}", _md(p["purpose"]), "", *map(_md, (p["description"] or "").splitlines()), "",
           f"## 2. {t('rep.scope')}", ""]
-    L += [f"- {'EXCLUDE ' if s['exclude'] else ''}`{s['value']}` ({s['kind']}) {s['note'] or ''}" for s in d["scope"]]
+    L += [f"- {'EXCLUDE ' if s['exclude'] else ''}{_code(s['value'])} ({s['kind']}) {_md(s['note']) if s['note'] else ''}" for s in d["scope"]]
     L += ["", f"## 3. {t('rep.summary')}", "",
           f"| {t('kpi.assets')} | {t('kpi.services')} | {t('findings.open')} | Critical | High | Medium | Low | Info |",
           "|---|---|---|---|---|---|---|---|",
@@ -108,7 +120,7 @@ def to_md(d, t) -> str:
           "", t("findings.sum", **d["counts"]), "", f"### {t('cov.title')}", ""]
     if d["coverage"]:
         L += [t("cov.help"), "", f"| {t('job.target')} | {t('job.tool')} | {t('cov.runs')} | {t('cov.last')} | {t('cov.outcome')} | {t('cov.last_ok')} |", "|---|---|---|---|---|---|"]
-        L += [f"| {_cell(c['target'])} | {c['tool']} | {c['runs']} | #{c['last_job']} {t('job.' + c['last_status'])} | {t('cov.' + c['outcome'])} | {'#%d' % c['last_success_job'] if c['last_success_job'] else '-'} |"
+        L += [f"| {_md(c['target'])} | {c['tool']} | {c['runs']} | #{c['last_job']} {t('job.' + c['last_status'])} | {t('cov.' + c['outcome'])} | {'#%d' % c['last_success_job'] if c['last_success_job'] else '-'} |"
               for c in d["coverage"]]
     else:
         L.append(t("cov.empty"))
@@ -116,23 +128,23 @@ def to_md(d, t) -> str:
     L += [f"- {t('finding.status')} · **{t('fs.' + s)}**: {t(f'fs.{s}.desc')}" for s in findings.STATUSES]
     L += [f"- {t('finding.confidence')} · **{t('conf.' + c)}**: {t(f'conf.{c}.desc')}" for c in CONFIDENCE]
     L += ["", f"## 4. {t('rep.assets')}", "", f"| IP | {t('asset.hostname')} | {t('asset.os')} | {t('asset.open_ports')} |", "|---|---|---|---|"]
-    L += [f"| {a['ip']} | {a['hostname'] or '-'} | {a['os'] or '-'} | " + ", ".join(f"{s['port']}/{s['proto']} {s['name']} {s['product'] or ''} {s['version'] or ''}".strip() for s in a["services"]) + " |" for a in d["assets"]]
+    L += [f"| {_md(a['ip'])} | {_md(a['hostname'])} | {_md(a['os'])} | " + ", ".join(_md(f"{s['port']}/{s['proto']} {s['name']} {s['product'] or ''} {s['version'] or ''}") for s in a["services"]) + " |" for a in d["assets"]]
     L += ["", f"## 5. {t('rep.findings')}", "", f"> {t('rep.fact_vs_analysis')}", ""]
     for f in d["findings"]:
-        L += [f"### [{f['severity'].upper()}] {f['title_l']}", "",
-              f"- {t('job.target')}: `{f['target']}`{' port ' + str(f['port']) if f['port'] else ''}",
+        L += [f"### [{f['severity'].upper()}] {_md(f['title_l'])}", "",
+              f"- {t('job.target')}: {_code(f['target'])}{' port ' + str(f['port']) if f['port'] else ''}",
               f"- {t('finding.status')}: {t('fs.' + f['status'])} · {t('finding.confidence')}: {t('conf.' + f['confidence'])} · {t('finding.tool')}: {f['source_tool']}"]
         if f["cve"] or f["cwe"] or f["cvss"]:
-            L.append(f"- CVE: {f['cve'] or '-'} · CWE: {f['cwe'] or '-'} · CVSS: {f['cvss'] or '-'} ({t('rep.from_tool')})")
+            L.append(f"- CVE: {_md(f['cve'])} · CWE: {_md(f['cwe'])} · CVSS: {_md(f['cvss'])} ({t('rep.from_tool')})")
         ev = f["evidence"] or "-"
         L += ["", f"**{t('rep.fact')}**", "", _fence(ev), ev, _fence(ev), ""]
         if f["analysis"]:
             L += [f"**{t('rep.analysis')}**", ""] + [f"- {t('steps92.' + k)}: {v}" for k, v in f["analysis"].items()] + [""]
         if f["note"]:
-            L += [f"_{t('finding.note')}: {f['note']}_", ""]
+            L += [f"_{t('finding.note')}: {_md(f['note'])}_", ""]
         verif = [e for e in f["events"] if e["kind"] in ("reverified", "regressed", "not_detected", "not_verified")]
         if verif:
             L += [f"{t('rep.verification')}: " + "; ".join(_event(e, t) for e in verif), ""]
     L += [f"## 6. {t('rep.jobs')}", "", f"| # | {t('job.tool')} | {t('cmd.executed')} | {t('job.status')} | {t('job.exit')} |", "|---|---|---|---|---|"]
-    L += [f"| {j['id']} | {j['tool']} | `{j['display_cmd']}` | {j['status']} | {j['exit_code'] if j['exit_code'] is not None else '-'} |" for j in d["jobs"]]
+    L += [f"| {j['id']} | {j['tool']} | {_code(j['display_cmd'], cell=True)} | {j['status']} | {j['exit_code'] if j['exit_code'] is not None else '-'} |" for j in d["jobs"]]
     return "\n".join(L) + "\n"

@@ -23,6 +23,7 @@ _stopping = False
 INPUTS = {"resolvers.txt": "127.0.0.1:53\n"}  # small files a command names, written into the job folder before it starts
 READ_TIME = 60  # seconds a job may always take to read its result, also when the tool has used up the time limit
 OWN_FILES = {"capture.pcapng"}  # dumpcap ends by itself at 50 MB
+TEXT, ITEMS, TOTAL = 4000, 1000, 1_000_000  # characters of one text, entries of one list and characters of a whole job summary
 RETRY_WAIT, RETRIES = 5, 60  # a full disk refuses writes; the final state of a job is tried again for five minutes
 
 
@@ -66,6 +67,32 @@ def _over(pgid: int, out: Path, max_mb: int) -> str | None:
         except FileNotFoundError:
             continue  # renamed or deleted by the tool meanwhile
     return "output_limit" if size > max_mb * 1024 * 1024 else None
+
+
+def trim(summary, total=TOTAL, text=TEXT):
+    """What a tool or an imported file reported, in a size that a page can show and without half characters. Lists lose their end;
+    a row and the fields of a summary stay complete. trimmed=True says so on the screen."""
+    left, cut = total, False
+
+    def walk(v):
+        nonlocal left, cut
+        if isinstance(v, str):
+            most = min(text, max(left, 200))
+            cut = cut or len(v) > most
+            v = v[:most].encode("utf-8", "replace").decode()
+            left -= len(v)
+        elif isinstance(v, (list, tuple, dict)):
+            pairs, out = isinstance(v, dict), []
+            for x in v.items() if pairs else v:
+                if len(out) >= ITEMS or left <= 0 and (not pairs or len(out) >= 50):  # up to 50 fields is a row
+                    cut = True
+                    break
+                out.append((walk(x[0]), walk(x[1])) if pairs else walk(x))
+                left -= 4
+            return dict(out) if pairs else out
+        return v
+    out = walk(summary)
+    return {**out, "trimmed": True} if cut and isinstance(out, dict) else out
 
 
 def display(argv: list[str]) -> str:
@@ -207,6 +234,8 @@ def _run_slot(jid, argv, out: Path, pre):
                 status, err = "failed", "parse_error: " + traceback.format_exc(limit=2)[-500:]
         finally:
             db.before_write(None)
+    if summary and job["tool"] != "nmap":  # Nmap's own list is compared with other scans, and its parser limits every text
+        summary = trim(summary)
     try:
         if status != "success":
             findings.hold(job, (err or status).split(":")[0])

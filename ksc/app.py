@@ -41,6 +41,7 @@ tpl.env.globals["SCOUT_IMG"] = "/static/img/scout/scout-ksc-512.png"      # hero
 tpl.env.globals["SCOUT_IMG_SM"] = "/static/img/scout/scout-ksc-128.png"   # sidebar brand, diagram nodes
 tpl.env.globals["SCOUT_ROLE_ICON"] = {"detect": "search", "guard": "shield", "hack": "terminal", "learn": "book", "ok": "check"}
 tpl.env.filters["fromjson"] = json.loads
+tpl.env.globals["ROWS"] = 1000  # findings of one table: more is slow to open and nobody reads it
 tpl.env.filters["sh"] = shlex.quote  # for a value in a command to copy
 runner.PARSERS["nmap"] = nmap.parse_job
 runner.PARSERS.update({k: v.parse for k, v in webtools.TOOLS.items()})
@@ -695,7 +696,7 @@ async def evidence_upload(req: Request, f: UploadFile, kind: str = Form(...), pr
     except nmap.OptionError:
         return err(req, "file.too_large")
     if kind in imports.KINDS:
-        return {"job": imports.run(p["id"], kind, ev, req.state.sess["username"])}
+        return {"job": await run_in_threadpool(imports.run, p["id"], kind, ev, req.state.sess["username"])}
     tool = evidence.TSHARK if kind == "pcap" else evidence.EXIFTOOL
     if kind == "pcap" and ev["kind"] != "pcap":
         return err(req, "file.not_pcap")

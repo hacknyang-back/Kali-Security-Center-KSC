@@ -1,4 +1,5 @@
 """SQLite storage. One file DB in the data dir (outside the source tree)."""
+import contextlib
 import json
 import os
 import sqlite3
@@ -57,6 +58,9 @@ CREATE TABLE IF NOT EXISTS agent_sessions (id TEXT PRIMARY KEY, project_id INTEG
 CREATE TABLE IF NOT EXISTS agent_events (id INTEGER PRIMARY KEY, session_id TEXT, ts REAL, round INTEGER, actor TEXT, kind TEXT, detail TEXT);
 CREATE TABLE IF NOT EXISTS agent_actions (id INTEGER PRIMARY KEY, session_id TEXT, diag TEXT, tool TEXT, target TEXT, options TEXT, display TEXT,
   reason TEXT, expected TEXT, status TEXT, created REAL, decided REAL, decided_by TEXT, note TEXT, job_id INTEGER);
+CREATE INDEX IF NOT EXISTS findings_target ON findings(project_id, target);
+CREATE INDEX IF NOT EXISTS events_finding ON finding_events(finding_id);
+CREATE INDEX IF NOT EXISTS events_job ON finding_events(job_id);
 """
 
 
@@ -94,6 +98,18 @@ def run(sql, *args) -> int:
     if check := getattr(_local, "check", None):
         check()
     return conn().execute(sql, args).lastrowid
+
+
+@contextlib.contextmanager
+def tx():
+    """Many writes as one: all or nothing, and one trip to the disk. Keep it short, because other writers wait."""
+    run("BEGIN IMMEDIATE")
+    try:
+        yield
+    except BaseException:
+        conn().execute("ROLLBACK")
+        raise
+    conn().execute("COMMIT")
 
 
 def next_id(table) -> str:

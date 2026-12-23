@@ -55,15 +55,17 @@
     <section class="card">
       <div class="card-head">{{ m.icon('layers') }}<h2>{{ t('job.parsed') }}</h2><span class="spacer"></span><span class="badge ok plain">{{ t("job.parsed.raw") }}</span></div>
       {% with s = j.summary %}{% include '_sum_' ~ j.tool ~ '.html' ignore missing %}{% endwith %}
+      {% if j.summary.trimmed %}<p class="help" data-trimmed>{{ m.icon('info','sm') }} {{ t('job.trimmed') }}</p>{% endif %}
     </section>
     {% endif %}
     {% if jf %}
     <section class="card">
       <div class="card-head">{{ m.icon('bug') }}<h2>{{ t('job.findings') }}</h2><span class="spacer"></span><span class="badge ok plain">{{ t("job.parsed.raw") }}</span></div>
       <div class="table-wrap"><table><thead><tr><th>{{ t('finding.event') }}</th><th>{{ t('sev') }}</th><th>{{ t('finding.title') }}</th><th>{{ t('finding.status') }}</th></tr></thead><tbody>
-      {% for f in jf %}<tr><td>{{ m.event(f.ev) }}<br>{{ m.event_why(f.ev_detail) }}</td>
+      {% for f in jf[:ROWS] %}<tr><td>{{ m.event(f.ev) }}<br>{{ m.event_why(f.ev_detail) }}</td>
         <td>{{ m.sev(f.severity) }}</td><td style="min-width:14rem"><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a></td><td>{{ m.fstate(f) }}</td></tr>{% endfor %}
       </tbody></table></div>
+      {% if jf|length > ROWS %}<p class="help">{{ t('findings.shown', n=ROWS, total=jf|length) }}</p>{% endif %}
     </section>
     {% elif j.tool != 'nmap' and outcome(j) == 'done' %}<section class="card"><p class="help" style="margin:0">{{ t('job.no_findings') }}</p></section>
     {% endif %}

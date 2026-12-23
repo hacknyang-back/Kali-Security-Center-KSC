@@ -52,6 +52,7 @@ def _job(j):
 
 def _finding(f):
     """Any source outside SHAREABLE may have put content into any text field: then only KSC's own fields go out."""
+    f = {**f, **{k: v for k, v in findings.ids(f).items() if k in f}}  # rows of an earlier version can hold any text here
     if set((f["source_tool"] or "?").split(",")) <= SHAREABLE:
         return f
     return {k: WITHHELD if k in ("title", "target", "evidence", "description", "remediation") else v for k, v in f.items() if k != "port"}

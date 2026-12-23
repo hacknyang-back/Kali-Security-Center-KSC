@@ -13,6 +13,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from starlette.concurrency import run_in_threadpool
+
 from . import db, findings
 from .nmap import OptionError
 
@@ -69,7 +71,7 @@ async def intake(project_id, upload, actor) -> dict:
                 if size > MAX_BYTES:
                     raise OptionError("too_large")
                 f.write(chunk)
-        return store(project_id, upload.filename, tmp, "upload", actor)
+        return await run_in_threadpool(store, project_id, upload.filename, tmp, "upload", actor)  # hashing 200 MB takes a while
     finally:
         tmp.unlink(missing_ok=True)  # moved away by store(); a full disk must not stay full because of a half upload
 
