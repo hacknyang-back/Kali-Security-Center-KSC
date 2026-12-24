@@ -11,7 +11,7 @@ import time
 import traceback
 from pathlib import Path
 
-from . import db, findings
+from . import db, findings, sysinfo
 
 PARSERS = {}           # tool -> callable(job: dict, out_dir: Path) -> dict summary
 _procs: dict[int, subprocess.Popen] = {}
@@ -21,6 +21,9 @@ _slots = threading.Condition()  # concurrency gate; the limit is re-read on ever
 _active = 0
 _stopping = False
 INPUTS = {"resolvers.txt": "127.0.0.1:53\n"}  # small files a command names, written into the job folder before it starts
+READ_TIME = 60  # seconds a job may always take to read its result, also when the tool has used up the time limit
+OWN_FILES = {"capture.pcapng"}  # dumpcap ends by itself at 50 MB
+TEXT, ITEMS, TOTAL = 4000, 1000, 1_000_000  # characters of one text, entries of one list and characters of a whole job summary
 RETRY_WAIT, RETRIES = 5, 60  # a full disk refuses writes; the final state of a job is tried again for five minutes
 
 
@@ -28,6 +31,70 @@ def limits():
     return {"max_concurrent": db.get_setting("max_concurrent", 2),
             "timeout_min": db.get_setting("timeout_min", 30),
             "max_output_mb": db.get_setting("max_output_mb", 50)}
+
+
+class Stopped(Exception):
+    """Reading a result was cancelled or took too long."""
+
+
+def memory_limit() -> int:
+    """Bytes one job may use. The target decides how much a tool has to read and keep: half of the machine, and on a small one
+    up to three quarters, because Nuclei alone needs about 1 GB with the official templates."""
+    total = sysinfo.memory()["MemTotal"]
+    return max(total // 2, min(total * 3 // 4, 2 << 30))
+
+
+def _memory(pgid: int) -> int:
+    """Memory in use by a tool and every process it started (they share the process group)."""
+    total = 0
+    for d in os.scandir("/proc"):
+        if d.name.isdigit():
+            try:
+                f = Path(d.path, "stat").read_text().rsplit(")", 1)[1].split()  # the name before it may hold spaces and brackets
+            except (OSError, IndexError):
+                continue  # ended meanwhile
+            if int(f[2]) == pgid:
+                total += int(f[21]) * os.sysconf("SC_PAGE_SIZE")
+    return total
+
+
+def _over(pgid: int, out: Path, max_mb: int) -> str | None:
+    """The limit a running tool has passed, if any."""
+    if _memory(pgid) > memory_limit():
+        return "memory_limit"
+    size = 0
+    for f in out.rglob("*"):
+        try:
+            size += 0 if f.name in OWN_FILES else f.lstat().st_size
+        except FileNotFoundError:
+            continue  # renamed or deleted by the tool meanwhile
+    return "output_limit" if size > max_mb * 1024 * 1024 else None
+
+
+def trim(summary, total=TOTAL, text=TEXT):
+    """What a tool or an imported file reported, in a size that a page can show and without half characters. Lists lose their end;
+    a row and the fields of a summary stay complete. trimmed=True says so on the screen."""
+    left, cut = total, False
+
+    def walk(v):
+        nonlocal left, cut
+        if isinstance(v, str):
+            most = min(text, max(left, 200))
+            cut = cut or len(v) > most
+            v = v[:most].encode("utf-8", "replace").decode()
+            left -= len(v)
+        elif isinstance(v, (list, tuple, dict)):
+            pairs, out = isinstance(v, dict), []
+            for x in v.items() if pairs else v:
+                if len(out) >= ITEMS or left <= 0 and (not pairs or len(out) >= 50):  # up to 50 fields is a row
+                    cut = True
+                    break
+                out.append((walk(x[0]), walk(x[1])) if pairs else walk(x))
+                left -= 4
+            return dict(out) if pairs else out
+        return v
+    out = walk(summary)
+    return {**out, "trimmed": True} if cut and isinstance(out, dict) else out
 
 
 def display(argv: list[str]) -> str:
@@ -117,13 +184,13 @@ def _run_slot(jid, argv, out: Path, pre):
                 if stop:
                     _kill(p)
                 while p.poll() is None:
-                    time.sleep(0.5)
+                    time.sleep(0.25)
                     if time.time() - start > lim["timeout_min"] * 60:
                         err = "timeout"
                         _kill(p)
-                    elif log.stat().st_size > lim["max_output_mb"] * 1024 * 1024:
-                        err = "output_limit"
-                        _kill(p)
+                    elif over := _over(p.pid, out, lim["max_output_mb"]):
+                        err = over
+                        _kill(p, now=over == "memory_limit")
                 code = p.returncode
         if _stopping:
             status = "interrupted"
@@ -146,17 +213,31 @@ def _run_slot(jid, argv, out: Path, pre):
     if not job:  # the row is gone or could not be read: the tool never started
         return _final(jid, status, code, err)
     # nuclei writes each result as it finds it: a run that was stopped still keeps them, and is always incomplete
-    partial = job["tool"] == "nuclei" and (status == "cancelled" or err in ("timeout", "output_limit"))
+    partial = job["tool"] == "nuclei" and (status == "cancelled" or err in ("timeout", "output_limit", "memory_limit"))
     if job["tool"] in PARSERS and (partial or status in ("success", "failed") and err is None):
+        until = max(start + lim["timeout_min"] * 60, time.time() + READ_TIME)
+
+        def wanted():
+            if jid in _cancelled and not partial:
+                raise Stopped("cancelled")
+            if time.time() > until:
+                raise Stopped("timeout")
         try:
+            db.before_write(wanted)
             summary = PARSERS[job["tool"]]({**job, "status": status, "exit_code": code}, out)
             if summary and summary.get("status_override"):
                 status = summary.pop("status_override")
             if summary and summary.get("error"):  # exit code 0 is not enough: the tool could not check the target
                 status, err = "failed", summary["error"]
+        except Stopped as e:
+            status, err = ("cancelled", None) if str(e) == "cancelled" else (status if partial else "failed", err or "timeout")
         except Exception:
             if not partial:
                 status, err = "failed", "parse_error: " + traceback.format_exc(limit=2)[-500:]
+        finally:
+            db.before_write(None)
+    if summary and job["tool"] != "nmap":  # Nmap's own list is compared with other scans, and its parser limits every text
+        summary = trim(summary)
     try:
         if status != "success":
             findings.hold(job, (err or status).split(":")[0])
@@ -171,11 +252,11 @@ def _env():
     return {k: os.environ[k] for k in keep if k in os.environ}
 
 
-def _kill(p: subprocess.Popen):
-    """Ends the whole group: a child may outlive the tool that started it and keep scanning."""
+def _kill(p: subprocess.Popen, now=False):
+    """Ends the whole group: a child may outlive the tool that started it and keep scanning. now: without time to finish."""
     try:
         os.killpg(p.pid, signal.SIGTERM)
-        for _ in range(10):
+        for _ in range(0 if now else 10):
             p.poll()  # collects the tool itself, so that only running children keep the group alive
             os.killpg(p.pid, 0)
             time.sleep(0.3)
@@ -210,7 +291,7 @@ def cancel(jid: int) -> bool:
     if p:
         threading.Thread(target=_kill, args=(p,), daemon=True).start()
         return True
-    return bool(db.one("SELECT id FROM jobs WHERE id=? AND status='queued'", jid))
+    return bool(db.one("SELECT id FROM jobs WHERE id=? AND status IN ('queued','running')", jid))  # running: its result is being read
 
 
 def tail(jid: int, offset: int = 0, limit: int = 64 * 1024):

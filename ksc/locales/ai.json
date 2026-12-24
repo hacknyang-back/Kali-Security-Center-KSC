@@ -22,6 +22,7 @@
 "ai.log": ["활동 기록", "Activity"], "ai.log.help": ["AI가 실제로 요청한 도구와 받은 데이터, 답변, 사람의 결정이 시간순으로 남습니다.", "The tools the AI actually called, the data it received, its answers and your decisions, in order."],
 "ai.ask": ["AI에게 추가로 질문하거나 지시하기", "Ask or instruct the AI"], "ai.send": ["보내기", "Send"],
 "ai.proposals": ["AI 제안과 승인", "Proposals and approval"], "ai.proposals.help": ["승인하면 표시된 명령이 기존 범위 검증을 다시 거쳐 실행됩니다.", "Approving runs exactly this command, after the normal scope check is repeated."],
+"ai.moved": ["방금 목록이 바뀌었습니다. 내용을 다시 확인하고 눌러 주세요.", "The list has just changed. Check the proposal and press again."],
 "ai.none_pending": ["아직 제안이 없습니다.", "No proposals yet."], "ai.approve": ["승인하고 실행", "Approve and run"], "ai.reject": ["거절", "Reject"], "ai.reason": ["근거", "Why"], "ai.expected": ["예상 결과", "Expected"], "ai.job": ["작업", "Job"],
 "ai.metrics": ["측정값", "Metrics"], "ai.baseline": ["시작 상태와 비교", "Compared with the start"], "ai.baseline.help": ["Scout의 진단은 대상의 설정을 바꾸지 않으므로 되돌릴 변경이 없습니다. 대신 범위와 제한이 시작 때와 같은지 확인합니다.", "Scout diagnostics do not change a target's configuration, so there is nothing to roll back. This checks that scope and limits are still as they were at the start."],
 "ai.past": ["지난 세션", "Past sessions"], "ai.started": ["시작", "Started"],

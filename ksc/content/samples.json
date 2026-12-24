@@ -82,7 +82,8 @@
    "origin": "https://192.0.2.10:443",
    "status_code": 200,
    "redirect": "",
-   "ssl_verify_result": 18,
+   "cert_ok": false,
+   "cert_error": "SSL certificate problem: self-signed certificate",
    "ip": "192.0.2.10",
    "headers": [
     [
@@ -159,8 +160,8 @@
     "en": "A PHPSESSID without Secure/HttpOnly can leak over plaintext or be stolen via XSS."
    },
    {
-    "ko": "ssl_verify_result 18은 자체 서명 인증서입니다. 내부 실습 서버라면 의도된 설정일 수 있어 '검토 필요'로 다룹니다.",
-    "en": "ssl_verify_result 18 means self-signed. On an internal lab server that may be intended, so it is triaged as 'needs review'."
+    "ko": "'self-signed certificate'는 자체 서명 인증서라는 뜻입니다. 내부 실습 서버라면 의도된 설정일 수 있어 '검토 필요'로 다룹니다.",
+    "en": "'self-signed certificate' means that the server signed its own certificate. On an internal lab server that may be intended, so it is triaged as 'needs review'."
    }
   ]
  },

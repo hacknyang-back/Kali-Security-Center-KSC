@@ -72,8 +72,8 @@
 "② ServerHello: the server picks version and suite. If it allows TLS 1.0, old clients agree on 1.0 here — this is what sslscan probes."
 ],
 "viz.tls.s3": [
-"③ 서버가 인증서를 보냅니다. 클라이언트는 신뢰된 CA 체인, 유효 기간, 호스트명 일치를 확인합니다. 실패하면 브라우저 경고 — curl의 ssl_verify_result가 이 결과입니다.",
-"③ The server sends its certificate. The client checks the CA chain, validity and hostname. Failure = browser warning; curl's ssl_verify_result reports this."
+"③ 서버가 인증서를 보냅니다. 클라이언트는 신뢰된 CA 체인, 유효 기간, 호스트명 일치를 확인합니다. 실패하면 브라우저 경고 — curl은 이때 오류 60으로 끝납니다.",
+"③ The server sends its certificate. The client checks the CA chain, validity and hostname. Failure = browser warning; curl ends with error 60."
 ],
 "viz.tls.s4": [
 "④ 클라이언트도 Finished를 보내 양쪽이 같은 키를 갖고 핸드셰이크가 변조되지 않았음을 확인합니다.",
@@ -295,9 +295,17 @@
 "관련 학습 카드",
 "Related lessons"
 ],
+"err.too_large": [
+"요청이 너무 커서 받지 않았습니다.",
+"The request is too large and was refused."
+],
+"err.unknown_host": [
+"이 컴퓨터의 이름이 아닌 주소로 온 요청이라 거절했습니다. http://127.0.0.1 이나 이 컴퓨터의 IP 주소로 여세요.",
+"Refused: this request used a name that does not belong to this computer. Open KSC at http://127.0.0.1 or at the IP address of this computer."
+],
 "err.file.too_large": [
-"파일이 너무 큽니다(최대 100MB).",
-"File too large (max 100 MB)."
+"파일이 너무 큽니다(분석과 가져오기는 200MB, 해시 실습은 100MB까지).",
+"File too large (up to 200 MB to analyse or import, 100 MB in the hash lab)."
 ],
 "err.cert.not_pem": [
 "PEM 형식 인증서(-----BEGIN CERTIFICATE-----)를 붙여 넣으세요.",

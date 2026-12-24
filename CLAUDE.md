@@ -25,6 +25,9 @@ Full spec: `docs/REQUIREMENTS.md` (product requirements win over tooling prefere
 - Commands: argv arrays only (no shell). Display string = `shlex.join(argv)` of the same argv (`runner.display`).
 - Scope: default deny; `scope.check()` on preview AND again inside the job right before exec (DNS re-resolve).
   Hostnames → verified IP passed to tool. Options only from per-tool allow-lists (no free-text options).
+- What a target answers and what an imported file holds is input: give it a limit (count, length, memory, time) and escape it where it
+  leaves (HTML, Markdown, CSV, a command to copy). Audits are recorded in `docs/security/` for the students who read this repository:
+  when, which tool, what was wrong, why, how it was fixed, in the version that fixes it. Never write down a weakness that is still open.
 - AI (docs/AI_BOARDING.md): agents observe and propose via `/api/mcp` only; every run goes through `launch.submit()` after human approval.
   Never give the CLI a shell, file tools or the admin session. Unit tests with the fake CLI are not proof of real integration.
 - Tool grades A (run) / B (import) / C (education only) in `ksc/content/tools.json`. C → A needs user approval.

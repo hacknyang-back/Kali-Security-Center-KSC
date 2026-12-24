@@ -34,7 +34,10 @@ async function api(url, body) {
   if (r.status === 401) { location.href = '/login'; throw new Error('auth'); }
   try { return await r.json(); } catch { toast(`${L('srverr')} (HTTP ${r.status})`, 'error'); return { error: 'server', message: `${L('srverr')} (HTTP ${r.status})` }; }
 }
+const MAX_MB = { '/api/evidence': 200, '/api/crypto/file': 100 };
 async function postForm(url, fd) {
+  // the server refuses it too, but a browser then only reports a broken connection
+  if ([...fd.values()].some(v => v.size > MAX_MB[url] * 1048576)) return { error: 'too_large', message: L('toolarge') };
   try { return await (await fetch(url, { method: 'POST', headers: { 'X-CSRF-Token': CSRF }, body: fd })).json(); }
   catch { toast(L('neterr'), 'error'); return { error: 'network', message: L('neterr') }; }
 }
@@ -421,13 +424,20 @@ $$('[data-grid]').forEach(dataGrid);
     else if (e.kind === 'experiment.cancel') sub = d.jobs.map(j => `#${j}`).join(', ');
     return `<li class="${esc(e.kind.replace('.', '-'))}"><div class="meta"><span class="mono">${esc(e.time)}</span><span>${esc(who)}</span><b>${esc(tr(`ev.${e.kind}`))}</b><span class="mono">${esc(sub)}</span></div>${txt ? `<p class="txt">${esc(txt).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')}</p>` : ''}${more ? `<details><summary>${esc(tr('data'))}</summary><pre>${esc(more)}</pre></details>` : ''}</li>`;
   }
-  let drawn = '';
+  // Approving runs a tool, so the button under the pointer must stay the one that was read: nothing is redrawn while a
+  // pointer is down, and a click that comes too soon after a redraw to have been meant for the new place does nothing.
+  const box = $('[data-ai-actions]', root);
+  let drawn = '', drawnAt = -1e9, held = false, waiting = null;
+  const release = () => setTimeout(() => { held = false; if (waiting) { const w = waiting; waiting = null; actions(...w); } });  // after the click event
+  box.addEventListener('pointerdown', () => { held = true; });
+  addEventListener('pointerup', release); addEventListener('pointercancel', release);
   function actions(list, live) {
+    if (held) { waiting = [list, live]; return; }
     const html = list.length ? list.map(a => `<div class="ai-action"><div class="row" style="gap:.5rem"><b>#${a.id} ${esc(a.diag)}</b><span class="badge ${{ pending: 'warn', running: 'st-running', done: 'ok', failed: 'st-failed' }[a.status] || 'sev-info'}">${esc(tr(`as.${a.status}`))}</span>${a.job_id ? `<a href="/jobs/${a.job_id}">${esc(tr('job'))} #${a.job_id}</a>` : ''}</div>
       <div class="cmd"><code>${esc(a.display)}</code></div><p><b>${esc(tr('reason'))}</b> ${esc(a.reason)}</p><p><b>${esc(tr('expected'))}</b> ${esc(a.expected)}</p>${a.note ? `<p class="help">${esc(a.note)}</p>` : ''}
       ${a.status === 'pending' && live ? `<div class="row" style="gap:.5rem"><button type="button" class="btn sm primary" data-ai-do="approve" data-id="${a.id}">${esc(tr('approve'))}</button><button type="button" class="btn sm" data-ai-do="reject" data-id="${a.id}">${esc(tr('reject'))}</button></div>` : ''}</div>`).join('')
       : `<p class="help">${esc(tr('none_pending'))}</p>`;
-    if (html !== drawn) { $('[data-ai-actions]', root).innerHTML = html; drawn = html; }  // untouched rows keep keyboard focus
+    if (html !== drawn) { box.innerHTML = html; drawn = html; drawnAt = performance.now(); }  // untouched rows keep keyboard focus
   }
   async function tick() {
     clearTimeout(timer);
@@ -453,7 +463,8 @@ $$('[data-grid]').forEach(dataGrid);
   const act = async (btn, path, body) => { busy(btn, true); const r = await post(path, body); busy(btn, false); if (r.error) toast(r.message || r.error, 'error'); tick(); return r; };
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-ai-do], [data-ai-stop], [data-ai-control]'); if (!b) return;
-    if (b.dataset.aiDo) act(b, `actions/${b.dataset.id}/${b.dataset.aiDo}`);
+    if (b.dataset.aiDo && e.detail && performance.now() - drawnAt < 600) toast(tr('moved'), 'error');  // detail 0: pressed with the keyboard, on the focused button
+    else if (b.dataset.aiDo) act(b, `actions/${b.dataset.id}/${b.dataset.aiDo}`);
     else if (b.dataset.aiStop) act(b, `sessions/${sid}/${b.dataset.aiStop}`);
     else act(b, `sessions/${sid}/control`, { owner: b.dataset.owner });
   });

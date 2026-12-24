@@ -17,6 +17,10 @@ from pathlib import Path
 
 from . import db, findings, runner
 
+MAX_ITEMS = 20_000  # results of one file. More is no report a person reads, and every one is a row on every screen
+CHUNK = 500  # results written at a time: other requests get their turn in between
+HOURS = 1000  # hours of a Suricata log on the time line, the newest ones
+
 SEV = {"critical": "critical", "high": "high", "medium": "medium", "moderate": "medium", "low": "low",
        "log": "info", "info": "info", "informational": "info", "unknown": "info", "none": "info"}
 
@@ -50,7 +54,8 @@ def _txt(el, path, default=""):
 def _xml(path: Path):
     # stdlib parser does not resolve external entities; refuse DTDs outright to be safe with untrusted uploads
     raw = path.read_bytes()[:50 << 20]
-    if b"<!DOCTYPE" in raw[:4096] or b"<!ENTITY" in raw:
+    plain = raw.replace(b"\0", b"")  # the same marks in UTF-16
+    if b"<!DOCTYPE" in plain[:4096] or b"<!ENTITY" in plain:
         raise ValueError("dtd_not_allowed")
     return ET.fromstring(raw)
 
@@ -118,7 +123,7 @@ def suricata(path: Path):
     _expect(known, "suricata")
     return {"alerts": n, "other_events": other, "by_severity": dict(sev), "signatures": [[s[0], s[1], c] for s, c in sigs.most_common(20)],
             "sources": srcs.most_common(10), "destinations": dsts.most_common(10), "categories": cats.most_common(10),
-            "timeline": sorted(hours.items()), "events": events}, []
+            "timeline": sorted(hours.items())[-HOURS:], "events": events}, []
 
 
 # ------------------------------------------------------------------ PingCastle healthcheck XML (AD)
@@ -196,7 +201,7 @@ def checkov(path: Path):
 # ------------------------------------------------------------------ Lynis report (lynis-report.dat)
 def lynis(path: Path):
     kv, warns, sugg = {}, [], []
-    for line in path.read_text("utf-8", "replace").splitlines():
+    for line in path.read_text("utf-8", "replace").split("\n"):
         if "=" not in line or line.startswith("#"):
             continue
         k, v = line.split("=", 1)
@@ -257,13 +262,21 @@ def store(project_id, jid, tool, items, covers=None, now=None, complete=True) ->
     """Upsert normalized findings and note the ones this tool no longer reports. A report file does not say which scanners,
     filters or targets produced it, so an import never verifies a fix by itself (covers=None -> 'not_detected' only)."""
     seen = set()
-    for f in items:
-        f = dict(f)
-        seen.add(findings.upsert(project_id, jid, tool, f.pop("target"), f.pop("host_key"), f.pop("port"), f.pop("rule_id"),
-                                 f.pop("title"), f.pop("severity"), **f))
-    for tgt in {f["target"] for f in items} if complete else ():
-        findings.reconcile(project_id, jid, tool, tgt, seen, covers, now)
+    for part in _chunks(items):
+        with db.tx():
+            for f in part:
+                f = dict(f)
+                seen.add(findings.upsert(project_id, jid, tool, f.pop("target"), f.pop("host_key"), f.pop("port"), f.pop("rule_id"),
+                                         f.pop("title"), f.pop("severity"), **f))
+    for part in _chunks(list({f["target"]: 1 for f in items}) if complete else []):
+        with db.tx():
+            for tgt in part:
+                findings.reconcile(project_id, jid, tool, tgt, seen, covers, now)
     return len(seen)
+
+
+def _chunks(items):
+    return (items[i:i + CHUNK] for i in range(0, len(items), CHUNK))
 
 
 class LynisAudit:
@@ -302,8 +315,10 @@ def run(project_id, kind, ev, actor) -> int:
         if not ev["size"]:
             raise WrongFile("empty_file")
         summary, items = parser(Path(ev["path"]))
+        if len(items) > MAX_ITEMS:  # nothing is stored: half of a report would read as the whole
+            raise WrongFile(f"too_many: {len(items)} > {MAX_ITEMS}")
         summary["findings"] = store(project_id, jid, kind, items)
-        db.run("UPDATE jobs SET status='success', exit_code=0, finished=?, summary=? WHERE id=?", time.time(), json.dumps(summary), jid)
+        db.run("UPDATE jobs SET status='success', exit_code=0, finished=?, summary=? WHERE id=?", time.time(), json.dumps(runner.trim(summary)), jid)
     except Exception as e:  # any unexpected file shape: the job row must still reach a final state
         err = str(e) if isinstance(e, WrongFile) else f"parse_error: {type(e).__name__}: {e}"[:300]
         try:

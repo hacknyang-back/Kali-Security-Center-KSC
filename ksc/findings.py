@@ -6,7 +6,9 @@ Re-verification: a 'resolved' finding becomes 'reverified' only when a later run
 covered what the detecting run had checked (reconcile + the tool's covers()). A finished run with another or unknown scope
 leaves a 'not_detected' event; a run that could not check leaves 'not_verified' (hold). No silent closure.
 """
+import hashlib
 import json
+import re
 import time
 
 from . import db, scope
@@ -14,6 +16,7 @@ from . import db, scope
 STATUSES = ["discovered", "suspected", "needs_review", "confirmed", "false_positive", "resolved", "reverified"]
 CLOSED = ("resolved", "reverified", "false_positive")
 OPEN_SQL = "status NOT IN ('resolved','reverified','false_positive') AND is_sample=0"  # the one meaning of "open", on every screen
+TARGET, KEY = 500, 1000  # longest stored target and dedup_key
 SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 # Rule-based findings KSC derives itself. kb = learning card id (9.2 structure).
 RULES = {
@@ -59,12 +62,31 @@ def _asset(project_id, ip, job_id):
                   project_id, ip, now, now, job_id)
 
 
+def text(v, limit) -> str:
+    """Text of a tool or an imported file as it is stored: never longer than limit, and without half characters, which no page can show."""
+    return str("" if v is None else v).encode("utf-8", "replace").decode()[:limit]
+
+
+def _key(s) -> str:
+    s = text(s, None)
+    return s if len(s) <= KEY else s[:KEY - 65] + ":" + hashlib.sha256(s.encode()).hexdigest()  # cut, but two long keys stay two
+
+
+def ids(f: dict) -> dict:
+    """cve, cwe and cvss only in their own format. A file can hold any text in these fields, and they are also shown to the AI."""
+    cvss = str(f.get("cvss") or "").strip()
+    return {**{k: ",".join(dict.fromkeys(x.upper() for x in re.findall(rx, str(f.get(k) or ""), re.I)[:50]))
+               for k, rx in (("cve", r"\bCVE-\d{4}-\d{4,7}\b"), ("cwe", r"\bCWE-\d{1,6}\b"))},
+            "cvss": cvss if re.fullmatch(r"\d{1,2}(\.\d{1,2})?", cvss) and float(cvss) <= 10 else ""}
+
+
 def upsert(project_id, job_id, tool, target, host_key, port, rule_id, title, severity, *, ip=None,
            confidence="firm", evidence="", description="", remediation="", cve="", cwe="", cvss="", kb_id="",
            status="discovered") -> str:
     """Insert or refresh a finding; returns its dedup_key."""
     severity = severity if severity in SEV_ORDER else "info"
-    key = f"{host_key}:{port or ''}:{kb_id + ':' + rule_id if kb_id else tool + ':' + rule_id}"
+    key = _key(f"{host_key}:{port or ''}:{kb_id + ':' + rule_id if kb_id else tool + ':' + rule_id}")
+    target, rule_id, title, evidence = text(target, TARGET), text(rule_id, KEY), text(title, 300), text(evidence, 8000)
     now = time.time()
     f = db.one("SELECT * FROM findings WHERE project_id=? AND dedup_key=?", project_id, key)
     if f:
@@ -75,16 +97,16 @@ def upsert(project_id, job_id, tool, target, host_key, port, rule_id, title, sev
             event(f["id"], "regressed", job_id, f"{tool} reported it again")
         db.run("""UPDATE findings SET last_seen=?, job_id=?, evidence=?, source_tool=?, status=?,
                   severity=CASE WHEN ? < (CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END) THEN ? ELSE severity END
-                  WHERE id=?""", now, job_id, evidence[:8000], ",".join(tools), new_status,
+                  WHERE id=?""", now, job_id, evidence, ",".join(tools), new_status,
                SEV_ORDER[severity], severity, f["id"])
         event(f["id"], "seen", job_id, tool)
     else:
         fid = db.run("""INSERT INTO findings(project_id,asset_id,port,target,source_tool,job_id,rule_id,title,severity,
                         confidence,status,cve,cwe,cvss,evidence,description,remediation,kb_id,dedup_key,first_seen,last_seen)
                         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                     project_id, _asset(project_id, ip, job_id), port, target, tool, job_id, rule_id, title[:300],
-                     severity, confidence, status, cve, cwe, cvss, evidence[:8000], description[:4000],
-                     remediation[:4000], kb_id, key, now, now)
+                     project_id, _asset(project_id, ip, job_id), port, target, tool, job_id, rule_id, title,
+                     severity, confidence, status, *ids({"cve": cve, "cwe": cwe, "cvss": cvss}).values(), evidence, text(description, 4000),
+                     text(remediation, 4000), kb_id, key, now, now)
         event(fid, "created", job_id, tool)
     return key
 
@@ -93,7 +115,7 @@ def reconcile(project_id, job_id, tool, target, seen: set, covers=None, now: dic
     """Findings this tool previously reported for this target but did not report now. Call it only for a run that finished.
     covers(finding, new_job, old_job) -> did new_job check at least what old_job checked? None = the scope is unknown."""
     for f in db.q("SELECT * FROM findings WHERE project_id=? AND target=? AND ','||source_tool||',' LIKE ?",
-                  project_id, target, f"%,{tool},%"):
+                  project_id, text(target, TARGET), f"%,{tool},%"):
         if f["dedup_key"] in seen:
             continue
         if f["status"] == "resolved" and not (covers and _rechecked(f, tool, now, covers)):
@@ -106,8 +128,8 @@ def reconcile(project_id, job_id, tool, target, seen: set, covers=None, now: dic
 
 
 def _rechecked(f, tool, now, covers) -> bool:
-    """True when every URL where `tool` reported this finding was checked again, with enough scope, after its last report there.
-    The run `now` answers for its own URL; other URLs need their own earlier clean run. A missing job row = unknown = False."""
+    """True when every URL and server where `tool` reported this finding was checked again, with enough scope, after its last report
+    there. The run `now` answers for its own; the others need their own earlier clean run. A missing job row = unknown = False."""
     rows = db.q("""SELECT e.kind, e.job_id, j.id, j.tool, j.action, j.target, j.argv, j.options, j.summary, j.status FROM finding_events e
                    LEFT JOIN jobs j ON j.id=e.job_id WHERE e.finding_id=?
                    AND (e.kind IN ('created','seen') AND e.detail=? OR e.kind='not_detected' AND j.tool=?) ORDER BY e.id""", f["id"], tool, tool)
@@ -115,15 +137,20 @@ def _rechecked(f, tool, now, covers) -> bool:
     for r in rows:
         if r["id"] is None:
             return False
-        u = _url(r["target"])
+        u = _where(r)
         if r["kind"] == "not_detected":
             if r["status"] == "success":
                 clean.setdefault(u, []).append(r)
         else:
             hits.setdefault(u, []).append(r)
             clean.pop(u, None)  # reported again: earlier clean runs no longer count
-    clean.setdefault(_url(now["target"]), []).append(now)
-    return bool(hits) and all(any(covers(f, _load(new), _load(old)) for new in clean.get(u, []) for old in olds) for u, olds in hits.items())
+    clean.setdefault(_where(now), []).append(now)
+    return bool(hits) and all(any(covers(f, new, old) for new in map(_load, clean.get(u, [])) for old in map(_load, olds)) for u, olds in hits.items())
+
+
+def _where(j) -> tuple:
+    """The URL a run looked at, and the server: one name can have several addresses, and each run checks one of them."""
+    return _url(j["target"]), _load(j)["options"].get("_ip")
 
 
 def _load(j) -> dict:

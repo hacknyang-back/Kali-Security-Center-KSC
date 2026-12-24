@@ -20,13 +20,13 @@
         <div class="field"><label for="to">{{ t('set.timeout') }}</label><input id="to" type="number" name="timeout_min" min="1" max="240" value="{{ lim.timeout_min }}"></div>
         <div class="field"><label for="mo">{{ t('set.max_output') }}</label><input id="mo" type="number" name="max_output_mb" min="1" max="500" value="{{ lim.max_output_mb }}"></div>
       </div>
-      <p class="help">{{ t('set.limits.help') }}</p>
+      <p class="help">{{ t('set.limits.help', mem=mem_limit) }}</p>
       <button class="btn primary">{{ t('save') }}</button>
     </form>
     <section class="card">
       <div class="card-head">{{ m.icon('server') }}<h2>{{ t('set.runtime') }}</h2></div>
       <dl class="kv">
-        <dt>{{ t('set.bind') }}</dt><dd class="mono">{{ bind }}:{{ port }} {% if bind == '0.0.0.0' %}<span class="badge st-failed">{{ t('set.lan_exposed') }}</span>{% else %}<span class="badge ok">{{ t('set.local_only') }}</span>{% endif %}</dd>
+        <dt>{{ t('set.bind') }}</dt><dd class="mono">{{ bind }}:{{ port }} {% if lan %}<span class="badge st-failed">{{ t('set.lan_exposed') }}</span>{% else %}<span class="badge ok">{{ t('set.local_only') }}</span>{% endif %}</dd>
         <dt>{{ t('set.uid') }}</dt><dd class="mono">uid={{ uid }} {% if uid == 0 %}<span class="badge st-failed">root</span>{% else %}<span class="badge ok">{{ t('set.non_root') }}</span>{% endif %}</dd>
         <dt>{{ t('set.data_dir') }}</dt><dd class="mono">{{ data_dir }}</dd>
         <dt>nmap raw socket</dt><dd>{{ t('yes') if raw else t('no') }}</dd>

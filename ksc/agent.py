@@ -21,7 +21,7 @@ import threading
 import time
 import uuid
 
-from . import VERSION, db, launch, nmap, runner, scope
+from . import VERSION, db, gate, launch, nmap, runner, scope
 
 TURN_TIMEOUT, SESSION_MAX, MAX_TURNS, MAX_CALLS, MAX_PENDING = 300, 3600, 20, 120, 5
 MIN_FREE_MB = 250  # one CLI process needs ~200 MB; refusing beats freezing a small VM
@@ -48,7 +48,8 @@ def _which(name):
 
 
 def _mcp_url():
-    return f"http://127.0.0.1:{os.environ.get('KSC_PORT', '8000')}/api/mcp"
+    host = gate.bind()  # a server on one address answers only there; one on every address also answers on loopback
+    return f"http://{gate.netloc({'0.0.0.0': '127.0.0.1', '': '127.0.0.1', '::': '::1'}.get(host, host), os.environ.get('KSC_PORT', '8000'))}/api/mcp"
 
 
 class Claude:
@@ -216,6 +217,7 @@ class _Live:
 
 _live: dict[str, _Live] = {}
 _lock = threading.RLock()
+_proposing = threading.Lock()
 
 
 def get(sid):
@@ -501,6 +503,11 @@ def shutdown():
 # ---------------------------------------------------------------- proposals
 def propose(s, diag, target, reason, expected):
     """Validated exactly like a real run, then parked until a person decides. Never executes."""
+    with _proposing:  # one after the other: the limit and the check for a repeated proposal look at the ones before
+        return _propose(s, diag, target, reason, expected)
+
+
+def _propose(s, diag, target, reason, expected):
     reason, expected = redact(reason)[:2000], redact(expected)[:1000]
     def no(code):
         event(s["id"], "action.refused", "agent", diagnostic=diag, target=target[:300], error=code, reason=reason[:500])
@@ -520,7 +527,8 @@ def propose(s, diag, target, reason, expected):
         _, t, argv, _, _ = launch.prepare({"id": s["project_id"]}, tid, target, opts)
     except (scope.ScopeError, nmap.OptionError) as e:
         return no(str(e))
-    aid = db.run("""INSERT INTO agent_actions(session_id,diag,tool,target,options,display,reason,expected,status,created) VALUES(?,?,?,?,?,?,?,?,'pending',?)""",
+    aid = db.run(f"""INSERT INTO agent_actions(id,session_id,diag,tool,target,options,display,reason,expected,status,created)
+                     VALUES({db.next_id('agent_actions')},?,?,?,?,?,?,?,?,'pending',?)""",
                  s["id"], diag, tid, target, json.dumps(opts), runner.display(argv), reason, expected, time.time())
     _set(s["id"], activity="proposing")
     event(s["id"], "action.proposed", "agent", action=aid, diagnostic=diag, target=target, command=runner.display(argv), reason=reason, expected=expected)
@@ -636,6 +644,7 @@ def record(sid):
 
 
 def delete_for_project(pid, actor):
+    db.keep_last_id("agent_actions")
     for s in db.q("SELECT id FROM agent_sessions WHERE project_id=?", pid):
         live = _live.get(s["id"])
         end(s["id"], "stopped", "project_deleted", actor)
@@ -677,7 +686,10 @@ SECRETS = [(re.compile(r"(?m)^SF(?:-Port|:).*(?:\nSF:.*)*"), "[service fingerpri
            (re.compile(rf"""(?i)({SECRET_TAIL}\\?["']\s*:\s*)(?!\\?["'])[^\s,}}\]]+"""), r"\1[redacted]"),
            (re.compile(rf"(?i)({SECRET_TAIL}\s*:\s*)(?!\\?[\"']).+"), r"\1[redacted]"),
            (re.compile(rf"(?i)({SECRET_TAIL}\\?[\"']?\s*=\s*)(?![\"']?\[redacted\])\S+"), r"\1[redacted]"),
-           (re.compile(r"\b(AKIA[0-9A-Z]{16}|gh[pousr]_\w{20,}|sk-[\w-]{20,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+)"), "[redacted]")]
+           (re.compile(r"(?i)\b([a-z][a-z0-9+.-]{1,20}://)[^\s/:@]{0,100}:[^\s/]{1,200}@"), r"\1[redacted]@"),  # name:password@ in an address
+           # a JWT: first make sure that this run of characters is followed by the other two parts, or a long run is read again from every start in it
+           (re.compile(r"(?<![\w-])(?=[\w-]+\.[\w-]{10,}\.[\w-])((?:[\w-]*?-)?)eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+"), r"\1[redacted]"),
+           (re.compile(r"\b(AKIA[0-9A-Z]{16}|gh[pousr]_\w{20,}|sk-[\w-]{20,})"), "[redacted]")]
 SENSITIVE = re.compile(rf"(?i){HEADER_NAME}|{SECRET_NAME}")
 
 

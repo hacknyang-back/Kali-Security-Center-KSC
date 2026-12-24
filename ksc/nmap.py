@@ -59,6 +59,8 @@ def build(target, opts: dict):
         add(["-sV"], "nmap.sV")
     if o["sC"]:
         add(["-sC"], "nmap.sC")
+    if o["sV"] or o["sC"]:  # both run scripts, and those follow a redirect to any host of the target's domain: without a name there is no domain
+        add(["-n"], "nmap.n")
     if o["O"]:
         add(["-O"], "nmap.O")
     if o["Pn"]:
