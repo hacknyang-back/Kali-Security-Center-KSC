@@ -1,9 +1,13 @@
 # 스크린샷 갤러리
 
-모든 이미지는 **현재 UI(HackNyang Design System 1.0.0 · Scout 블루)** 로 2026-12-15에 다시 찍었습니다(1440×900, `scripts/readme_shots.py`).
+두 시기의 그림이 있습니다(모두 1440×900, `scripts/readme_shots.py`).
 
-- **촬영 환경**: 이 저장소의 `main` 코드(촬영 당시 `1.5.0-dev`, 현재 v1.5.0)를 Kali Linux에서 실행한 로컬 인스턴스 두 개. 하나는 `127.0.0.1`만 범위로 둔 연습 프로젝트(로컬 연습 서버 `127.0.0.1:8099`·`:8443`에 nmap·웹 점검·sslscan·WhatWeb·Nikto·dumpcap을 실제로 실행하고, 저장소의 테스트용 샘플 파일을 가져옴), 다른 하나는 프로젝트가 없는 빈 인스턴스입니다.
-- 화면을 꾸미기 위해 넣은 데이터는 없습니다. 가져오기 화면의 숫자는 샘플 파일의 내용이고, 교육 샘플에는 SAMPLE 표시가 있습니다.
+- **`ksc-*` 24장은 v1.7.0**(공통 틀 HSF 1.3.0, 클래식 디자인)을 2026-12-24에 Ubuntu 24.04 시험 컴퓨터에서 찍었습니다. 프로젝트와 발견 사항은 화면을 보이려고 넣은 **예시 데이터**(문서용 주소)이고 어떤 대상도 점검하지 않았습니다. Kali가 아니라서 도구 설치 표시가 다릅니다.
+- **`scout-*`는 v1.5.0**(이전 틀)을 2026-12-15에 Kali Linux에서 찍은 것입니다. 실제 실행 결과가 필요한 화면이라 Kali에서 다시 찍을 때까지 그대로 둡니다. 아래 설명은 이 그림들의 것입니다.
+- 디자인 네 가지의 대시보드: [클래식](screenshots/design-classic.webp) · [엠버](screenshots/design-ember.webp) · [아레나](screenshots/design-arena.webp) · [한 화면](screenshots/design-dense.webp)
+
+- **`scout-*` 촬영 환경**: 이 저장소의 `main` 코드(촬영 당시 `1.5.0-dev`, 현재 v1.5.0)를 Kali Linux에서 실행한 로컬 인스턴스 두 개. 하나는 `127.0.0.1`만 범위로 둔 연습 프로젝트(로컬 연습 서버 `127.0.0.1:8099`·`:8443`에 nmap·웹 점검·sslscan·WhatWeb·Nikto·dumpcap을 실제로 실행하고, 저장소의 테스트용 샘플 파일을 가져옴), 다른 하나는 프로젝트가 없는 빈 인스턴스입니다.
+- `scout-*`에는 화면을 꾸미기 위해 넣은 데이터가 없습니다. 가져오기 화면의 숫자는 샘플 파일의 내용이고, 교육 샘플에는 SAMPLE 표시가 있습니다.
 - 호스트의 사설 IP는 가렸습니다. 이미지를 누르면 크게 볼 수 있습니다.
 - **v1.4.2 시점의 이전 UI 화면**은 [맨 아래 별도 구역](#v142-시점-증거-이전-ui)에 원래 그림 그대로 있습니다(`docs/screenshots/v1.4.2-evidence/`). 현재 UI 화면은 `ksc-*`·`scout-*` 파일이라 이름이 겹치지 않습니다.
 
@@ -12,14 +16,14 @@
 <table>
 <tr>
 <td width="50%" valign="top"><a href="screenshots/ksc-dashboard.webp"><img src="screenshots/ksc-dashboard.webp" alt="대시보드 · 프로젝트 없음" width="100%"></a><br><b>대시보드 · 프로젝트 없음</b><br><sub>Kali 시스템 상태와 Scout의 시작 안내. 데이터가 없으면 빈 상태 그대로 보여 줍니다.</sub></td>
-<td width="50%" valign="top"><a href="screenshots/ksc-dashboard-project.webp"><img src="screenshots/ksc-dashboard-project.webp" alt="대시보드 · 프로젝트" width="100%"></a><br><b>대시보드 · 프로젝트</b><br><sub>127.0.0.1 연습 프로젝트의 실제 실행·가져오기 결과.</sub></td>
+<td width="50%" valign="top"><a href="screenshots/ksc-dashboard-project.webp"><img src="screenshots/ksc-dashboard-project.webp" alt="대시보드 · 프로젝트" width="100%"></a><br><b>대시보드 · 프로젝트</b><br><sub>예시 데이터를 넣은 프로젝트.</sub></td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="screenshots/ksc-easy-center.webp"><img src="screenshots/ksc-easy-center.webp" alt="Easy Center" width="100%"></a><br><b>Easy Center</b><br><sub>상단 Scout 안내자 1개와 분야별 카드(기능 아이콘).</sub></td>
 <td width="50%" valign="top"><a href="screenshots/ksc-easy-scenario.webp"><img src="screenshots/ksc-easy-scenario.webp" alt="시나리오 단계" width="100%"></a><br><b>시나리오 단계</b><br><sub>네트워크 탐험 1단계.</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="screenshots/ksc-projects.webp"><img src="screenshots/ksc-projects.webp" alt="프로젝트·범위" width="100%"></a><br><b>프로젝트·범위</b><br><sub>범위가 127.0.0.1 하나인 연습 프로젝트.</sub></td>
+<td width="50%" valign="top"><a href="screenshots/ksc-projects.webp"><img src="screenshots/ksc-projects.webp" alt="프로젝트·범위" width="100%"></a><br><b>프로젝트·범위</b><br><sub>예시 프로젝트와 승인된 범위, 제외 항목.</sub></td>
 <td width="50%" valign="top"><a href="screenshots/ksc-projects-empty.webp"><img src="screenshots/ksc-projects-empty.webp" alt="프로젝트 없음" width="100%"></a><br><b>프로젝트 없음</b><br><sub>빈 상태의 Scout 안내.</sub></td>
 </tr>
 <tr>
@@ -31,7 +35,7 @@
 <td width="50%" valign="top"><a href="screenshots/ksc-evidence-trail.webp"><img src="screenshots/ksc-evidence-trail.webp" alt="근거 흐름" width="100%"></a><br><b>근거 흐름</b><br><sub>대상 → 최초 탐지 작업 → 기록된 근거 → 상태 변경 → 재검사. 저장된 연결만 보여 줍니다.</sub></td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="screenshots/ksc-principle-card.webp"><img src="screenshots/ksc-principle-card.webp" alt="학습 카드" width="100%"></a><br><b>학습 카드</b><br><sub>"이 프로젝트에서 발견된 위치"는 실제 데이터입니다.</sub></td>
+<td width="50%" valign="top"><a href="screenshots/ksc-principle-card.webp"><img src="screenshots/ksc-principle-card.webp" alt="학습 카드" width="100%"></a><br><b>학습 카드</b><br><sub>"이 프로젝트에서 발견된 위치"는 이 프로젝트의 자산에서 옵니다(그림은 예시 데이터).</sub></td>
 <td width="50%" valign="top"><a href="screenshots/ksc-learning-center.webp"><img src="screenshots/ksc-learning-center.webp" alt="교육센터" width="100%"></a><br><b>교육센터</b><br><sub>개념·포트·도구·취약점 카드.</sub></td>
 </tr>
 <tr>

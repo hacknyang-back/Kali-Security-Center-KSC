@@ -1,6 +1,6 @@
 {
 "ui.skip": ["본문으로 건너뛰기", "Skip to content"],
-"ui.rail": ["사이드바 접기/펼치기", "Collapse or expand the sidebar"],
+"dash.unfinished": ["실패했거나 덜 끝난 검사", "Checks that failed or are incomplete"],
 "ui.copied": ["클립보드에 복사했습니다.", "Copied to the clipboard."],
 "ui.net_error": ["KSC 서버에 연결할 수 없습니다. ./run.sh가 실행 중인지 확인한 뒤 다시 시도하세요.", "Cannot reach the KSC server. Check that ./run.sh is running, then try again."],
 "ui.server_error": ["서버가 요청을 처리하지 못했습니다. 작업 이력·감사 화면과 터미널 로그를 확인하세요.", "The server could not process the request. Check Audit & History and the terminal log."],

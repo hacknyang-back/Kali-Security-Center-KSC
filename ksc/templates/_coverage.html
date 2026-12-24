@@ -1,6 +1,6 @@
 {# expects `coverage` (reports.coverage) and `m`: only runs that were recorded, never a "not run" row #}
 {% if coverage %}<p class="help" style="margin-top:0">{{ t('cov.help') }}</p>
-<div class="table-wrap"><table><thead><tr><th>{{ t('job.target') }}</th><th>{{ t('job.tool') }}</th><th class="num">{{ t('cov.runs') }}</th><th>{{ t('cov.last') }}</th><th>{{ t('cov.outcome') }}</th><th>{{ t('cov.last_ok') }}</th></tr></thead><tbody>
+<div class="hn-table-wrap table-wrap"><table class="hn-table"><thead><tr><th>{{ t('job.target') }}</th><th>{{ t('job.tool') }}</th><th class="num">{{ t('cov.runs') }}</th><th>{{ t('cov.last') }}</th><th>{{ t('cov.outcome') }}</th><th>{{ t('cov.last_ok') }}</th></tr></thead><tbody>
 {% for c in coverage %}<tr><td class="mono" style="overflow-wrap:anywhere;min-width:10rem">{{ c.target }}</td><td>{{ c.tool }}</td><td class="num">{{ c.runs }}</td>
   <td><a href="/jobs/{{ c.last_job }}">#{{ c.last_job }}</a> {{ m.status(c.last_status) }}<div class="help nowrap" style="margin:0">{{ fmt_ts(c.last_time) }}</div></td>
   <td>{{ m.outcome_badge(c.outcome) }}</td><td>{% if c.last_success_job %}<a href="/jobs/{{ c.last_success_job }}">#{{ c.last_success_job }}</a>{% else %}-{% endif %}</td></tr>{% endfor %}

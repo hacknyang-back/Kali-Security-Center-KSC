@@ -1,0 +1,61 @@
+/* KSC's own parts in the Dense look (static/hn/dist/skins/dense.css does the shared frame). Fetched only by who chose Dense.
+   Looks only: the same page, nothing hidden. The dashboard is one sheet of cells divided by lines that fills the window: a list
+   longer than its cell scrolls inside the cell, and a window that is too small scrolls as a whole. */
+:root[data-skin="dense"] {
+  .hn-main { background: var(--hn-bg-panel); } .hn-page { padding: 0 12px 16px; }
+  .page-head { align-items: center; min-height: 36px; margin: 0 -12px 10px; padding: 3px 12px; border-bottom: 1px solid var(--hn-line); } .page-head h1 { margin: 0; font-size: 16px; line-height: 24px; } .page-head .grow p { margin: 0; max-width: none; font-size: 12px; } .page-head .crumb { margin: 0; }
+  .card { --card-py: .55rem; --card-px: 10px; border: 1px solid var(--hn-line); } :not(.grid, .split) > .card + .card { margin-top: 10px; } .grid, .split { gap: 10px; }
+  .card > :is(.card-head:first-child, input[type=hidden]:first-child + .card-head) { min-height: 30px; margin-bottom: .5rem; } .card-head :is(h2, h3) { font-size: 13px; font-weight: 700; } .card-head .btn.sm { height: 24px; }
+  .section-title { margin-bottom: 8px; } .section-title h2 { font-size: 14px; }
+  .ai-mode.on { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
+  .field { margin-bottom: .6rem; } .alert { padding: .45rem .7rem; margin-bottom: 10px; box-shadow: none; }
+  /* what is running and what stops it stay loud on a small sheet */
+  .st-running { box-shadow: inset 3px 0 0 var(--low); } [data-job-cancel] { background: var(--crit); border-color: var(--crit); color: #fff; } [data-job-cancel]:hover { background: var(--crit) !important; filter: brightness(1.1); }
+}
+:root[data-skin="dense"][data-theme="dark"] [data-job-cancel] { color: #1b0508; }
+/* KSC's parts in the dark frame take the frame's colours (their aliases were resolved on <html>) */
+:root[data-skin="dense"] :is(.hn-topbar, .hn-statusbar) {
+  --surface: var(--hn-bg-surface); --surface-2: var(--hn-bg-muted); --surface-3: var(--hn-bg-muted); --field: var(--hn-bg-muted); --border: var(--hn-line); --border-strong: var(--hn-line-strong); --text: var(--hn-text); --muted: var(--hn-text-2); --faint: var(--hn-text-3);
+  --primary: var(--hn-brand); --primary-text: var(--hn-brand-text); --ok: var(--hn-ok); --warn: var(--hn-warn); --accent: #57dfa4; --shadow: none;
+  .proj-select, .proj-select select { height: 30px; } .proj-select option { background: #23272e; color: #f1f3f6; }
+}
+
+:root[data-skin="dense"] .hn-page:has(> .d-board) { padding: 0; background: var(--hn-line); }
+:root[data-skin="dense"] .hn-page:has(> .d-board) > .page-head { margin: 0 0 1px; background: var(--surface); border: 0; .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; } .crumb { display: none; } .btn { height: 28px; } }
+:root[data-skin="dense"] .d-board {
+  .card, [data-verdict] { border: 0; margin: 0 0 1px !important; } .grid, .split { gap: 1px; margin: 0 !important; } .section-title, [data-sysmon] { margin: 0 !important; } .section-title { padding: 4px 10px; background: var(--surface); } .section-title + .grid { border-top: 1px solid var(--hn-line); }
+  .posture > * { padding: 5px 12px 6px; gap: 0; } .posture .p-val { font-size: 22px; line-height: 26px; } .posture .p-sub, .posture .p-label { font-size: 12px; } .p-risk:not(.zero) { background: var(--crit-bg); } .p-risk:not(.zero) .p-sub { color: var(--text); }
+  .hbar { grid-template-columns: minmax(0, 1.5fr) minmax(16px, 1fr) 28px; margin: 0; font-size: 12px; min-height: 19px; } .help { font-size: 12px; margin-top: 3px; } .hn-table :is(th, td) { padding: 3px 10px; font-size: 12px; } .table-wrap { border: 0; margin: 0 -10px; border-radius: 0; }
+  .donut { width: 92px; height: 92px; } .donut-wrap { gap: 10px; } .legend.col { flex: 1; gap: 0; min-width: 0; font-size: 12px; margin: 0; }
+  .metric { gap: 2px; } .metric-ic { width: 18px; height: 18px; border-radius: 3px; } .metric-val { font-size: 18px; } .spark { height: 30px; } .metric .sub { font-size: 12px; } .disk-row { font-size: 12px; gap: 0 6px; }
+  dl.kv { font-size: 12px; gap: 1px 10px; } .cores { gap: 2px; } .core { grid-template-columns: 2.3rem 1fr 2.6rem; font-size: 12px; } .job-line { padding: 3px 6px; margin-bottom: 3px; border-radius: 3px; font-size: 12px; }
+  .topo-legend { margin: 3px 0; font-size: 12px; gap: 0 12px; }
+}
+@media (min-width: 1181px) {
+  :root[data-skin="dense"] .hn-page:has(> .d-board) { display: flex; flex-direction: column; min-height: 100%; > .page-head { flex: none; } }
+  :root[data-skin="dense"] .d-board:not(:has(> .start)) {
+    flex: 1 0 auto; height: 0; min-height: 680px; display: grid; gap: 1px; grid-template-columns: repeat(48, minmax(0, 1fr)); grid-template-rows: max-content max-content minmax(150px, 1.1fr) minmax(185px, 1.4fr) minmax(100px, .8fr) minmax(100px, .8fr);
+    > .grid, > .split, [data-sysmon], [data-sysmon] > .grid { display: contents; }
+    .card, [data-verdict], .section-title { margin: 0 !important; min-height: 0; min-width: 0; }
+    > .section-title { grid-area: 1 / 1 / auto / span 15; flex-wrap: nowrap; h2 { min-width: 0; white-space: nowrap; overflow: hidden; } .sys-host { overflow: hidden; text-overflow: ellipsis; } } .d-verdict { grid-area: 1 / 16 / auto / -1; display: grid; }
+    .posture { grid-area: 2 / 1 / auto / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); } .posture > * { border-bottom: 0; }
+    .d-sev { grid-area: 3 / 1 / auto / span 10; } .d-remed { grid-area: 3 / 11 / auto / span 9; } .d-find { grid-area: 3 / 20 / auto / span 17; } .d-run { grid-area: 3 / 37 / auto / -1; }
+    .d-topo { grid-area: 4 / 1 / auto / span 16; } .d-risk { grid-area: 4 / 17 / auto / span 11; } .d-ports { grid-area: 4 / 28 / auto / span 7; } .d-jobs { grid-area: 4 / 35 / auto / -1; }
+    .d-cov { grid-area: 5 / 1 / auto / span 15; } [data-sysmon] > .section-title { grid-area: 5 / 16 / auto / span 6; flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 2px; h2 { flex: none; flex-wrap: wrap; gap: 0 6px; min-width: 0; } }
+    .d-cpu { grid-area: 5 / 22 / auto / span 7; } .d-mem { grid-area: 5 / 29 / auto / span 6; } .d-disk { grid-area: 5 / 35 / auto / span 7; } .d-net { grid-area: 5 / 42 / auto / -1; }
+    .d-flow { grid-area: 6 / 1 / auto / span 13; } .d-info { grid-area: 6 / 14 / auto / span 10; } .d-cores { grid-area: 6 / 24 / auto / span 6; } .d-if { grid-area: 6 / 30 / auto / span 10; } .d-tools { grid-area: 6 / 40 / auto / -1; }
+    /* a cell scrolls inside; its head stays */
+    .card:not(.posture) { overflow: auto; padding: 0 10px 4px; scrollbar-width: thin; } .card > :is(.card-head:first-child, input[type=hidden]:first-child + .card-head) { position: sticky; top: 0; z-index: 2; min-height: 26px; margin: 0 -10px 3px; padding: 1px 10px; flex-wrap: nowrap; background: var(--hn-bg-head); border-bottom: 1px solid var(--hn-line); }
+    .card.metric { padding-top: 4px; } .thead th { top: 26px; } .table-wrap { overflow: visible; } .hn-table thead th { top: 26px; }
+    .d-topo { display: flex; flex-direction: column; } .d-topo .topo { flex: 1 0 130px; min-height: 0; aspect-ratio: auto; border: 0; } .topo-legend { margin-top: 8px; gap: 0 8px; } .d-ports .hbar { grid-template-columns: auto minmax(8px, 1fr) 14px; gap: 6px; }
+    /* the map is drawn at about half size here: larger letters, so that the addresses stay readable */
+    .topo text { font-size: 19px !important; } .topo .lbl { font-size: 17px !important; } .topo g text:not(:first-of-type) { transform: translateY(6px); } .topo g text.lbl { transform: translateY(11px); }
+    .hn-table :is(th, td) { padding: 3px 7px; } .hbar > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hbar .mtag { white-space: nowrap; } .d-tools .hbar { grid-template-columns: minmax(0, 3.4fr) minmax(10px, 1fr) 30px; gap: 4px; } .d-tools .hbar .mtag { white-space: normal; }
+    .d-jobs .hn-table td:last-child { min-width: 7.6em; white-space: normal !important; } .d-jobs .ellipsis { max-width: 96px !important; } .d-risk td:nth-child(2) { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .job-line { flex-wrap: wrap; gap: 2px 6px; } .job-line .mono { min-width: 9em; } .disk-row { grid-template-columns: minmax(0, auto) 1fr; }
+    .phases li { font-size: 12px; gap: 1px; } .phases li span { width: 20px; height: 20px; font-size: 12px; border-width: 1.5px; } .phases li:not(:last-child)::after { top: 10px; left: calc(50% + 11px); right: calc(-50% + 11px); }
+  }
+}
+@media (min-width: 1181px) and (max-width: 1439px) {
+  :root[data-skin="dense"] .d-board { .metric-ic { display: none; } .metric-val { font-size: 16px; } .card-head :is(h2, h3) { font-size: 12px; } }
+  :root[data-skin="dense"]:lang(en) .d-board .phases { min-width: 560px; }  /* long names: the cell scrolls sideways instead of printing them over each other */
+}

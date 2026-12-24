@@ -48,8 +48,61 @@ def test_shell_renders_and_csp_unchanged(client):
     csp = r.headers["content-security-policy"]
     assert "script-src 'self'" in csp and "default-src 'self'" in csp and "unsafe-eval" not in csp
     assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html), "inline scripts would break the CSP"
-    client.cookies.set("nav", "mini")
+    # the menu, the project with its scope, and the sign-out form are in the page itself: they work before (and without) the shared frame
+    plain = html[html.index("data-plain"):html.index("data-shell")]
+    assert plain.count("<a href=") >= 25 and 'data-logout' in plain and 'name="csrf"' in plain and "data-version" in plain
+
+
+def test_every_screen_shows_the_scope_of_the_selected_project(client):
+    from ksc import db, scope
+    pid = db.run("INSERT INTO projects(name,created) VALUES('scope-chip',0)")
+    client.cookies.set("project", str(pid))
     try:
-        assert 'class="nav-mini"' in client.get("/").text
+        assert 'class="scope-n none"' in client.get("/tools").text
+        scope.add_entry(pid, "127.0.0.1")
+        html = client.get("/tools").text
+        assert f'class="scope-n" href="/projects/{pid}"' in html and "<b>1</b></a>" in html
     finally:
-        client.cookies.delete("nav")
+        client.cookies.delete("project")
+        db.run("DELETE FROM projects WHERE id=?", pid)
+
+
+def test_dashboard_verdict_waits_for_the_first_finished_check(client):
+    """While the first check is still running nothing has been checked yet: "not confirmed", never "everything is normal"."""
+    from ksc import db, scope
+    pid = db.run("INSERT INTO projects(name,created) VALUES('verdict-first',0)")
+    client.cookies.set("project", str(pid))
+    states = lambda: [s for s, _ in re.findall(r'<li data-state="(\w+)" data-value="(\d+)"', client.get("/").text)]
+    run = lambda st: db.run("INSERT INTO jobs(project_id,tool,target,status,created) VALUES(?,'nmap','127.0.0.1',?,1)", pid, st)
+    try:
+        scope.add_entry(pid, "127.0.0.1")
+        run("cancelled")
+        assert states() == ["ok", "unknown", "warn", "ok"]
+        run("running")  # the same check again: the row now says "running" and hides the cancelled one
+        assert states() == ["ok", "unknown", "unknown", "ok"]
+        run("success")
+        assert states() == ["ok", "ok", "ok", "ok"]
+        run("running")  # an earlier run did finish, so its result still stands
+        assert states() == ["ok", "ok", "ok", "ok"]
+    finally:
+        client.cookies.delete("project")
+        db.run("DELETE FROM jobs WHERE project_id=?", pid)
+        db.run("DELETE FROM projects WHERE id=?", pid)
+
+
+def test_dashboard_verdict_never_calls_an_unchecked_project_ok(client):
+    from ksc import db, scope
+    pid = db.run("INSERT INTO projects(name,created) VALUES('verdict',0)")
+    client.cookies.set("project", str(pid))
+    states = lambda: re.findall(r'<li data-state="(\w+)" data-value="(\d+)"', client.get("/").text)
+    try:
+        assert [s for s, _ in states()] == ["warn", "unknown", "unknown", "ok"]  # no scope, nothing has run
+        scope.add_entry(pid, "127.0.0.1")
+        db.run("INSERT INTO jobs(project_id,tool,target,status,created) VALUES(?,'nmap','127.0.0.1','failed',1)", pid)
+        db.run("INSERT INTO findings(project_id,target,source_tool,title,severity,status,dedup_key) VALUES(?,'127.0.0.1','nuclei','x','critical','confirmed','v1')", pid)
+        got = states()
+        assert got[0] == ("ok", "1") and got[1] == ("crit", "1") and got[2] == ("warn", "1")
+    finally:
+        client.cookies.delete("project")
+        db.run("DELETE FROM jobs WHERE project_id=?", pid)
+        db.run("DELETE FROM projects WHERE id=?", pid)

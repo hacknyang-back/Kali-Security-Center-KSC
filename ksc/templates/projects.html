@@ -3,25 +3,25 @@
 {% block content %}
 <div class="page-head"><div class="grow"><h1>{{ t('nav.projects') }}</h1><p>{{ t('projects.desc') }}</p></div></div>
 <div class="split">
-  <div class="card">
+  <div class="hn-panel card">
     {% if rows %}
-    <div class="table-wrap" data-grid><table>
+    <div class="hn-table-wrap table-wrap" data-grid><table class="hn-table">
       <thead><tr><th>{{ t('project.name') }}</th><th>{{ t('project.purpose') }}</th><th class="num">{{ t('scope') }}</th><th class="num">{{ t('kpi.assets') }}</th><th class="num">{{ t('findings.open') }}</th><th class="num">{{ t('kpi.jobs') }}</th><th>{{ t('project.status') }}</th></tr></thead>
       <tbody>{% for p in rows %}<tr{% if project and p.id == project.id %} aria-current="true"{% endif %}>
         <td><a href="/projects/{{ p.id }}"><b>{{ p.name }}</b></a><div class="help">{{ fmt_ts(p.created) }}</div></td>
         <td class="ellipsis">{{ p.purpose or '-' }}</td><td class="num">{{ p.scope_n }}</td><td class="num">{{ p.assets_n }}</td><td class="num" data-open="{{ p.findings_n }}">{{ p.findings_n }}</td><td class="num">{{ p.jobs_n }}</td>
-        <td><span class="badge {{ 'ok' if p.status == 'active' else 'sev-info' }}">{{ t('pstatus.' ~ p.status) }}</span></td></tr>{% endfor %}
+        <td><span class="hn-badge badge {{ 'ok' if p.status == 'active' else 'sev-info' }}">{{ t('pstatus.' ~ p.status) }}</span></td></tr>{% endfor %}
       </tbody></table></div>
     {% else %}{{ m.empty(t('projects.empty'), t('projects.empty.desc'), 'hack', mascot=True) }}{% endif %}
   </div>
   <div>
-    <form class="card" method="post" action="/projects">
+    <form class="hn-panel card" method="post" action="/projects">
       <input type="hidden" name="csrf" value="{{ sess.csrf }}">
-      <div class="card-head">{{ m.icon('plus') }}<h2>{{ t('project.new') }}</h2></div>
+      <div class="hn-panel-head card-head">{{ m.icon('plus') }}<h2>{{ t('project.new') }}</h2></div>
       <div class="field"><label for="pn">{{ t('project.name') }}</label><input id="pn" type="text" name="name" maxlength="100" required placeholder="{{ t('project.name.ph') }}"></div>
       <div class="field"><label for="pp">{{ t('project.purpose') }}</label><input id="pp" type="text" name="purpose" maxlength="300" placeholder="{{ t('project.purpose.ph') }}"></div>
       <div class="field"><label for="pd">{{ t('project.description') }}</label><textarea id="pd" name="description" maxlength="2000"></textarea></div>
-      <button class="btn primary">{{ t('create') }}</button>
+      <button class="hn-btn btn primary">{{ t('create') }}</button>
     </form>
     {% call m.principle_card(t('projects.learn.title')) %}<p>{{ t('projects.learn.body') }}</p><ul>{% for k in ['1','2','3'] %}<li>{{ t('projects.learn.p' ~ k) }}</li>{% endfor %}</ul>{% endcall %}
   </div>

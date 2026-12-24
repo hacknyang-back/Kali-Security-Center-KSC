@@ -1,6 +1,6 @@
 {% set mx = (s.protocols | map(attribute=1) | max) if s.protocols else 1 %}
-<dl class="kv"><dt>{{ t('tr.packets') }}</dt><dd>{{ s.packets }}{% if s.truncated %} <span class="badge warn">{{ t('tr.truncated') }}</span>{% endif %}</dd><dt>{{ t('tr.bytes') }}</dt><dd>{{ s.bytes }}</dd>
-  <dt>{{ t('tr.duration') }}</dt><dd>{{ s.duration }} s</dd><dt>{{ t('evd.integrity') }}</dt><dd>{% if s.integrity_ok %}<span class="badge ok">{{ t('evd.verify_ok') }}</span>{% else %}<span class="badge st-failed">{{ t('evd.verify_bad') }}</span>{% endif %}</dd></dl>
+<dl class="kv"><dt>{{ t('tr.packets') }}</dt><dd>{{ s.packets }}{% if s.truncated %} <span class="hn-badge badge warn">{{ t('tr.truncated') }}</span>{% endif %}</dd><dt>{{ t('tr.bytes') }}</dt><dd>{{ s.bytes }}</dd>
+  <dt>{{ t('tr.duration') }}</dt><dd>{{ s.duration }} s</dd><dt>{{ t('evd.integrity') }}</dt><dd>{% if s.integrity_ok %}<span class="hn-badge badge ok">{{ t('evd.verify_ok') }}</span>{% else %}<span class="hn-badge badge st-failed">{{ t('evd.verify_bad') }}</span>{% endif %}</dd></dl>
 <div class="grid g2" style="margin-top:.8rem;align-items:start">
   <div><h3>{{ t('tr.protocols') }}</h3>
     {% for p, n in s.protocols %}<div class="row" style="gap:.5rem;margin:.2rem 0"><span class="mono" style="width:7rem">{{ p }}</span>
@@ -14,6 +14,6 @@
     <p class="help learn-only">{{ t('tr.visible.help') }}</p></div>
 </div>
 <h3 style="margin-top:.8rem">{{ t('tr.flows') }}</h3>
-<div class="table-wrap" data-grid><table><thead><tr><th>A</th><th></th><th>B</th><th>{{ t('tr.packets') }}</th><th>{{ t('tr.bytes') }}</th><th>{{ t('tr.protocols') }}</th></tr></thead><tbody>
+<div class="hn-table-wrap table-wrap" data-grid><table class="hn-table"><thead><tr><th>A</th><th></th><th>B</th><th>{{ t('tr.packets') }}</th><th>{{ t('tr.bytes') }}</th><th>{{ t('tr.protocols') }}</th></tr></thead><tbody>
 {% for c in s.conversations %}<tr><td class="mono">{{ c.a }}</td><td>⇄</td><td class="mono">{{ c.b }}</td><td>{{ c.packets }}</td><td>{{ c.bytes }}</td><td>{% for p in c.protos %}<span class="chip">{{ p }}</span> {% endfor %}</td></tr>{% endfor %}
 </tbody></table></div>

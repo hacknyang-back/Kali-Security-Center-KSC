@@ -13,12 +13,12 @@
 
 {% if not project %}
 <div class="alert demo">{{ m.icon('cap') }}<div class="grow"><b>{{ t('easy.noproj') }}</b><span>{{ t('easy.noproj.d') }}</span></div>
-  <form method="post" action="/projects"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="name" value="{{ t('easy.lab_name') }}"><input type="hidden" name="purpose" value="{{ t('easy.lab_purpose') }}"><input type="hidden" name="next" value="/easy/network"><button class="btn primary sm">{{ m.icon('play','sm') }} {{ t('easy.start_lab') }}</button></form></div>
+  <form method="post" action="/projects"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><input type="hidden" name="name" value="{{ t('easy.lab_name') }}"><input type="hidden" name="purpose" value="{{ t('easy.lab_purpose') }}"><input type="hidden" name="next" value="/easy/network"><button class="hn-btn btn primary sm">{{ m.icon('play','sm') }} {{ t('easy.start_lab') }}</button></form></div>
 {% else %}{{ m.safe_lab_notice() }}{% endif %}
 
 <div class="easy-grid">
 {% for s in scenarios %}{% set pg = prog.get(s.id) %}{% set ndone = (pg.done | length) if pg else 0 %}
-  <a class="card scen" href="/easy/{{ s.id }}">
+  <a class="hn-panel card scen" href="/easy/{{ s.id }}">
     <div class="scen-top"><span class="scen-ico">{{ m.icon(s.icon) }}</span></div>
     <h2>{{ L(s.title) }}</h2>
     <p>{{ L(s.tagline) }}</p>

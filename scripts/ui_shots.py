@@ -35,6 +35,7 @@ def main():
         pg.goto(URL + "/login"); pg.fill("#p", os.environ["KSC_PASS"]); pg.click("button.btn.primary"); pg.wait_for_url(URL + "/")
         for lang, theme, w, names in SETS:
             ctx.add_cookies([{"name": "lang", "value": lang, "url": URL}, {"name": "theme", "value": theme, "url": URL}])
+            ctx.add_init_script(f"localStorage.setItem('ksc.theme','{theme}')")
             pg.set_viewport_size({"width": w, "height": 900 if w > 600 else 860})
             for n in names:
                 pg.goto(URL + PAGES[n]); pg.wait_for_timeout(2600 if n == "dashboard" else 500)  # dashboard: two monitor samples

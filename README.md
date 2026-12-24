@@ -1,6 +1,6 @@
 <div align="center">
 
-**KSC 공식 저장소, 최신 정식 버전 v1.6.1**
+**KSC 공식 저장소, 최신 정식 버전 v1.7.0**
 
 <img src="docs/screenshots/scout-banner.webp" alt="HackNyang KSC Scout — Kali Security Center" width="100%">
 
@@ -15,7 +15,7 @@
 ![Port 8001](https://img.shields.io/badge/Port-8001-blue)
 ![Language](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-English-8957e5)
 ![Education](https://img.shields.io/badge/%EC%8B%A4%EC%8A%B5%C2%B7%EA%B5%90%EC%9C%A1-HackNyang-f59e0b)
-![Version](https://img.shields.io/badge/version-v1.6.1-2ea44f)
+![Version](https://img.shields.io/badge/version-v1.7.0-2ea44f)
 
 [빠른 시작](#빠른-시작) · [핵심 기능](#핵심-기능) · [화면 둘러보기](#화면-둘러보기) · [Easy Center](#easy-center--안내를-따라-하는-실습) · [승인 범위](#프로젝트승인-범위-기반-보안-구조) · [Security & Trust](#security-assurance--trust-center) · [AI 탑승](#ai-agent-boarding) · [개발 진행도](#개발-진행도) · [설치](#빠른-시작) · [문서](#문서)
 
@@ -25,11 +25,11 @@
 
 **HackNyang KSC Scout**(Kali Security Center, 마스코트 Scout)는 **허가된 대상**을 점검하고, 결과의 의미와 조치 방법까지 익히는 로컬 웹 콘솔입니다. 실행 전에 실제 명령어와 옵션 설명을 보여 주고, 발견 사항을 조치·재검증·보고서로 이어 줍니다. KSC 자체가 하나의 살아 있는 정보보안 교재를 목표로 합니다.
 
-> **최신 정식 버전은 v1.6.1(2026-12-23)입니다.** 보안 점검에서 찾은 약점 24개를 고쳤습니다([달라진 것](#v161에서-달라진-것) · [점검 기록](docs/security/2026-12-23-cloudflare-security-audit.md)). 자동 테스트를 통과했고 실제 도구로도 확인했지만, **Kali에서는 아직 확인하지 않았습니다**. 무엇을 확인했고 무엇이 남았는지는 [검증 범위](#이번-버전의-검증-범위-v161-2026-12-23)와 [사람이 확인할 것](docs/TO_VERIFY.md)에 있습니다.
+> **최신 정식 버전은 v1.7.0(2026-12-25)입니다.** 화면을 HackNyang 공통 틀로 옮기고 디자인 네 가지를 넣었습니다([달라진 것](#v170에서-달라진-것)). 진단, 범위 검증, 로그인은 보안 점검에서 찾은 약점 24개를 고친 v1.6.1과 같습니다([점검 기록](docs/security/2026-12-23-cloudflare-security-audit.md)). 자동 테스트는 nmap이 필요한 5개를 빼고 통과했고, v1.6.1에서 실제 도구로도 확인했지만, **Kali에서는 아직 확인하지 않았습니다**. 무엇을 확인했고 무엇이 남았는지는 [검증 범위](#검증-범위-v170-2026-12-24)와 [사람이 확인할 것](docs/TO_VERIFY.md)에 있습니다.
 
 <a href="docs/screenshots/ksc-dashboard.webp"><img src="docs/screenshots/ksc-dashboard.webp" alt="KSC 대시보드 — Kali 시스템 상태와 Scout 시작 안내" width="100%"></a>
 
-<sub>Kali Linux에서 실행한 최신 대시보드(프로젝트가 없는 빈 상태 그대로). 호스트의 사설 IP는 가렸습니다.</sub>
+<sub>v1.7.0 대시보드(프로젝트가 없는 빈 상태 그대로, 시험 컴퓨터는 Ubuntu 24.04). 컴퓨터 이름과 사설 IP는 가렸습니다.</sub>
 
 ## 핵심 기능
 
@@ -41,12 +41,22 @@
 | 🧰 | **Tool Discovery** | 도구 96개 검색·필터, 10쌍 비교, 설치 상태 감지. OSINT 웹 서비스 8종(urlscan.io·Netlas·Epieos·WhatsMyName·Forensically·Blacklight·GrayHatWarfare·Overpass Turbo)은 **링크와 학습 자료만** 제공하며 KSC가 실행하거나 조회하지 않습니다 |
 | 🔁 | **재검증 신뢰성 · 근거 흐름** | 끝까지 성공했고 원래 탐지 범위를 포함하는 재검사만 "재검증: 재현 안 됨"으로 바꿉니다. 실패·범위가 다른 재검사는 "판단 보류"로 남깁니다. 발견 사항마다 탐지 신뢰도와 상태를 따로 표시하고, 근거 흐름(대상 → 최초 탐지 작업·명령 → 기록된 근거 → 상태 변경 → 재검사)은 저장된 기록만 보여 줍니다. 대시보드·보고서에는 실행 기록으로 만든 검사 범위(coverage)가 들어갑니다 |
 | 🤖 | **AI 탑승 센터** | 이 컴퓨터에 설치·로그인된 Claude Code 또는 Codex를 분석가로 태웁니다. AI는 실제 관측 데이터를 읽고 진단을 **제안**만 하며, 실행은 사람이 승인할 때만 일어납니다. AI 세션이 없으면 사용자 모드로 기존과 똑같이 동작합니다. |
-| 🎨 | **통일된 교육형 UI** | HackNyang Design System 1.0.0(LAC v1.1.0 패키지를 원본 그대로 배치) 기반 라이트·다크 테마, 제품군 안에서 KSC를 구분하는 **Scout 블루**, 한국어·English, 원리 카드·단계 안내·안전 실습 안내·도구 지원 형태 배지 |
+| 🎨 | **골라 쓰는 화면** | HackNyang 공통 틀(HSF 1.3.0)의 디자인 네 가지(클래식 · 엠버 · 아레나 · 한 화면)와 라이트·다크, 제품군 안에서 KSC를 구분하는 **Scout 블루**, 한국어·English, 원리 카드·단계 안내·안전 실습 안내·도구 지원 형태 배지 |
 | 🔍 | **Security & Trust** | 이 프로그램 자체의 보안 검사 결과·수정 이력·미검증 항목을 앱 안에서 확인(관리 → 보안 검증) |
+
+## 디자인 네 가지
+
+| 클래식 (기본) | 엠버 |
+| --- | --- |
+| ![클래식 대시보드](docs/screenshots/design-classic.webp) | ![엠버 대시보드](docs/screenshots/design-ember.webp) |
+| **아레나**: 게임 화면 같은 판과 큰 숫자 | **한 화면**: 스크롤 없이 모든 상태를 한 장에 |
+| ![아레나 대시보드](docs/screenshots/design-arena.webp) | ![한 화면 대시보드](docs/screenshots/design-dense.webp) |
+
+<sub>그림의 자산과 발견 사항은 화면을 보여 주려고 넣은 예시이고, 실제로 점검한 결과가 아닙니다. 구조: [공통 틀 적용 기록](docs/design/HSF.md)</sub>
 
 ## 화면 둘러보기
 
-> **촬영 환경** · 이미지는 v1.5.0을 Kali Linux에서 실행해 촬영했습니다(1440×900, `scripts/readme_shots.py`). v1.6.1은 배치가 같고 일부 문구와 숫자 표시만 다릅니다. 데이터가 있는 화면은 `127.0.0.1`만 범위로 둔 연습 프로젝트에서 로컬 연습 서버 두 개(127.0.0.1:8099, 8443)에 실제로 실행한 결과와 저장소의 테스트용 샘플 파일을 가져온 결과입니다. "프로젝트 없음" 화면은 빈 인스턴스에서 찍었습니다. 호스트의 사설 IP는 가렸습니다. 이미지를 누르면 크게 볼 수 있습니다.
+> **촬영 환경** · v1.7.0의 클래식 디자인을 **Ubuntu 24.04 시험 컴퓨터**에서 찍었습니다(1440×900, `scripts/readme_shots.py`). Kali가 아니라서 도구 설치 표시가 Kali와 다릅니다. 프로젝트, 자산, 발견 사항은 화면을 보이려고 넣은 **예시 데이터**(문서용 주소 `192.0.2.0/24`, `198.51.100.0/24`)이고 어떤 대상도 점검하지 않았습니다. 다른 화면은 [스크린샷 갤러리](docs/SCREENSHOTS.md)에 있습니다.
 
 <table>
 <tr>
@@ -63,7 +73,7 @@
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="docs/screenshots/ksc-ai-center.webp"><img src="docs/screenshots/ksc-ai-center.webp" alt="AI 탑승 센터" width="100%"></a><br><b>AI 탑승 센터</b><br><sub>사용자 모드 · AI 모드 · 설치·로그인 상태 감지</sub></td>
-<td width="50%" valign="top"><a href="docs/screenshots/ksc-dashboard-project.webp"><img src="docs/screenshots/ksc-dashboard-project.webp" alt="대시보드(프로젝트)" width="100%"></a><br><b>대시보드 · 프로젝트</b><br><sub>127.0.0.1 연습 프로젝트의 실제 실행·가져오기 결과</sub></td>
+<td width="50%" valign="top"><a href="docs/screenshots/ksc-dashboard-project.webp"><img src="docs/screenshots/ksc-dashboard-project.webp" alt="대시보드(프로젝트)" width="100%"></a><br><b>대시보드 · 프로젝트</b><br><sub>예시 데이터를 넣은 프로젝트. 맨 위 판정이 범위, 위험, 덜 끝난 검사를 알립니다</sub></td>
 </tr>
 </table>
 
@@ -164,6 +174,7 @@ KSC_PORT=8001 ./run.sh
 | 다시 실행 | `KSC_PORT=8001 ./run.sh` |
 | 재시작 | `KSC_PORT=8001 ./run.sh --restart` |
 | 비밀번호 재설정 | `./run.sh --reset-password` |
+| 새 버전으로 올리기 | `git fetch --tags && git checkout v1.7.0`, `./install.sh`, 그다음 재시작. 데이터는 그대로 남습니다 |
 
 비밀번호를 재설정하면 기존 로그인이 만료되고 새 일회용 비밀번호가 출력됩니다. 프로젝트 데이터는 `~/.local/share/ksc`에 남습니다. 실행할 때 `KSC_DATA`를 지정했다면 같은 값을 지정해 재설정하세요.
 
@@ -221,7 +232,11 @@ v1.4.2는 AI 기능을 붙이기 전, 단독으로 동작하는 Scout의 **안�
 > - **2026-12-15 변경(재검증 규칙·OSINT 학습 자료·근거 흐름)은 진단 판단 코드를 바꿨습니다.** 그런데도 그 직후에는 위 보안 검증 도구(Bandit · pip-audit · ZAP 등)를 다시 실행하지 않았고, 한 것은 자동 테스트와 브라우저 점검, push 대상 커밋의 Gitleaks 검사뿐이었습니다. v1.5.0 릴리스 점검(2026-12-16)에서 Bandit · pip-audit · ZAP(로그인 전만)을 다시 실행했습니다([변경 이력](CHANGELOG.md)).
 > - **같은 날의 UI 개편(STEP 11-B)은 화면 계층(CSS·템플릿)만 바꿨고** 서버 Python 코드는 한 줄도 바꾸지 않았습니다. 새로 수행한 것은 자동 테스트 468개와 화면 감사(67개 화면 × 1440·768·390 × 라이트·다크 × 한국어·English)이며, Bandit · pip-audit · ZAP은 그때는 다시 실행하지 않았고, v1.5.0 릴리스 점검에서 실행했습니다.
 
-### 이번 버전의 검증 범위 (v1.6.1, 2026-12-23)
+### 검증 범위 (v1.7.0, 2026-12-25)
+
+자동 테스트는 **818개 통과, 1개 실패, 건너뜀 0**입니다. 실패한 1개는 AI 탑승의 격리 시험으로, 커널 6.12 이상이 필요한데 시험 컴퓨터가 6.8이라서이고 v1.6.1도 같은 곳에서 똑같이 실패합니다. 새로 설치, v1.6.1 데이터의 복사본으로 올리기, 네 디자인에서 동의 확인 · 실행 중 표시 · 중지 단추를 누르는 것까지 **Ubuntu 22.04**에서 확인했습니다. **실제 Kali, 실제 AI 세션, Chromium 외 브라우저는 아직 확인하지 않았습니다.** [검증 기록](VERIFICATION.md) · [사람이 확인할 것](docs/TO_VERIFY.md)
+
+### v1.6.1의 검증 범위 (2026-12-23)
 
 아래는 **v1.6.1에서 실제로 실행한 것과 하지 않은 것**입니다. 위 v1.4.2 표의 PASS를 이 버전의 결과로 읽지 마세요. 확인한 곳은 **Ubuntu 24.04 컨테이너(커널 6.18)이고 Kali가 아닙니다.** 이전 버전의 점검 결과는 [검증 기록](VERIFICATION.md)과 [변경 이력](CHANGELOG.md)에 있습니다.
 
@@ -331,8 +346,18 @@ AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
 | **12** | **KSC v1.5.0 정식 릴리스** | **Completed** (2026-12-16) — 버전 `1.5.0`, 태그 `v1.5.0`, GitHub Release. 릴리스 점검: Bandit 높음 0 · pip-audit 0 · ZAP 로그인 전 높음 0 · 자동 테스트 468개 · 화면 감사 0건 |
 | **13** | **KSC v1.6.0 정식 릴리스 — 범위·격리·안정성·결과 정확성** | **Completed** (2026-12-23) — 자동 테스트 712개 통과 · 독립 검토 반영 · 실제 도구 확인(컨테이너) · **실제 Kali 확인은 [남아 있음](docs/TO_VERIFY.md)** ([기록](docs/verification/IMPROVEMENT_2026-12-22.md)) |
 | **14** | **KSC v1.6.1 정식 릴리스 — 보안 점검과 약점 24개 수정** | **Completed** (2026-12-23) — 전체 코드 점검(중간 4 · 낮음 20) · 기능 결함 1개 · 자동 테스트 812개 통과 · **실제 Kali 확인은 [남아 있음](docs/TO_VERIFY.md)** ([점검 기록](docs/security/2026-12-23-cloudflare-security-audit.md)) |
+| **15** | **KSC v1.7.0 — 공통 틀(HSF 1.3.0)과 디자인 네 가지** | **Completed** (2026-12-25) — 화면만 변경 · **실제 Kali 확인은 [남아 있음](docs/TO_VERIFY.md)** ([기록](docs/design/HSF.md)) |
 
 <sub>번호는 개발 이력 그대로이며 순서가 연속적이지 않습니다. STEP 11과 11-B는 UI만 바꿨고 진단 실행·범위·인증 로직은 바꾸지 않았습니다. 11-A는 재검증·결과 표시 로직을 바꿨습니다. 이 저장소의 main이 이후 개발의 단일 기준선입니다.</sub>
+
+### v1.7.0에서 달라진 것
+
+메뉴, 위쪽 막대, 표, 단추를 HackNyang 제품이 함께 쓰는 공통 틀(HSF 1.3.0)로 옮겼습니다. 진단 도구, 명령, 범위 검증, 로그인, 데이터는 바뀌지 않았습니다.
+
+- **디자인 네 가지**: 위쪽 막대의 화면 모양 단추에서 고릅니다. 고르지 않으면 클래식입니다.
+- **범위가 늘 보입니다**: 고른 프로젝트의 승인된 범위 개수가 모든 화면의 위쪽 막대에 있습니다. 범위가 없으면 경고색입니다.
+- **판정 한 줄**: 대시보드 맨 위에서 범위, 미해결 긴급·높음, 덜 끝난 검사, 실행 중인 작업을 한 문장으로 알려 줍니다. 점검한 적이 없으면 "정상"이라고 하지 않습니다.
+- **이어받는 것**: 쓰던 밝기와 접은 메뉴는 처음 열 때 한 번 옮겨 옵니다.
 
 ### v1.6.1에서 달라진 것
 
@@ -358,19 +383,20 @@ AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
 | [검증 기록](VERIFICATION.md) · [콘텐츠 검증](docs/CONTENT_VERIFICATION.md) | 자동 테스트, 브라우저 점검, 도구 출력 및 교육 자료 검증 |
 | [보안 검증 현황 (Security & Trust)](docs/SECURITY_AND_TRUST.md) | 이 프로그램 자체의 보안 검사 결과·수정 이력·미검증 항목. 앱의 관리 → 보안 검증 화면과 같은 기록 |
 | [**보안 점검 기록 (2026-12-23)**](docs/security/2026-12-23-cloudflare-security-audit.md) | 약점 24개: 무엇이 문제였고, 왜 생겼고, 어떻게 고쳤나 |
-| [**사람이 확인할 것**](docs/TO_VERIFY.md) | v1.6.1에서 아직 확인하지 않은 것, Kali에서 확인할 방법과 합격 기준, 알려진 한계 |
+| [**공통 틀 적용 기록**](docs/design/HSF.md) | HSF 1.3.0: 무엇을 공통 틀이 그리고 무엇을 KSC가 그리나, 디자인 네 가지, 업데이트 방법 |
+| [**사람이 확인할 것**](docs/TO_VERIFY.md) | v1.7.0에서 아직 확인하지 않은 것, Kali에서 확인할 방법과 합격 기준, 알려진 한계 |
 | [v1.6.0 개선 결과](docs/verification/IMPROVEMENT_2026-12-22.md) | 변경·시험·독립 검토·달라진 동작 |
 | [선택 도구 안내](docs/USER_ACTIONS.md) · [문제 해결](TROUBLESHOOTING.md) | 실습 환경 준비, 선택 의존성, 설치·로그인 문제 |
 | [AI 탑승](docs/AI_BOARDING.md) · [AI 보안 검증 기록](docs/AI_SECURITY_REPORT.md) | AI Agent Boarding 설계·격리·한계(STEP 07), 보안·회귀 검증과 고친 문제·미검증 항목(STEP 09-A) |
 | [로컬 연구 릴리스](docs/LOCAL_RELEASE.md) · [사용 경험과 개선 요구](docs/USER_FEEDBACK.md) | 로컬 보존 버전(`v1.5.0-local.2`)의 설치본 확인, 사용 기록과 개선 후보 |
-| [스크린샷 갤러리](docs/SCREENSHOTS.md) | 현재 UI로 찍은 제품 화면 전체(2026-12-15 재촬영)와, 별도 구분한 v1.4.2 시점 증거 화면(`docs/screenshots/v1.4.2-evidence/`, 이전 UI 원본) |
+| [스크린샷 갤러리](docs/SCREENSHOTS.md) | 제품 화면 24장(v1.7.0, 2026-12-24)과 이전 UI로 남은 화면(v1.5.0), 그리고, 별도 구분한 v1.4.2 시점 증거 화면(`docs/screenshots/v1.4.2-evidence/`, 이전 UI 원본) |
 | [디자인 시스템·Scout 통합](docs/design/README.md) · [Scout 자산 출처](docs/brand/PROVENANCE.md) · [냥이 자산 인벤토리](docs/design/SCOUT_ASSET_INVENTORY.md) | HackNyang Design System 1.0.0 적용 범위, Scout 자산 출처·사용 규칙, 변경 전후 캡처 |
 | [요구사항](docs/REQUIREMENTS.md) | 제품 요구와 개발 목표 |
 
 ## 버전 및 릴리스
 
-- **최신 정식 버전: v1.6.1** (2026-12-23). 이 저장소의 `main`, 태그 `v1.6.1`, GitHub Release "HackNyang KSC Scout v1.6.1"입니다.
-- 지난 버전: v1.6.0 (2026-12-23, 태그 `v1.6.0`) — 제외 대상, 프로젝트 격리, 안정성, 결과 정확성. v1.5.0 (2026-12-16, 태그 `v1.5.0`) — AI Agent Boarding, Design System·Scout, 재검증 신뢰성·OSINT 학습 자료·근거 흐름, Scout 블루 UI가 처음 들어간 버전입니다.
+- **최신 정식 버전: v1.7.0** (2026-12-25). 이 저장소의 `main`, 태그 `v1.7.0`, GitHub Release "HackNyang KSC Scout v1.7.0"입니다.
+- 지난 버전: v1.6.1 (2026-12-23, 태그 `v1.6.1`) — 보안 점검에서 찾은 약점 24개 수정. v1.6.0 (2026-12-23, 태그 `v1.6.0`) — 제외 대상, 프로젝트 격리, 안정성, 결과 정확성. v1.5.0 (2026-12-16, 태그 `v1.5.0`) — AI Agent Boarding, Design System·Scout, 재검증 신뢰성·OSINT 학습 자료·근거 흐름, Scout 블루 UI가 처음 들어간 버전입니다.
 - `main`은 개발의 단일 기준선이며 `VERSION`이 `-dev`로 끝나면 개발 빌드입니다.
 - 로컬 보존 태그 `v1.5.0-local.1`·`v1.5.0-local.2`(STEP 10-A, 개인 연구용)는 그대로입니다. `local.1`은 알려진 보안 문제(SEC-20·SEC-21)가 있어 AI 탑승에는 쓰지 않습니다.
 - 변경 내용은 [CHANGELOG](CHANGELOG.md), 개발 이력 브랜치 `feature/ai-agent-boarding`·`feature/hacknyang-design-system`은 보존합니다.

@@ -32,7 +32,7 @@ def test_pages_teach_without_project(client, no_project, path):
     for lang in ("ko", "en"):
         client.cookies.set("lang", lang)
         html = client.get(path).text
-        assert ('class="card start"' if path == "/" else 'class="alert demo"') in html
+        assert ('class="hn-panel card start"' if path == "/" else 'class="alert demo"') in html
         if path in ("/discovery", "/web", "/vulns", "/traffic"):
             assert "data-run disabled hidden" in html  # the run button exists but can never be enabled here
         assert "Traceback" not in html

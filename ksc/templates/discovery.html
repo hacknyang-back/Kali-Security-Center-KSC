@@ -3,15 +3,15 @@
 {% block content %}
 <div class="page-head">
   <div class="grow"><div class="crumb">{{ m.icon('radar','sm') }} {{ t('navg.' ~ nav_group) }}</div><h1>{{ t('nav.discovery') }}</h1><p>{{ t('disc.desc') }}</p></div>
-  <a class="btn" href="/tools/nmap">{{ m.icon('toolbox','sm') }} Nmap {{ nmap_tool.version or '' }}</a>
+  <a class="hn-btn btn" href="/tools/nmap">{{ m.icon('toolbox','sm') }} Nmap {{ nmap_tool.version or '' }}</a>
 </div>
 {% include '_related_tools.html' %}
 {{ m.safe_lab_notice() }}
 {% if not installed %}<div class="alert error">{{ m.icon('alert') }}<span>{{ t('tool.missing', name='nmap') }} <code>sudo apt install -y nmap</code></span></div>{% endif %}
 <div class="split">
   <div>
-    <form class="card" data-tool-form="nmap" data-placeholder="{{ t('disc.enter_target') }}" autocomplete="off">
-      <div class="card-head">{{ m.icon('target') }}<h2>{{ t('disc.target') }}</h2></div>
+    <form class="hn-panel card" data-tool-form="nmap" data-placeholder="{{ t('disc.enter_target') }}" autocomplete="off">
+      <div class="hn-panel-head card-head">{{ m.icon('target') }}<h2>{{ t('disc.target') }}</h2></div>
       <div class="field">
         <label for="target">{{ t('disc.target.label') }}</label>
         {% if project %}<input id="target" type="text" name="target" value="{{ target }}" placeholder="192.168.56.10 · 192.168.56.0/24 · lab.local" spellcheck="false">
@@ -51,9 +51,9 @@
     </form>
 
     {% if not jobs %}{% with tool='nmap' %}{% include '_sample.html' %}{% endwith %}{% endif %}
-    {% if project %}<section class="card">
-      <div class="card-head">{{ m.icon('history') }}<h2>{{ t('disc.history') }}</h2></div>
-      {% if jobs %}<div class="table-wrap" data-grid><table><thead><tr><th>#</th><th>{{ t('job.target') }}</th><th>{{ t('job.status') }}</th><th>{{ t('disc.result') }}</th><th>{{ t('job.time') }}</th></tr></thead><tbody>
+    {% if project %}<section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('history') }}<h2>{{ t('disc.history') }}</h2></div>
+      {% if jobs %}<div class="hn-table-wrap table-wrap" data-grid><table class="hn-table"><thead><tr><th>#</th><th>{{ t('job.target') }}</th><th>{{ t('job.status') }}</th><th>{{ t('disc.result') }}</th><th>{{ t('job.time') }}</th></tr></thead><tbody>
       {% for j in jobs %}{% set sm = (j.summary | fromjson) if j.summary else None %}<tr><td><a href="/jobs/{{ j.id }}">#{{ j.id }}</a></td><td class="mono">{{ j.target }}</td><td>{{ m.status(j.status) }}</td>
       <td>{% if sm %}{{ t('disc.result.sum', h=sm.host_count or 0, p=sm.open_ports or 0) }}{% else %}-{% endif %}</td><td>{{ fmt_ts(j.created) }}</td></tr>{% endfor %}
       </tbody></table></div>{% else %}<p class="help">{{ t('none_yet') }}</p>{% endif %}

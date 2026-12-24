@@ -13,15 +13,15 @@
   <div>
 
     {% for origin, r in latest.items() %}
-    <section class="card" {% if not loop.first %}style="margin-top:1rem"{% endif %}>
-      <div class="card-head">{{ m.icon('globe') }}<h2 class="mono">{{ origin }}</h2><span class="spacer"></span><span class="badge ok plain">{{ t('real_data') }}</span></div>
+    <section class="hn-panel card" {% if not loop.first %}style="margin-top:1rem"{% endif %}>
+      <div class="hn-panel-head card-head">{{ m.icon('globe') }}<h2 class="mono">{{ origin }}</h2><span class="spacer"></span><span class="hn-badge badge ok plain">{{ t('real_data') }}</span></div>
       {% for tl in ['webcheck','sslscan','whatweb'] %}{% if r[tl] %}{% with s = r[tl].summary, jid = r[tl].id %}{% include '_sum_' ~ tl ~ '.html' %}{% endwith %}{% endif %}{% endfor %}
     </section>
     {% endfor %}
 
     {% if not latest %}{% for tool in ['webcheck','sslscan','whatweb'] %}{% include '_sample.html' %}{% endfor %}{% endif %}
-    {% if project %}<section class="card" style="margin-top:1rem">
-      <div class="card-head">{{ m.icon('bug') }}<h2>{{ t('web.findings') }}</h2></div>
+    {% if project %}<section class="hn-panel card" style="margin-top:1rem">
+      <div class="hn-panel-head card-head">{{ m.icon('bug') }}<h2>{{ t('web.findings') }}</h2></div>
       {% include '_findings_table.html' %}
     </section>{% endif %}
   </div>

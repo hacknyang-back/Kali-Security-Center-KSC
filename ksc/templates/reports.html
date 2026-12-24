@@ -10,32 +10,32 @@
 <div class="page-head"><div class="grow"><div class="crumb">{{ m.icon('file','sm') }} {{ t('navg.' ~ nav_group) }}</div><h1>{{ t('nav.reports') }}</h1><p>{{ t('rep.desc') }}</p></div></div>
 {% if not d %}{{ m.demo_banner() }}
 <div class="split">
-  <section class="card">
-    <div class="card-head">{{ m.icon('file') }}<h2>{{ t('rep.struct') }}</h2><span class="spacer"></span><span class="edu-label">{{ t('edu') }}</span></div>
+  <section class="hn-panel card">
+    <div class="hn-panel-head card-head">{{ m.icon('file') }}<h2>{{ t('rep.struct') }}</h2><span class="spacer"></span><span class="edu-label">{{ t('edu') }}</span></div>
     <ol class="report-toc">{% for k in ['1','2','3','4','5','6'] %}<li><b>{{ t('rep.struct.' ~ k) }}</b><span>{{ t('rep.struct.' ~ k ~ '.d') }}</span></li>{% endfor %}</ol>
     <span class="label-tag">{{ t('rep.export') }}</span>
-    <div class="row">{% for f in ['HTML / PDF','Markdown','JSON','CSV'] %}<button class="btn" disabled>{{ f }}</button>{% endfor %}</div>
+    <div class="row">{% for f in ['HTML / PDF','Markdown','JSON','CSV'] %}<button class="hn-btn btn" disabled>{{ f }}</button>{% endfor %}</div>
     <p class="help" style="margin-top:.6rem">{{ m.icon('lock','sm') }} {{ t('demo.report_locked') }}</p>
   </section>
   {{ rep_learn() }}
 </div>
 {% else %}
 <div class="split">
-  <section class="card">
-    <div class="card-head">{{ m.icon('file') }}<h2>{{ d.project.name }}</h2><span class="spacer"></span><span class="badge ok plain">{{ t('rep.db_only') }}</span></div>
+  <section class="hn-panel card">
+    <div class="hn-panel-head card-head">{{ m.icon('file') }}<h2>{{ d.project.name }}</h2><span class="spacer"></span><span class="hn-badge badge ok plain">{{ t('rep.db_only') }}</span></div>
     <dl class="kv">
       <dt>{{ t('rep.purpose') }}</dt><dd>{{ d.project.purpose or '-' }}</dd>
-      <dt>{{ t('rep.scope') }}</dt><dd class="mono" data-rep-scope>{% for e in d.scope %}{{ e.value }}{% if e.exclude %} <span class="badge st-failed">{{ t('scope.exclude') }}</span>{% endif %}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</dd>
+      <dt>{{ t('rep.scope') }}</dt><dd class="mono" data-rep-scope>{% for e in d.scope %}{{ e.value }}{% if e.exclude %} <span class="hn-badge badge st-failed">{{ t('scope.exclude') }}</span>{% endif %}{{ ', ' if not loop.last }}{% else %}-{% endfor %}</dd>
       <dt>{{ t('kpi.assets') }} / {{ t('kpi.services') }}</dt><dd>{{ d.assets | length }} / {{ d.open_services }}</dd>
       <dt>{{ t('kpi.findings') }}</dt><dd>{{ t('findings.open') }} {{ d.counts.open }} — {% for k, n in d.open_severity.items() %}{{ t('sev.' ~ k) }} {{ n }}{{ ' · ' if not loop.last }}{% endfor %}{{ m.counts(d.counts) }}</dd>
       <dt>{{ t('kpi.jobs') }}</dt><dd>{{ d.jobs | length }}</dd>
     </dl>
     <span class="label-tag">{{ t('rep.export') }}</span>
     <div class="row">
-      <a class="btn primary" href="/reports/{{ d.project.id }}/report.html" target="_blank" rel="noopener">{{ m.icon('external','sm') }} HTML / PDF</a>
-      <a class="btn" href="/reports/{{ d.project.id }}/report.md">Markdown</a>
-      <a class="btn" href="/reports/{{ d.project.id }}/report.json">JSON</a>
-      <a class="btn" href="/reports/{{ d.project.id }}/report.csv">CSV</a>
+      <a class="hn-btn btn primary" href="/reports/{{ d.project.id }}/report.html" target="_blank" rel="noopener">{{ m.icon('external','sm') }} HTML / PDF</a>
+      <a class="hn-btn btn" href="/reports/{{ d.project.id }}/report.md">Markdown</a>
+      <a class="hn-btn btn" href="/reports/{{ d.project.id }}/report.json">JSON</a>
+      <a class="hn-btn btn" href="/reports/{{ d.project.id }}/report.csv">CSV</a>
     </div>
     <p class="help" style="margin-top:.6rem">{{ t('rep.pdf_help') }}</p>
   </section>

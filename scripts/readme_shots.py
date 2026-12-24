@@ -167,6 +167,7 @@ def main():
                 print("skip (no empty instance):", name); continue
             pg, url = pages[inst], urls[inst]
             ctxs[inst].add_cookies([{"name": "lang", "value": lang, "url": url}, {"name": "theme", "value": theme, "url": url}])
+            ctxs[inst].add_init_script(f"localStorage.setItem('ksc.theme','{theme}')")
             pg.goto(url + resolve(pg, url, path, cache if inst == "lab" else {}))
             pg.wait_for_timeout(2400 if path == "/" else 400)  # dashboard: two monitor samples
             if name == "web-preview":  # the planned command appears once a target in scope is typed (nothing is run)
@@ -179,7 +180,7 @@ def main():
             if target:
                 loc = pg.locator(target).first
                 if loc.count():
-                    loc.evaluate("el => window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76))")
+                    loc.evaluate("el => { el.style.scrollMarginTop = '20px'; el.scrollIntoView({block: 'start'}); }")  # .hn-main scrolls, not the window
                     pg.wait_for_timeout(250)
                 else:
                     print("  note: scroll target not found for", name, target)

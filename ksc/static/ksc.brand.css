@@ -1,0 +1,9 @@
+/* KSC brand file for HackNyang Shared Foundation (from hn/dist/brands/_template.css): the five --hn-brand* slots only.
+   Scout blue (hue 213): why this hue, and the contrast of each value, is in docs/design/HSF.md. Checked with HSF tools/check_contrast.py.
+   Use for: wordmark, links, focus ring, active menu entry, sort arrow, selected row. Never for state: OK / caution / critical stay --hn-ok / --hn-warn / --hn-err. */
+:root, [data-theme="light"] {
+  --hn-brand: #0b63ce; --hn-brand-strong: #084ead; --hn-brand-soft: #e4eefc; --hn-brand-text: #0a5cc2; --hn-brand-ring: rgba(11, 99, 206, .32);
+}
+[data-theme="dark"] {
+  --hn-brand: #4da3ff; --hn-brand-strong: #8cc4ff; --hn-brand-soft: #0d1f38; --hn-brand-text: #6cb2ff; --hn-brand-ring: rgba(77, 163, 255, .4);
+}

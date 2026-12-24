@@ -7,31 +7,31 @@
 {# role_ic: the FUNCTION icon for a content role key (detect/guard/hack/learn/ok) — plain system icon in a tile, never a character. #}
 {% macro role_ic(role, big=False) %}<span class="role-ic r-{{ role }}{{ ' big' if big }}" aria-hidden="true">{{ icon(SCOUT_ROLE_ICON.get(role, 'book')) }}</span>{% endmacro %}
 
-{% macro sev(s) %}<span class="badge sev-{{ s }}">{{ t('sev.' ~ s) }}</span>{% endmacro %}
+{% macro sev(s) %}<span class="hn-badge badge sev-{{ s }}">{{ t('sev.' ~ s) }}</span>{% endmacro %}
 
 {# one line, the same numbers on every screen: total = open + fixed + false positives #}
 {% macro counts(c) %}<p class="help" data-counts style="margin:.5rem 0 0">{{ t('findings.sum', total=c.total, open=c.open, fixed=c.fixed, fp=c.fp) }}</p>{% endmacro %}
 
-{% macro status(s) %}<span class="badge st-{{ s }}">{{ t('job.' ~ s) }}</span>{% endmacro %}
+{% macro status(s) %}<span class="hn-badge badge st-{{ s }}">{{ t('job.' ~ s) }}</span>{% endmacro %}
 
-{% macro fstatus(s) %}<span class="badge {{ {'discovered':'sev-info','suspected':'warn','needs_review':'warn','confirmed':'sev-high','false_positive':'sev-info','resolved':'sev-low','reverified':'ok'}[s] or 'sev-info' }}">{{ t('fs.' ~ s) }}</span>{% endmacro %}
+{% macro fstatus(s) %}<span class="hn-badge badge {{ {'discovered':'sev-info','suspected':'warn','needs_review':'warn','confirmed':'sev-high','false_positive':'sev-info','resolved':'sev-low','reverified':'ok'}[s] or 'sev-info' }}">{{ t('fs.' ~ s) }}</span>{% endmacro %}
 
 {# the two axes side by side: how strong the evidence is, and where the finding stands #}
-{% macro conf(c) %}<span class="badge conf {{ {'confirmed':'ok','firm':'sev-low'}.get(c, 'warn') }}" title="{{ t('finding.confidence') }}: {{ t('conf.' ~ c ~ '.desc') }}">{{ t('conf.' ~ c) }}</span>{% endmacro %}
+{% macro conf(c) %}<span class="hn-badge badge conf {{ {'confirmed':'ok','firm':'sev-low'}.get(c, 'warn') }}" title="{{ t('finding.confidence') }}: {{ t('conf.' ~ c ~ '.desc') }}">{{ t('conf.' ~ c) }}</span>{% endmacro %}
 {% macro fstate(f) %}<span class="state-pair">{{ conf(f.confidence) }} {{ fstatus(f.status) }}</span>{% endmacro %}
 
 {# what a finished run does and does not prove (reports.outcome) #}
-{% macro outcome_badge(o) %}<span class="badge {{ {'failed':'st-failed','partial':'warn','findings':'sev-high','none':'sev-low','running':'st-running'}.get(o, 'sev-info') }}">{{ t('cov.' ~ o) }}</span>{% endmacro %}
+{% macro outcome_badge(o) %}<span class="hn-badge badge {{ {'failed':'st-failed','partial':'warn','findings':'sev-high','none':'sev-low','running':'st-running'}.get(o, 'sev-info') }}">{{ t('cov.' ~ o) }}</span>{% endmacro %}
 {% macro outcome_note(o) %}{% if o in ('failed','partial','none') %}<div class="alert {{ {'failed':'error','partial':'warn'}.get(o, '') }}" data-outcome="{{ o }}">{{ icon('info' if o == 'none' else 'alert') }}<span>{{ t('cov.' ~ o ~ '.d') }}</span></div>{% endif %}{% endmacro %}
 
 {# job error: the plain sentence for a known code, plus the raw text when it says more #}
 {% macro job_error(e) %}{% set k = 'evr.' ~ (e or '').split(':')[0] %}{% if t(k) != k %}{{ t(k) }}{% if ':' in e %} <span class="mono">{{ e }}</span>{% endif %}{% else %}{{ e or '' }}{% endif %}{% endmacro %}
 
 {# finding event: badge + plain reason when a re-check could not decide (evr.* codes from findings.reconcile/hold) #}
-{% macro event(kind) %}<span class="badge {{ {'reverified':'ok','regressed':'st-failed','not_detected':'warn','not_verified':'st-failed','created':'sev-low'}.get(kind, 'sev-info') }}">{{ t('ev.' ~ kind) }}</span>{% endmacro %}
+{% macro event(kind) %}<span class="hn-badge badge {{ {'reverified':'ok','regressed':'st-failed','not_detected':'warn','not_verified':'st-failed','created':'sev-low'}.get(kind, 'sev-info') }}">{{ t('ev.' ~ kind) }}</span>{% endmacro %}
 {% macro event_why(detail) %}{% set k = 'evr.' ~ detail %}{% if detail and t(k) != k %}<span class="help" style="margin:0">{{ t(k) }}</span>{% endif %}{% endmacro %}
 
-{% macro grade(g) %}<span class="badge grade-{{ g }}" title="{{ t('grade.' ~ g ~ '.desc') }}">{{ t('grade.' ~ g) }}</span>{% endmacro %}
+{% macro grade(g) %}<span class="hn-badge badge grade-{{ g }}" title="{{ t('grade.' ~ g ~ '.desc') }}">{{ t('grade.' ~ g) }}</span>{% endmacro %}
 
 {% macro cmd(text, id='', attr='') %}<div class="cmd"><code {% if id %}id="{{ id }}"{% endif %} {{ attr }}>{{ text }}</code><button type="button" class="copy" data-copy aria-label="{{ t('copy') }}" title="{{ t('copy') }}">{{ icon('copy', 'sm') }}</button></div>{% endmacro %}
 
@@ -42,7 +42,7 @@
 {# EmptyLearningState: the one empty-state shape (Scout + what is missing + what to do next + optional "learn first" card). `learn` = learning card id. #}
 {% macro empty(title, text='', img='detect', action=None, href='', learn=None, mascot=False) %}
 <div class="empty" data-component="empty-learning-state">{% if mascot %}{{ scout('lg') }}{% else %}{{ role_ic(img, True) }}{% endif %}<h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}
-  {% if action %}<a class="btn primary" href="{{ href }}">{{ action }}</a>{% endif %}
+  {% if action %}<a class="hn-btn btn primary" href="{{ href }}">{{ action }}</a>{% endif %}
   {% if learn and card(learn) %}<a class="empty-learn" href="/learn/{{ learn }}">{{ icon('book', 'sm') }} {{ t('ed.empty.learn') }}: {{ L(card(learn).title) }}</a>{% endif %}</div>
 {% endmacro %}
 
@@ -67,9 +67,9 @@
 
 {# SafeLabNotice: before a run screen, say plainly what the approved scope allows. No project = teaching mode (nothing executes). #}
 {% macro safe_lab_notice() %}{% if not project %}
-<div class="alert demo">{{ icon('cap') }}<div class="grow"><b>{{ t('demo.title') }}</b><span>{{ t('demo.desc') }}</span></div><a class="btn sm" href="/projects">{{ icon('plus','sm') }} {{ t('project.new') }}</a></div>
+<div class="alert demo">{{ icon('cap') }}<div class="grow"><b>{{ t('demo.title') }}</b><span>{{ t('demo.desc') }}</span></div><a class="hn-btn btn sm" href="/projects">{{ icon('plus','sm') }} {{ t('project.new') }}</a></div>
 {% else %}
-<div class="alert safe{{ ' warn' if not scope_n }}" data-component="safe-lab-notice">{{ icon('shield') }}<div class="grow"><b>{{ t('ed.safe.title') }}</b><span>{{ t('ed.safe.body', n=scope_n) if scope_n else t('ed.safe.empty') }}</span></div><a class="btn sm" href="/projects/{{ project.id }}#scope">{{ icon('target','sm') }} {{ t('ed.safe.edit') }}</a></div>
+<div class="alert safe{{ ' warn' if not scope_n }}" data-component="safe-lab-notice">{{ icon('shield') }}<div class="grow"><b>{{ t('ed.safe.title') }}</b><span>{{ t('ed.safe.body', n=scope_n) if scope_n else t('ed.safe.empty') }}</span></div><a class="hn-btn btn sm" href="/projects/{{ project.id }}#scope">{{ icon('target','sm') }} {{ t('ed.safe.edit') }}</a></div>
 {% endif %}{% endmacro %}
 
 {% macro cmd_block() %}
@@ -81,9 +81,9 @@
 {% endmacro %}
 
 {% macro toolform(tid, spec, inst, targets, target='') %}
-<form class="card" data-tool-form="{{ tid }}" data-placeholder="{{ t('disc.enter_target') }}" autocomplete="off">
-  <div class="card-head">{{ icon('terminal') }}<h2>{{ t('tf.' ~ tid) }}</h2><span class="spacer"></span>
-    {% if inst and inst.installed %}<span class="badge ok plain mono">{{ inst.name }} {{ inst.version }}</span>{% else %}<span class="badge st-failed">{{ t('tools.not_installed') }}</span>{% endif %}</div>
+<form class="hn-panel card" data-tool-form="{{ tid }}" data-placeholder="{{ t('disc.enter_target') }}" autocomplete="off">
+  <div class="hn-panel-head card-head">{{ icon('terminal') }}<h2>{{ t('tf.' ~ tid) }}</h2><span class="spacer"></span>
+    {% if inst and inst.installed %}<span class="hn-badge badge ok plain mono">{{ inst.name }} {{ inst.version }}</span>{% else %}<span class="hn-badge badge st-failed">{{ t('tools.not_installed') }}</span>{% endif %}</div>
   <p class="help" style="margin-top:-.4rem">{{ t('tf.' ~ tid ~ '.desc') }}</p>
   {% if inst and not inst.installed %}<div class="alert warn">{{ icon('alert') }}<span>{{ t('tool.install') }}: <code>sudo apt install -y {{ inst.pkg }}</code></span></div>{% endif %}
   <div class="field">
@@ -107,16 +107,16 @@
 {% macro run_row(note=None) %}
 <div class="row end" style="margin-top:1rem">
   {% if project %}<span class="help grow" style="margin:0">{{ note or t('disc.run_note') }}</span>
-  <button class="btn primary" data-run disabled>{{ icon('play','sm') }} {{ t('run') }}</button>
+  <button class="hn-btn btn primary" data-run disabled>{{ icon('play','sm') }} {{ t('run') }}</button>
   {% else %}<span class="help grow" style="margin:0">{{ icon('lock','sm') }} {{ t('demo.run_locked') }}</span>
-  <button class="btn primary" data-run disabled hidden>{{ t('run') }}</button>
-  <a class="btn" href="/projects">{{ icon('plus','sm') }} {{ t('demo.create') }}</a>{% endif %}
+  <button class="hn-btn btn primary" data-run disabled hidden>{{ t('run') }}</button>
+  <a class="hn-btn btn" href="/projects">{{ icon('plus','sm') }} {{ t('demo.create') }}</a>{% endif %}
 </div>
 {% endmacro %}
 
 {% macro demo_banner() %}{% if not project %}
-<div class="alert demo">{{ icon('cap') }}<div class="grow"><b>{{ t('demo.title') }}</b><span>{{ t('demo.desc') }}</span></div><a class="btn sm" href="/projects">{{ icon('plus','sm') }} {{ t('project.new') }}</a></div>
+<div class="alert demo">{{ icon('cap') }}<div class="grow"><b>{{ t('demo.title') }}</b><span>{{ t('demo.desc') }}</span></div><a class="hn-btn btn sm" href="/projects">{{ icon('plus','sm') }} {{ t('project.new') }}</a></div>
 {% endif %}{% endmacro %}
 
 
-{% macro viz_controls() %}<div class="row viz-ctl"><button class="btn sm" type="button" data-step-prev aria-label="{{ t('viz.prev') }}">←</button><button class="btn sm" type="button" data-step-play data-pause="{{ t('viz.pause') }}">{{ icon('play','sm') }} <span>{{ t('viz.play') }}</span></button><button class="btn sm" type="button" data-step-next aria-label="{{ t('viz.next') }}">→</button><button class="btn sm ghost" type="button" data-step-replay aria-label="{{ t('viz.replay') }}">↺ {{ t('viz.replay') }}</button><span class="spacer"></span><span class="help mono" data-step-count aria-live="polite"></span></div>{% endmacro %}
+{% macro viz_controls() %}<div class="row viz-ctl"><button class="hn-btn btn sm" type="button" data-step-prev aria-label="{{ t('viz.prev') }}">←</button><button class="hn-btn btn sm" type="button" data-step-play data-pause="{{ t('viz.pause') }}">{{ icon('play','sm') }} <span>{{ t('viz.play') }}</span></button><button class="hn-btn btn sm" type="button" data-step-next aria-label="{{ t('viz.next') }}">→</button><button class="hn-btn btn sm ghost" type="button" data-step-replay aria-label="{{ t('viz.replay') }}">↺ {{ t('viz.replay') }}</button><span class="spacer"></span><span class="help mono" data-step-count aria-live="polite"></span></div>{% endmacro %}

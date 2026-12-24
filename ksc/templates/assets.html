@@ -2,13 +2,13 @@
 {% block title %}{{ t('nav.assets') }}{% endblock %}
 {% block content %}
 <div class="page-head"><div class="grow"><h1>{{ t('nav.assets') }}</h1><p>{{ t('assets.desc') }}</p></div></div>
-<div class="card">
+<div class="hn-panel card">
   <form class="row" method="get" style="margin-bottom:.9rem">
     <input type="search" name="q" value="{{ q }}" placeholder="{{ t('assets.search') }}" class="grow" style="max-width:340px">
     <select name="sort" style="max-width:200px">{% for k in ['ip','last','ports','risk'] %}<option value="{{ k }}" {% if sort == k %}selected{% endif %}>{{ t('sort.' ~ k) }}</option>{% endfor %}</select>
-    <button class="btn">{{ m.icon('search','sm') }} {{ t('filter') }}</button>
+    <button class="hn-btn btn">{{ m.icon('search','sm') }} {{ t('filter') }}</button>
   </form>
-  {% if rows %}<div class="table-wrap" data-grid><table>
+  {% if rows %}<div class="hn-table-wrap table-wrap" data-grid><table class="hn-table">
     <thead><tr><th>IP</th><th>{{ t('asset.hostname') }}</th><th>MAC / {{ t('asset.vendor') }}</th><th>{{ t('asset.os') }}</th><th>{{ t('asset.open_ports') }}</th><th class="num">{{ t('findings.open') }}</th><th>{{ t('asset.last_seen') }}</th></tr></thead>
     <tbody>{% for a in rows %}<tr>
       <td><a class="mono" href="/assets/{{ a.id }}"><b>{{ a.ip }}</b></a>{% if a.is_sample %} <span class="edu-label">{{ t('sample') }}</span>{% endif %}</td>

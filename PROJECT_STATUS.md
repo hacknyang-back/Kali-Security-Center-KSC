@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` (1.6.1, 최신 정식 버전) · Updated: 2026-12-23
+Version: see `VERSION` (1.7.0 · 앞의 정식 버전은 1.6.1) · Updated: 2026-12-25
 
 ## 개발 진행도 (Roadmap)
 
@@ -24,8 +24,9 @@ Version: see `VERSION` (1.6.1, 최신 정식 버전) · Updated: 2026-12-23
 | 12 | KSC v1.5.0 정식 릴리스 | Completed (2026-12-16) — 점검·결과는 CHANGELOG 1.5.0 |
 | 13 | KSC v1.6.0 정식 릴리스 — 범위·격리·안정성·결과 정확성 | Completed (2026-12-23) — 자동 테스트 712개 통과, 독립 검토 반영, 실제 도구 확인(컨테이너), 실제 Kali 확인은 docs/TO_VERIFY.md · docs/verification/IMPROVEMENT_2026-12-22.md |
 | 14 | KSC v1.6.1 정식 릴리스 — 보안 점검과 약점 24개 수정 | Completed (2026-12-23) — Cloudflare 보안 점검 스킬로 전체 코드 점검, 중간 4 · 낮음 20과 기능 결함 1개 수정, 자동 테스트 812개 통과 · docs/security/2026-12-23-cloudflare-security-audit.md |
+| 15 | KSC v1.7.0 — 공통 틀(HSF 1.3.0)과 디자인 네 가지 | 릴리스 후보 (2026-12-24, 화면만 변경) — docs/design/HSF.md. 병합과 발행은 아래 "다음 작업" |
 
-AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.6.1이다(AI 탑승 포함).
+AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.6.1이다(v1.7.0은 후보)(AI 탑승 포함).
 
 | Milestone | State |
 |---|---|
@@ -114,9 +115,16 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 - BloodHound·Kismet·MobSF 가져오기: 미구현(PingCastle·airodump로 대표), Netdiscover: ARP raw 권한 필요 → nmap ARP 탐색으로 대체
 
 ## 다음 작업
-v1.6.1(2026-12-23)까지 끝났다. 작업물은 끝나는 대로 정식 릴리스로 내고, 실사용 확인은 2027년 2~3월에 한꺼번에 한다.
+**먼저: v1.7.0 병합과 발행.** `feat/hsf-1.3.0`에 후보를 만들어 두었다(2026-12-24). 병합, 태그, 릴리스는 하지 않았다. 문서는 발행된 상태로 적어 두었으므로 병합한 날 태그까지 단다.
+- a. Kali에서 `.venv/bin/python -m pytest -q`(실패 0. 후보를 만든 VM에는 nmap이 없어 5개가 실패했다), `./install.sh`, v1.6.1 데이터 폴더의 복사본으로 `./run.sh`를 해 본다. 네 디자인으로 대시보드와 작업 화면(중지 단추)을 연다
+- b. PR을 `main`에 병합한다
+- c. 발행하는 날이 12월 24일이 아니면 CHANGELOG, README의 날짜를 고치고 `scripts/make_checksums.sh`를 다시 돌려 커밋한다
+- d. 태그 `v1.7.0`과 GitHub Release(`docs/releases/v1.7.0.md`)를 낸다. 새로 clone해 `sha256sum --check --quiet SHA256SUMS`가 조용한지 본다
+- e. 이 문단을 지우고 위의 "릴리스 후보"를 "Completed"로 바꾼다
+
+그다음은 예전 계획 그대로다. 실사용 확인은 2027년 2~3월에 한꺼번에 한다.
 1. docs/TO_VERIFY.md의 표를 위에서부터 확인한다(실제 Kali, 실제 AI 세션, 다른 브라우저). 특히 Nuclei 실패율 기준 10%를 정상 실행 값으로 확정한다
-2. 결과에 따라 고칠 것은 다음 버전(1.6.2 또는 1.7.0)으로 낸다
+2. 결과에 따라 고칠 것은 다음 버전(1.7.1 또는 1.8.0)으로 낸다
 3. 다음 개선 묶음은 그 뒤에 정한다
 
 **개발 종료(2026-12-11):** 로컬 연구 버전으로 보존하고 단독 사용 기간에 들어간다. 사용 경험과 개선 후보는 `docs/USER_FEEDBACK.md`에 모은다. Python 보안 업데이트는 별도 작업이다.
@@ -125,7 +133,7 @@ v1.6.1(2026-12-23)까지 끝났다. 작업물은 끝나는 대로 정식 릴리�
 - **보안 점검 기록**: 점검할 때마다 `docs/security/`에 언제, 어떤 도구로, 무엇이 나왔고 왜 생겼고 어떻게 고쳤는지 적는다. 고친 것만 적고, 아직 고치지 않은 것은 고칠 때 적는다. v1.6.1에서 위험이 거의 없어 남겨 둔 것이 있다
 - **보안 검증 도구**: v1.6.1(2026-12-23)에서 Bandit(높음 0), pip-audit(0), Gitleaks(0)를 다시 실행했다. ZAP은 v1.5.0에서 로그인 전 스파이더·패시브만 했다. **NOT TESTED**: ZAP 로그인 후·액티브 스캔, ClamAV, TShark/strace, 무결성 재검증. 앱의 보안 검증 화면(`trust.json`)은 기준 커밋 `8d2627e`의 기록 그대로라 "검증한 빌드와 다름" 경고가 계속 뜬다. 전체 재검증을 하면 `trust.json`과 지문을 갱신한다
 - UI 개편 후 남은 확인: 프로젝트 없는 빈 인스턴스의 전체 감사 조합, Chromium 외 브라우저, HTML 보고서의 실제 인쇄(PDF) 결과, 브랜드색(213°)과 정보색이 가까운 점 — docs/design/README.md §10.5
-- 화면을 바꾸면 `scripts/ui_audit.py <outdir>`로 67개 화면 × 12개 조합을 다시 확인하고, README 이미지는 `scripts/readme_shots.py docs/screenshots`로 다시 찍는다
+- 화면을 바꾸면 `scripts/ui_audit.py <outdir>`로 모든 화면 × 30개 조합(디자인 네 가지)을 다시 확인하고, README 이미지는 `scripts/readme_shots.py docs/screenshots`로 다시 찍는다
 - 사람이 브라우저로 확인: Epieos의 무료·유료 범위와 운영자, whatsmyname.app의 운영자 표기·이용 조건(자동 확인이 차단됨) → docs/CONTENT_VERIFICATION.md §7
 - 향후 확장(데이터가 없어 만들지 않음): 작업 간 인과 연결, 실행별 자산·포트 이력, 검사 계획(미실행 표시)
 - 디자인: Scout는 고해상도 PNG(`scout-ksc-*`), 브랜드/안내자에만 사용(규칙: docs/brand/PROVENANCE.md). 최종 원본(SVG)이 따로 있으면 `scout-ksc-master.png` 교체. README·갤러리 스크린샷은 2026-12-15에 새 UI로 전부 다시 촬영함

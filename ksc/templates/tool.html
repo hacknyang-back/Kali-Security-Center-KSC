@@ -12,19 +12,19 @@
       <span class="chip">{{ t('cat.' ~ tl.cat) }}</span>
     </div>
   </div>
-  {% if tl.page and tl.mode in ('run','import') %}<a class="btn primary" href="{{ tl.page }}">{{ m.icon('play','sm') }} {{ t('tool.open_page') }}</a>{% endif %}
+  {% if tl.page and tl.mode in ('run','import') %}<a class="hn-btn btn primary" href="{{ tl.page }}">{{ m.icon('play','sm') }} {{ t('tool.open_page') }}</a>{% endif %}
 </div>
 <div class="split">
   <div>
-    <section class="card">
-      <div class="card-head">{{ m.icon('spark') }}<h2>{{ t('td.in_ksc') }}</h2></div>
+    <section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('spark') }}<h2>{{ t('td.in_ksc') }}</h2></div>
       {% if tl.hosted %}{{ m.hosted_notice(tl) }}{% else %}<p style="margin:0">{{ t('mode.' ~ tl.mode ~ '.long') }}</p>{% endif %}
       {% if scens %}<div class="concept-cards" style="margin:.9rem 0 0">{% for sc in scens %}<a class="concept" href="/easy/{{ sc.id }}"><b>{{ m.icon('spark','sm') }} {{ L(sc.title) }}</b><span>{{ L(sc.tagline) }}</span></a>{% endfor %}</div>{% endif %}
     </section>
 
-    <section class="card">
-      <div class="card-head">{{ m.icon('toolbox') }}<h2>{{ t('tool.status') }}</h2><span class="spacer"></span>
-        <form method="post" action="/tools/redetect"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="btn sm">{{ m.icon('refresh','sm') }} {{ t('easy.redetect') }}</button></form></div>
+    <section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('toolbox') }}<h2>{{ t('tool.status') }}</h2><span class="spacer"></span>
+        <form method="post" action="/tools/redetect"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="hn-btn btn sm">{{ m.icon('refresh','sm') }} {{ t('easy.redetect') }}</button></form></div>
       <dl class="kv">
         <dt>{{ t('tools.status') }}</dt><dd><span class="tst tst-{{ 'web' if tl.hosted else tl.status }}"><i></i>{{ t('tst.web' if tl.hosted else 'tst.' ~ tl.status) }}</span> <span class="help" style="margin:0">{{ t('td.hosted.install' if tl.hosted else 'tst.' ~ tl.status ~ '.d') }}</span></dd>
         <dt>{{ t('tools.version') }}</dt><dd class="mono">{{ tl.version or '-' }} {% if tl.pkg %}<span class="help">({{ t('td.pkg') }}: {{ tl.pkg }})</span>{% endif %}</dd>
@@ -36,8 +36,8 @@
       {% else %}<p class="help">{{ m.icon('info','sm') }} {{ t('td.no_pkg') }}</p>{% endif %}{% endif %}
     </section>
 
-    <section class="card">
-      <div class="card-head">{{ m.icon('external') }}<h2>{{ t('td.official') }}</h2></div>
+    <section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('external') }}<h2>{{ t('td.official') }}</h2></div>
       <ul class="refs" style="font-size:.88rem">
         <li>{{ t('tool.home') }}: <a href="{{ tl.home }}" target="_blank" rel="noopener noreferrer">{{ tl.home }}</a></li>
         {% if tl.docs and tl.docs != tl.home %}<li>{{ t('td.docs') }}: <a href="{{ tl.docs }}" target="_blank" rel="noopener noreferrer">{{ tl.docs }}</a></li>{% endif %}
@@ -46,24 +46,24 @@
       {{ m.tool_links(tl) }}
     </section>
 
-    {% if comps %}<section class="card">
-      <div class="card-head">{{ m.icon('layers') }}<h2>{{ t('td.compare') }}</h2></div>
+    {% if comps %}<section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('layers') }}<h2>{{ t('td.compare') }}</h2></div>
       <div class="comp-grid">{% for c in comps %}<a class="comp" href="/tools/compare/{{ c.id }}"><b>{{ L(c.title) }}</b><span>{{ L(c.summary) | truncate(110) }}</span></a>{% endfor %}</div>
     </section>{% endif %}
 
-    {% if tl.options %}<section class="card">
-      <div class="card-head">{{ m.icon('terminal') }}<h2>{{ t('tool.options') }}</h2></div>
+    {% if tl.options %}<section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('terminal') }}<h2>{{ t('tool.options') }}</h2></div>
       <ul class="explain">{% for o in tl.options %}<li><code>{{ o.flag }}</code><span>{{ L(o) }}</span></li>{% endfor %}</ul>
     </section>{% endif %}
 
-    {% if peers %}<section class="card">
-      <div class="card-head">{{ m.icon('toolbox') }}<h2>{{ t('td.peers') }}</h2></div>
+    {% if peers %}<section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('toolbox') }}<h2>{{ t('td.peers') }}</h2></div>
       <div class="tool-grid compact">{% for tl in peers %}{% include '_tool_card.html' %}{% endfor %}</div>
     </section>{% endif %}
 
-    {% if runs %}<section class="card">
-      <div class="card-head">{{ m.icon('history') }}<h2>{{ t('tool.runs') }}</h2></div>
-      <div class="table-wrap"><table><thead><tr><th>#</th><th>{{ t('job.target') }}</th><th>{{ t('job.status') }}</th><th>{{ t('job.time') }}</th></tr></thead><tbody>
+    {% if runs %}<section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('history') }}<h2>{{ t('tool.runs') }}</h2></div>
+      <div class="hn-table-wrap table-wrap"><table class="hn-table"><thead><tr><th>#</th><th>{{ t('job.target') }}</th><th>{{ t('job.status') }}</th><th>{{ t('job.time') }}</th></tr></thead><tbody>
       {% for j in runs %}<tr><td><a href="/jobs/{{ j.id }}">#{{ j.id }}</a></td><td class="mono">{{ j.target }}</td><td>{{ m.status(j.status) }}</td><td>{{ fmt_ts(j.created) }}</td></tr>{% endfor %}</tbody></table></div>
     </section>{% endif %}
   </div>
