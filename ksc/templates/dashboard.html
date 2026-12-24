@@ -30,10 +30,11 @@
 {% set sevd = dict(s.sev) %}{% set risk = sevd.critical + sevd.high %}{% set total = s.sev | map(attribute=1) | sum %}{% set shown = s.sev_all | map(attribute=1) | sum %}
 {# the shared verdict: one sentence and what it rests on. A check that never ran is "not confirmed", never "ok" #}
 {% set open_checks = coverage | selectattr('outcome', 'in', ['failed', 'partial']) | list | length %}
+{% set checked = coverage | selectattr('last_success_job') | list %}{# a first check that is still running has shown nothing yet #}
 <div class="d-verdict" data-verdict><ul class="help">
   <li data-state="{{ 'ok' if s.scope else 'warn' }}" data-value="{{ s.scope }}" data-href="/projects/{{ project.id }}">{{ t('scope.title') }}</li>
-  <li data-state="{{ 'crit' if sevd.critical else 'warn' if risk else 'ok' if coverage else 'unknown' }}" data-value="{{ risk }}" data-href="/vulns">{{ t('posture.risk') }}</li>
-  <li data-state="{{ 'warn' if open_checks else 'ok' if coverage else 'unknown' }}" data-value="{{ open_checks }}" data-href="#coverage">{{ t('dash.unfinished') }}</li>
+  <li data-state="{{ 'crit' if sevd.critical else 'warn' if risk else 'ok' if checked else 'unknown' }}" data-value="{{ risk }}" data-href="/vulns">{{ t('posture.risk') }}</li>
+  <li data-state="{{ 'warn' if open_checks else 'ok' if checked else 'unknown' }}" data-value="{{ open_checks }}" data-href="#coverage">{{ t('dash.unfinished') }}</li>
   <li data-state="ok" data-value="{{ active | length }}" data-href="/jobs">{{ t('sys.jobs') }}</li>
 </ul></div>
 <section class="hn-panel card posture" aria-label="{{ t('posture.title') }}">

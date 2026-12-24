@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` (1.7.0, **릴리스 후보** · 앞의 정식 버전은 1.6.1) · Updated: 2026-12-24
+Version: see `VERSION` (1.7.0 · 앞의 정식 버전은 1.6.1) · Updated: 2026-12-25
 
 ## 개발 진행도 (Roadmap)
 

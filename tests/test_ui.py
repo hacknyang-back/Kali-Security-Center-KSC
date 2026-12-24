@@ -67,6 +67,29 @@ def test_every_screen_shows_the_scope_of_the_selected_project(client):
         db.run("DELETE FROM projects WHERE id=?", pid)
 
 
+def test_dashboard_verdict_waits_for_the_first_finished_check(client):
+    """While the first check is still running nothing has been checked yet: "not confirmed", never "everything is normal"."""
+    from ksc import db, scope
+    pid = db.run("INSERT INTO projects(name,created) VALUES('verdict-first',0)")
+    client.cookies.set("project", str(pid))
+    states = lambda: [s for s, _ in re.findall(r'<li data-state="(\w+)" data-value="(\d+)"', client.get("/").text)]
+    run = lambda st: db.run("INSERT INTO jobs(project_id,tool,target,status,created) VALUES(?,'nmap','127.0.0.1',?,1)", pid, st)
+    try:
+        scope.add_entry(pid, "127.0.0.1")
+        run("cancelled")
+        assert states() == ["ok", "unknown", "warn", "ok"]
+        run("running")  # the same check again: the row now says "running" and hides the cancelled one
+        assert states() == ["ok", "unknown", "unknown", "ok"]
+        run("success")
+        assert states() == ["ok", "ok", "ok", "ok"]
+        run("running")  # an earlier run did finish, so its result still stands
+        assert states() == ["ok", "ok", "ok", "ok"]
+    finally:
+        client.cookies.delete("project")
+        db.run("DELETE FROM jobs WHERE project_id=?", pid)
+        db.run("DELETE FROM projects WHERE id=?", pid)
+
+
 def test_dashboard_verdict_never_calls_an_unchecked_project_ok(client):
     from ksc import db, scope
     pid = db.run("INSERT INTO projects(name,created) VALUES('verdict',0)")
