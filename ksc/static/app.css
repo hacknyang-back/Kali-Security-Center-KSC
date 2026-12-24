@@ -142,8 +142,8 @@ label { display: block; font-weight: 620; font-size: .8rem; margin-bottom: .32re
 .crumb a { color: var(--muted); } .crumb a:hover { color: var(--text); }
 .card { --card-py: 1rem; --card-px: 20px; padding: var(--card-py) var(--card-px); overflow: visible; }
 /* a head row that opens a card is the shared panel head and looks as each design draws it; any other head row is a plain line */
-.card > .card-head:first-child { margin: calc(-1 * var(--card-py)) calc(-1 * var(--card-px)) 0; min-height: 60px; }
-.card-head:not(:first-child), :not(.card) > .card-head { min-height: 0; padding: 0; background: none; border: 0; }
+.card > :is(.card-head:first-child, input[type=hidden]:first-child + .card-head) { margin: calc(-1 * var(--card-py)) calc(-1 * var(--card-px)) 0; min-height: 60px; }
+.card-head:not(:first-child, input[type=hidden]:first-child + *), :not(.card) > .card-head { min-height: 0; padding: 0; background: none; border: 0; }
 .card + .card { margin-top: 1rem; }
 .grid > .card + .card, .split > .card + .card { margin-top: 0; }
 .card-head { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .6rem; margin-bottom: .85rem; }

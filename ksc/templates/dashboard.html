@@ -7,7 +7,7 @@
   <a class="hn-btn btn primary" href="/discovery">{{ m.icon('radar','sm') }} {{ t('nav.discovery') }}</a>{% endif %}
 </div>
 
-<div class="dash">
+<div class="d-board">
 {# ---------------- Security assessment (project data only) ---------------- #}
 <div class="section-title"><h2>{{ m.icon('shield','sm') }} {{ t('dash.assess') }}{% if project %} <span class="sys-host">{{ project.name }}</span>{% endif %}</h2>{% if project %}<span class="hn-badge badge ok plain">{{ t('real_data') }}</span>{% endif %}</div>
 {% if not project %}
