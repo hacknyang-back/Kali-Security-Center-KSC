@@ -1,0 +1,50 @@
+/* KSC's own parts in the Arena look (static/hn/dist/skins/arena.css does the shared frame). Fetched only by who chose Arena.
+   Looks only: the same page, nothing hidden, no motion. The dashboard reads like a mission board: the verdict, five plates,
+   then the map of what was found; severity colours keep their meaning and are used for nothing else. */
+:root[data-skin="arena"] {
+  --card-px: 18px;
+  .card { --card-px: 18px; } .card > .card-head:first-child { min-height: 50px; }
+  h1, .section-title h2, .card-head h2, .card-head h3, :is(.p-val, .metric-val, .kpi-num, .kpi .value, .port-big) { font-style: italic; font-weight: 800; letter-spacing: -.02em; }
+  h1 { font-size: 1.75rem; }
+  .section-title h2 { font-size: 1.2rem; }
+  :is(.lcard, .tool-card, .mode-card, .comp, .concept, .svc, .learn-panel, .alert, .run-line, .choice, .node, .table-wrap, .cmd, .term, .viz-box, .quiz, .scen, .stepper a, .job-line, .mini-tool, .mode-chip, .topo, .role-ic, .metric-ic, .rt-ico, .md-ico, .tc-ico, .scen-ico, .step-ic, .ai-provider, .explain li, .sample-body, .spark) { border-radius: 0; }
+  :is(.lcard, .tool-card, .mode-card, .concept, .svc, .choice, .node, .learn-panel) { border-radius: 0 var(--hn-cut) 0 0; corner-shape: bevel; }
+  .proj-select { border-radius: 0 calc(var(--hn-cut) * .6) 0 calc(var(--hn-cut) * .6); corner-shape: bevel; }
+  .badge { border-color: transparent; } .badge.conf { box-shadow: inset 0 0 0 1px currentColor; clip-path: none; }
+  .btn.primary { font-weight: 750; }
+  /* what is running and what stops it stay the loudest things on a job page */
+  .badge.st-running { background: var(--low); color: var(--surface); } [data-job-cancel] { background: var(--crit); border-color: var(--crit); color: #fff; } [data-job-cancel]:hover { background: var(--crit) !important; filter: brightness(1.1); }
+  .meter, .hbar .track, .sevbar, .meter i, .hbar .track i { border-radius: 0; } .meter { height: 10px; } .hbar .track { height: 10px; }
+  :is(.meter, .hbar .track) i { background-image: repeating-linear-gradient(90deg, transparent 0 9px, var(--surface) 9px 11px); }
+}
+:root[data-skin="arena"][data-theme="dark"] [data-job-cancel] { color: #1b0508; }
+
+:root[data-skin="arena"] .dash {
+  /* the five numbers are plates, the open critical / high one is lit */
+  .posture { gap: 6px; background: none; overflow: visible; } .posture > * { padding: 12px 16px 14px 20px; border: 0; background: var(--surface); border-radius: 0 var(--hn-cut) 0 0; corner-shape: bevel; }
+  .posture > *::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--hn-line-strong); }
+  .posture .p-val { font-size: 2.6rem; } .posture .p-label { font-size: .84rem; }
+  .p-risk:not(.zero) { background: var(--crit-bg); } .p-risk:not(.zero)::before { background: var(--crit); width: 6px; }
+  /* the map is a dark board in both brightnesses, with the reticle of the brand panels */
+  .d-topo { --surface: var(--hn-slab); --surface-2: var(--hn-slab-2); --surface-3: var(--hn-slab-2); --text: var(--hn-slab-text); --muted: var(--hn-slab-text-2); --faint: #8d9acb; --border: var(--hn-slab-line); --border-strong: #6c7bb5; --primary: #7fb0ff; --crit: #ff8f8f; background: var(--hn-slab); color: var(--text); }
+  .d-topo .topo { border: 0; background: radial-gradient(circle, transparent 0 25%, rgba(127, 176, 255, .13) 25% 25.4%, transparent 25.4% 43%, rgba(127, 176, 255, .1) 43% 43.4%, transparent 43.4% 62%, rgba(127, 176, 255, .07) 62% 62.4%, transparent 62.4%); }
+  .d-topo .card-head { color: var(--text); background: none; } .d-topo .btn { color: var(--text); }
+  .phases li span { border-radius: 0; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); width: 40px; border: 0; background: var(--surface-3); } .phases li.done span { background: var(--ok); color: var(--surface); } .phases li:not(:last-child)::after { left: calc(50% + 22px); right: calc(-50% + 22px); }
+  .metric-val { font-size: 1.9rem; } :is(.d-jobs, .d-risk) .hn-table :is(th, td) { padding-inline: 10px; }
+}
+@media (min-width: 1181px) {
+  :root[data-skin="arena"] .dash {
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px;
+    > *, [data-sysmon] > .section-title { grid-column: 1 / -1; margin: 0 !important; }
+    > .grid, > .split, [data-sysmon], [data-sysmon] > .grid { display: contents; }
+    > .section-title { order: 1; } .d-verdict { order: 2; } .posture { order: 3; }
+    .d-topo { order: 4; grid-column: span 8; grid-row: span 2; } .d-sev { order: 5; grid-column: span 4; } .d-run { order: 6; grid-column: span 4; }
+    .d-find { order: 7; grid-column: span 7; } .d-jobs { order: 8; grid-column: span 5; }
+    .d-remed { order: 9; grid-column: span 4; } .d-ports { order: 9; grid-column: span 4; } .d-risk { order: 10; grid-column: span 4; }
+    .d-flow { order: 11; } .d-cov { order: 12; }
+    [data-sysmon] > .section-title { order: 13; margin-top: 14px !important; } .metric { order: 14; grid-column: span 3; }
+    .d-info { order: 15; grid-column: span 4; } .d-cores { order: 16; grid-column: span 3; } .d-if { order: 17; grid-column: span 5; } .d-tools { order: 18; }
+    > .card.start { grid-column: 1 / -1; order: 2; }
+  }
+}
+@media (forced-colors: active) { :root[data-skin="arena"] :is(.card, .posture > *, .lcard, .tool-card) { border: 1px solid CanvasText; } }

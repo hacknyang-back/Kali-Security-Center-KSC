@@ -49,21 +49,40 @@ if (new URLSearchParams(location.search).has('e')) {
 }
 
 // --- preferences (cookies, read server-side) ---
-$$('[data-pref]').forEach(b => b.addEventListener('click', () => { setCookie(b.dataset.pref, b.dataset.value); location.reload(); }));
+$$('[data-pref]').forEach(b => b.addEventListener('click', () => { if (b.dataset.pref === 'theme') return HN.setTheme(b.dataset.value); setCookie(b.dataset.pref, b.dataset.value); location.reload(); }));
+const paintTheme = () => { setCookie('theme', HN.getTheme()); $$('[data-pref=theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.value === HN.getTheme())); };  // the cookie: what the server draws before the scripts run
+addEventListener('hn:theme', paintTheme); if (window.HN) paintTheme();
 $('#project-switch')?.addEventListener('change', e => {
   setCookie('project', e.target.value);
   if (/^\/projects\/\d+$/.test(location.pathname)) location.href = `/projects/${e.target.value}`;  // reloading /projects/<old> would select the old one again
   else location.reload();
 });
-// --- navigation: off-canvas on small screens, collapsible icon rail on desktop (remembered in a cookie) ---
-const menuBtn = $('.menu-btn');
-const setNav = open => { document.body.classList.toggle('nav-open', open); menuBtn?.setAttribute('aria-expanded', open); if (open) $('.nav a.active, .nav a')?.focus(); };
-menuBtn?.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
-document.addEventListener('click', e => { if (document.body.classList.contains('nav-open') && !e.target.closest('.sidebar, .menu-btn')) setNav(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { setNav(false); menuBtn?.focus(); } });
-$('[data-rail-toggle]')?.addEventListener('click', e => {
-  const mini = document.documentElement.classList.toggle('nav-mini');
-  setCookie('nav', mini ? 'mini' : 'full'); e.currentTarget.setAttribute('aria-pressed', mini);
+// --- the shared frame (HackNyang Shared Foundation): menu, top bar and the choice of look. base.html holds the parts as plain HTML ---
+(function shell() {
+  const plain = $('[data-plain]'); if (!plain || !window.HN) return;
+  const item = a => ({ id: a.getAttribute('href'), href: a.getAttribute('href'), label: a.textContent.trim(), icon: () => { const i = $('svg', a).cloneNode(true); i.setAttribute('class', 'hn-i'); return i; } });
+  const nav = $$('[data-group]', plain).map(g => { const items = $$('a', g).map(item); return { id: g.dataset.group, label: $('b', g).textContent, icon: items[0].icon, items }; });
+  const logout = $('[data-logout]', plain), img = $('.plain-brand img', plain);
+  const main = $('#main'), adapter = {
+    brand: { family: $('[data-family]', plain).textContent, name: $('[data-name]', plain).textContent, href: '/', mascot: { src: img.getAttribute('src'), alt: '', fit: 'contain' } },
+    nav, active: $('nav a[aria-current]', plain)?.getAttribute('href'), main, storagePrefix: 'ksc',
+    actions: [...$('[data-actions]', plain).children], status: [$('[data-version]', plain)],
+    user: { name: $('[data-user]', logout).dataset.user, onLogout: () => logout.requestSubmit() },
+  };
+  HN.createShell($('[data-shell]'), adapter);
+  logout.hidden = true; document.body.append(logout); plain.remove();
+  // <main> scrolls, not the window: a reload (a job that ended) and the back button keep the place, as before
+  const key = `ksc.scroll:${location.pathname}${location.search}`, how = performance.getEntriesByType('navigation')[0]?.type;
+  try { if (how === 'reload' || how === 'back_forward') main.scrollTop = +sessionStorage.getItem(key) || 0; } catch { /* storage is blocked */ }
+  addEventListener('pagehide', () => { try { sessionStorage.setItem(key, main.scrollTop); } catch { /* storage is blocked */ } });
+})();
+
+// --- the dashboard's verdict: the server says each state, the shared part says the sentence ---
+$$('[data-verdict]').forEach(box => {
+  if (!window.HN) return;
+  const v = HN.verdict();
+  v.set($$('li', box).map(li => ({ label: li.textContent, state: li.dataset.state, value: li.dataset.value, href: li.dataset.href })));
+  box.replaceChildren(v.el);
 });
 
 // --- copy buttons ---
@@ -117,7 +136,7 @@ function watchJob(root) {
     if (!j.status) { setTimeout(tick, 3000); return; }  // connection lost: keep the last output and try again (j.error alone can be the job's own failure reason)
     if (j.output) { const stick = out.scrollTop + out.clientHeight >= out.scrollHeight - 30; out.textContent += j.output; if (stick) out.scrollTop = out.scrollHeight; }
     offset = j.offset;
-    if (status) { status.className = `badge st-${j.status}`; status.textContent = root.dataset['l' + j.status[0].toUpperCase() + j.status.slice(1)] || j.status; }
+    if (status) { status.className = `hn-badge badge st-${j.status}`; status.textContent = root.dataset['l' + j.status[0].toUpperCase() + j.status.slice(1)] || j.status; }
     if (elapsed) elapsed.textContent = j.elapsed;
     if (['queued', 'running'].includes(j.status)) setTimeout(tick, 1000);
     else {
@@ -279,7 +298,7 @@ $$('form[data-run-local]').forEach(form => form.addEventListener('submit', async
     s.ifaces.forEach(i => { const rx = $(`[data-if-rx="${i.name}"]`, root), tx = $(`[data-if-tx="${i.name}"]`, root); if (rx) rx.textContent = fb(i.rx); if (tx) tx.textContent = fb(i.tx); });
     set('jobs.n', s.jobs.length);
     const box = $('[data-active-jobs]', root);
-    box.innerHTML = s.jobs.length ? s.jobs.map(j => `<a class="job-line" href="/jobs/${j.id}"><span class="badge st-${esc(j.status)}">${esc(box.dataset[j.status === "running" ? "lRunning" : "lQueued"])}</span><b>${esc(j.tool)}</b><span class="mono grow ellipsis">${esc(j.target)}</span><span class="help">${esc(j.project || '')}</span></a>`).join('')
+    box.innerHTML = s.jobs.length ? s.jobs.map(j => `<a class="job-line" href="/jobs/${j.id}"><span class="hn-badge badge st-${esc(j.status)}">${esc(box.dataset[j.status === "running" ? "lRunning" : "lQueued"])}</span><b>${esc(j.tool)}</b><span class="mono grow ellipsis">${esc(j.target)}</span><span class="help">${esc(j.project || '')}</span></a>`).join('')
       : `<p class="help">${esc(box.dataset.empty)}</p>`;
     timer = setTimeout(tick, 2000);
   }
@@ -328,7 +347,7 @@ function dataGrid(wrap) {
   if (rows.length > size0) {
     pager = document.createElement('div'); pager.className = 'grid-pager';
     pager.innerHTML = `<label class="help" style="margin:0">${esc(L('perpage'))} <select>${[25, 50, 100].map(n => `<option ${n === size0 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <button type="button" class="btn sm" data-pg="-1">‹ ${esc(L('prev'))}</button><span class="pg-info"></span><button type="button" class="btn sm" data-pg="1">${esc(L('next'))} ›</button>`;
+      <button type="button" class="hn-btn btn sm" data-pg="-1">‹ ${esc(L('prev'))}</button><span class="pg-info"></span><button type="button" class="hn-btn btn sm" data-pg="1">${esc(L('next'))} ›</button>`;
     wrap.after(pager); info = $('.pg-info', pager); [prev, next] = $$('[data-pg]', pager);
     $('select', pager).addEventListener('change', e => { size = +e.target.value; pageNo = 0; render(); });
     pager.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b) { pageNo += +b.dataset.pg; render(); wrap.scrollIntoView({ block: 'nearest' }); } });
@@ -380,7 +399,7 @@ $$('[data-grid]').forEach(dataGrid);
       const r = await api(`/api/ai/providers${refresh ? '?refresh=1' : ''}`); if (r.error) return;
       list = r.providers;
       $$('.ai-provider, [data-ai-loading]', box).forEach(e => e.remove());
-      const first = list.find(p => p.auth)?.id, b = (k, cls, x = '') => `<span class="badge ${cls}">${esc(tr(k))}${esc(x)}</span>`;
+      const first = list.find(p => p.auth)?.id, b = (k, cls, x = '') => `<span class="hn-badge badge ${cls}">${esc(tr(k))}${esc(x)}</span>`;
       box.insertAdjacentHTML('beforeend', list.map(p => `<label class="ai-provider"><input type="radio" name="provider" value="${p.id}" ${p.auth ? '' : 'disabled'} ${p.id === first ? 'checked' : ''}>
         <span><b>${esc(p.label)}</b>${p.installed ? b('installed', 'ok', ` ${p.version}`) + (p.error ? b('check_failed', 'warn') : p.auth ? b('signed_in', 'ok') : b('signed_out', 'warn')) : b('missing', 'sev-info')}
         <small class="help" style="display:block">${esc([p.method, p.installed ? tr(p.version === p.tested ? 'tested_version' : 'untested_version') + (p.version === p.tested ? '' : ` (${p.tested})`) : ''].filter(Boolean).join(' · '))}</small></span></label>`).join(''));
@@ -433,9 +452,9 @@ $$('[data-grid]').forEach(dataGrid);
   addEventListener('pointerup', release); addEventListener('pointercancel', release);
   function actions(list, live) {
     if (held) { waiting = [list, live]; return; }
-    const html = list.length ? list.map(a => `<div class="ai-action"><div class="row" style="gap:.5rem"><b>#${a.id} ${esc(a.diag)}</b><span class="badge ${{ pending: 'warn', running: 'st-running', done: 'ok', failed: 'st-failed' }[a.status] || 'sev-info'}">${esc(tr(`as.${a.status}`))}</span>${a.job_id ? `<a href="/jobs/${a.job_id}">${esc(tr('job'))} #${a.job_id}</a>` : ''}</div>
+    const html = list.length ? list.map(a => `<div class="ai-action"><div class="row" style="gap:.5rem"><b>#${a.id} ${esc(a.diag)}</b><span class="hn-badge badge ${{ pending: 'warn', running: 'st-running', done: 'ok', failed: 'st-failed' }[a.status] || 'sev-info'}">${esc(tr(`as.${a.status}`))}</span>${a.job_id ? `<a href="/jobs/${a.job_id}">${esc(tr('job'))} #${a.job_id}</a>` : ''}</div>
       <div class="cmd"><code>${esc(a.display)}</code></div><p><b>${esc(tr('reason'))}</b> ${esc(a.reason)}</p><p><b>${esc(tr('expected'))}</b> ${esc(a.expected)}</p>${a.note ? `<p class="help">${esc(a.note)}</p>` : ''}
-      ${a.status === 'pending' && live ? `<div class="row" style="gap:.5rem"><button type="button" class="btn sm primary" data-ai-do="approve" data-id="${a.id}">${esc(tr('approve'))}</button><button type="button" class="btn sm" data-ai-do="reject" data-id="${a.id}">${esc(tr('reject'))}</button></div>` : ''}</div>`).join('')
+      ${a.status === 'pending' && live ? `<div class="row" style="gap:.5rem"><button type="button" class="hn-btn btn sm primary" data-ai-do="approve" data-id="${a.id}">${esc(tr('approve'))}</button><button type="button" class="hn-btn btn sm" data-ai-do="reject" data-id="${a.id}">${esc(tr('reject'))}</button></div>` : ''}</div>`).join('')
       : `<p class="help">${esc(tr('none_pending'))}</p>`;
     if (html !== drawn) { box.innerHTML = html; drawn = html; drawnAt = performance.now(); }  // untouched rows keep keyboard focus
   }
@@ -446,7 +465,7 @@ $$('[data-grid]').forEach(dataGrid);
     const s = r.session, live = openState(s.state), m = r.metrics, b = r.baseline;
     const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
     if (r.events.length) { log.insertAdjacentHTML('beforeend', r.events.map(entry).join('')); after = r.events.at(-1).id; if (stick) log.scrollTop = log.scrollHeight; }
-    const st = $('[data-ai-f="state"]', root); st.className = `badge ${{ connected: 'ok', connecting: 'st-running', error: 'sev-critical' }[s.state] || 'sev-info'}`; st.textContent = tr(`st.${s.state}`);
+    const st = $('[data-ai-f="state"]', root); st.className = `hn-badge badge ${{ connected: 'ok', connecting: 'st-running', error: 'sev-critical' }[s.state] || 'sev-info'}`; st.textContent = tr(`st.${s.state}`);
     set('activity', tr(`ac.${s.activity}`)); set('control', live ? tr(`own.${s.control}`) : tr('own.human')); set('model', s.model);
     const c = $('[data-ai-control]', root); if (c) { c.textContent = tr(s.control === 'agent' ? 'take' : 'give'); c.dataset.owner = s.control === 'agent' ? 'human' : 'agent'; }
     $('[data-ai-stop="stop-experiment"]', root).hidden = !live && !r.jobs_running.length;  // after Stop AI, approved jobs can still be cancelled here

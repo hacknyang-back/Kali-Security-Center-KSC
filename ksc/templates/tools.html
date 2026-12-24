@@ -10,7 +10,7 @@
     <h1>{{ t('td.hero') }}</h1>
     <p>{{ t('td.hero.d', n=total) }}</p>
   </div>
-  <form method="post" action="/tools/redetect"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="btn">{{ m.icon('refresh','sm') }} {{ t('tools.redetect') }}</button></form>
+  <form method="post" action="/tools/redetect"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="hn-btn btn">{{ m.icon('refresh','sm') }} {{ t('tools.redetect') }}</button></form>
 </section>
 
 <div class="mode-cards" role="list">
@@ -29,8 +29,8 @@
   <input type="search" name="q" value="{{ q }}" placeholder="{{ t('td.search') }}" class="grow" aria-label="{{ t('td.search') }}">
   <select name="status" aria-label="{{ t('tools.status') }}"><option value="">{{ t('td.any_status') }}</option>{% for st in ('installed','missing','windows','service','source') %}<option value="{{ st }}" {% if status == st %}selected{% endif %}>{{ t('tst.' ~ st) }}</option>{% endfor %}</select>
   <select name="env" aria-label="{{ t('td.env') }}"><option value="">{{ t('td.any_env') }}</option>{% for e in ('kali','windows','service','source','hardware','dataset') %}<option value="{{ e }}" {% if env == e %}selected{% endif %}>{{ t('env.' ~ e) }}</option>{% endfor %}</select>
-  <button class="btn">{{ m.icon('search','sm') }} {{ t('filter') }}</button>
-  {% if q or area or mode or status or env %}<a class="btn ghost" href="/tools">{{ m.icon('x','sm') }} {{ t('td.reset') }}</a>{% endif %}
+  <button class="hn-btn btn">{{ m.icon('search','sm') }} {{ t('filter') }}</button>
+  {% if q or area or mode or status or env %}<a class="hn-btn btn ghost" href="/tools">{{ m.icon('x','sm') }} {{ t('td.reset') }}</a>{% endif %}
 </form>
 <p class="help">{{ t('td.showing', n=rows | length) }}</p>
 
@@ -38,8 +38,8 @@
 {% for tl in rows %}{% include '_tool_card.html' %}{% else %}{{ m.empty(t('td.none'), t('td.none.d'), 'detect', t('td.reset'), '/tools') }}{% endfor %}
 </div>
 
-<section class="card" style="margin-top:1.4rem">
-  <div class="card-head">{{ m.icon('layers') }}<h2>{{ t('td.compare') }}</h2><span class="spacer"></span><span class="help" style="margin:0">{{ t('td.compare.d') }}</span></div>
+<section class="hn-panel card" style="margin-top:1.4rem">
+  <div class="hn-panel-head card-head">{{ m.icon('layers') }}<h2>{{ t('td.compare') }}</h2><span class="spacer"></span><span class="help" style="margin:0">{{ t('td.compare.d') }}</span></div>
   <div class="comp-grid">{% for c in comps %}<a class="comp" href="/tools/compare/{{ c.id }}"><b>{{ L(c.title) }}</b><span>{{ L(c.summary) | truncate(110) }}</span></a>{% endfor %}</div>
 </section>
 {% endblock %}

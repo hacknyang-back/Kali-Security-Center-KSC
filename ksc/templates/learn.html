@@ -9,20 +9,20 @@
     <p>{{ t('learn.desc') }}</p>
   </div>
 </section>
-<div class="card" style="margin-bottom:1rem">
+<div class="hn-panel card" style="margin-bottom:1rem">
   <div class="row" style="gap:.4rem">
     <span class="help" style="margin:0">{{ t('learn.cycle') }}</span>
-    {% for k in ['visualize','operate','understand','verify','master'] %}<span class="badge plain" style="border:1px solid var(--learn-border);color:var(--learn)">{{ t('cycle.' ~ k) }}</span>{% if not loop.last %}→{% endif %}{% endfor %}
+    {% for k in ['visualize','operate','understand','verify','master'] %}<span class="hn-badge badge plain" style="border:1px solid var(--learn-border);color:var(--learn)">{{ t('cycle.' ~ k) }}</span>{% if not loop.last %}→{% endif %}{% endfor %}
   </div>
 </div>
 <form class="row" method="get" style="margin-bottom:1rem">
-  <div class="seg" role="group">
-    <a class="btn sm {{ 'primary' if not type else 'ghost' }}" href="/learn">{{ t('all') }}</a>
-    {% for k, n in counts.items() %}<a class="btn sm {{ 'primary' if type == k else 'ghost' }}" href="/learn?type={{ k }}">{{ t('ctype.' ~ k) }} ({{ n }})</a>{% endfor %}
+  <div class="hn-seg seg" role="group">
+    <a class="hn-btn btn sm {{ 'primary' if not type else 'ghost' }}" href="/learn">{{ t('all') }}</a>
+    {% for k, n in counts.items() %}<a class="hn-btn btn sm {{ 'primary' if type == k else 'ghost' }}" href="/learn?type={{ k }}">{{ t('ctype.' ~ k) }} ({{ n }})</a>{% endfor %}
   </div>
   <input type="hidden" name="type" value="{{ type }}">
   <input type="search" name="q" value="{{ q }}" placeholder="{{ t('learn.search') }}" style="max-width:280px">
-  <button class="btn">{{ m.icon('search','sm') }}</button>
+  <button class="hn-btn btn">{{ m.icon('search','sm') }}</button>
 </form>
 {% set order = [('concept','layers'),('vuln','bug'),('port','radar'),('tool','toolbox')] %}
 {% for kind, ic in order %}{% set group = cs | selectattr('type', 'equalto', kind) | list %}{% if group %}
@@ -39,5 +39,5 @@
   </div>
 </section>
 {% endif %}{% else %}{% endfor %}
-{% if not cs %}<div class="card">{{ m.empty(t('none_yet'), '', 'learn') }}</div>{% endif %}
+{% if not cs %}<div class="hn-panel card">{{ m.empty(t('none_yet'), '', 'learn') }}</div>{% endif %}
 {% endblock %}

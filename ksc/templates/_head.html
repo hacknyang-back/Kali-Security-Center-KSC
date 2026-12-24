@@ -1,0 +1,7 @@
+{# every screen with a choice of look: the stored one is applied before the first paint. base.html gives hn-foundation.js the same data-hn-* values #}
+<link rel="icon" href="/static/img/scout/scout-ksc-32.png" type="image/png">
+<link rel="preload" href="/static/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/static/look.js?v={{ version }}"></script>
+<script src="/static/hn/dist/hn-boot.js?v={{ version }}" data-hn-prefix="ksc" data-hn-design="classic" data-hn-skins="/static/hn/dist/skins/{}.css?v={{ version }} /static/skins/{}.css?v={{ version }}"></script>
+<link rel="stylesheet" href="/static/hn/dist/hn-foundation.css?v={{ version }}"><link rel="stylesheet" href="/static/ksc.brand.css?v={{ version }}">
+<link rel="stylesheet" href="/static/app.css?v={{ version }}">

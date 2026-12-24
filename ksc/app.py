@@ -15,6 +15,7 @@ from fastapi import HTTPException, FastAPI, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.templating import Jinja2Templates
 
 from . import VERSION, agent, agent_mcp, auth, content, db, easy, evidence, findings, gate, i18n, imports, launch, nmap, reports, runner, scope, sysinfo, tools, trust, webtools
@@ -33,7 +34,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
-app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+app.mount("/static", GZipMiddleware(StaticFiles(directory=BASE / "static"), minimum_size=1024), name="static")  # files only: pages carry the CSRF token and are never compressed (BREACH)
 app.router.routes += agent_mcp.http_app.routes  # POST /api/mcp; guard() admits only a live AI session token
 tpl = Jinja2Templates(directory=BASE / "templates")
 # One place to swap the Scout image (docs/brand/PROVENANCE.md). Scout = brand/guide only; content "nyang" role keys map to plain FUNCTION icons.

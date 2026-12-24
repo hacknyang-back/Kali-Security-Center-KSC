@@ -1,8 +1,8 @@
 {% import 'macros.html' as m with context %}<!doctype html>
-<html lang="{{ lang }}" data-theme="light">
+<html lang="{{ lang }}" data-theme="light" data-design="classic">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ t('rep.title') }} — {{ d.project.name }}</title>
-<link rel="stylesheet" href="/static/hn/css/hn-tokens.css?v={{ version }}"><link rel="stylesheet" href="/static/hn/css/brands/ksc.css?v={{ version }}">
+<link rel="stylesheet" href="/static/hn/dist/hn-foundation.css?v={{ version }}"><link rel="stylesheet" href="/static/ksc.brand.css?v={{ version }}">
 <link rel="stylesheet" href="/static/app.css?v={{ version }}">
 <style>
   /* a printable document: one sheet on screen, plain pages on paper; every table may wrap, none can push the page wider */
@@ -28,7 +28,7 @@
   @media print { body { background: #fff; } .noprint { display: none; } .rep { margin: 0; padding: 0; max-width: none; border: 0; box-shadow: none; } .rep .f, .rep-kpis div { background: none; } a { color: inherit; } .table-wrap { overflow: visible; } }
 </style></head>
 <body><div class="rep">
-  <div class="row noprint" style="justify-content:flex-end;margin-bottom:.8rem"><button class="btn" data-print>PDF / {{ t('rep.print') }}</button></div>
+  <div class="row noprint" style="justify-content:flex-end;margin-bottom:.8rem"><button class="hn-btn btn" data-print>PDF / {{ t('rep.print') }}</button></div>
   <header class="rep-head">{{ m.scout("md") }}<div>
     <h1>{{ t('rep.title') }}: {{ d.project.name }}</h1>
     <p class="help">HackNyang KSC Scout · {{ d.generator }} · {{ d.generated }} · Product Design — HackNyang</p></div></header>
@@ -45,15 +45,15 @@
   <h3>{{ t('cov.title') }}</h3>
   {% with coverage = d.coverage %}{% include '_coverage.html' %}{% endwith %}
   <h3>{{ t('legend.title') }}</h3><p class="help">{{ t('legend.d') }}</p>
-  <div class="table-wrap"><table><tbody>{% for s in statuses %}<tr><td>{{ t('finding.status') }}</td><td>{{ m.fstatus(s) }}</td><td>{{ t('fs.' ~ s ~ '.desc') }}</td></tr>{% endfor %}
+  <div class="hn-table-wrap table-wrap"><table class="hn-table"><tbody>{% for s in statuses %}<tr><td>{{ t('finding.status') }}</td><td>{{ m.fstatus(s) }}</td><td>{{ t('fs.' ~ s ~ '.desc') }}</td></tr>{% endfor %}
   {% for c in confidences %}<tr><td>{{ t('finding.confidence') }}</td><td>{{ m.conf(c) }}</td><td>{{ t('conf.' ~ c ~ '.desc') }}</td></tr>{% endfor %}</tbody></table></div>
   <p class="help">{{ t('rep.fact_vs_analysis') }}</p>
   <h2>4. {{ t('rep.assets') }}</h2>
-  <div class="table-wrap"><table><thead><tr><th>IP</th><th>{{ t('asset.hostname') }}</th><th>{{ t('asset.os') }}</th><th>{{ t('asset.open_ports') }}</th></tr></thead><tbody>
+  <div class="hn-table-wrap table-wrap"><table class="hn-table"><thead><tr><th>IP</th><th>{{ t('asset.hostname') }}</th><th>{{ t('asset.os') }}</th><th>{{ t('asset.open_ports') }}</th></tr></thead><tbody>
   {% for a in d.assets %}<tr><td class="mono">{{ a.ip }}</td><td>{{ a.hostname or '-' }}</td><td>{{ a.os or '-' }}</td><td>{% for s in a.services %}{{ s.port }}/{{ s.proto }} {{ s.name }} {{ s.product or '' }} {{ s.version or '' }}<br>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
   <h2>5. {{ t('rep.findings') }}</h2>
   {% for f in d.findings %}<div class="f">
-    <h3><span class="badge sev-{{ f.severity }}">{{ t('sev.' ~ f.severity) }}</span> {{ f.title_l }}</h3>
+    <h3><span class="hn-badge badge sev-{{ f.severity }}">{{ t('sev.' ~ f.severity) }}</span> {{ f.title_l }}</h3>
     <p class="help mono" style="margin:0">{{ f.target }}{% if f.port %} · port {{ f.port }}{% endif %} · {{ t('fs.' ~ f.status) }} · {{ t('finding.confidence') }}: {{ t('conf.' ~ f.confidence) }} · {{ f.source_tool }}</p>
     {% if f.cve or f.cwe or f.cvss %}<p class="help">CVE {{ f.cve or '-' }} · CWE {{ f.cwe or '-' }} · CVSS {{ f.cvss or '-' }} ({{ t('rep.from_tool') }})</p>{% endif %}
     <p><b class="tag-fact">■ {{ t('rep.fact') }}</b></p><pre class="term" style="max-height:none;white-space:pre-wrap;overflow-wrap:anywhere">{{ f.evidence or '-' }}</pre>
@@ -63,6 +63,6 @@
     {% if vv %}<p><b>{{ t('rep.verification') }}:</b> {% for e in vv %}{{ t('ev.' ~ e.kind) }} (#{{ e.job_id }}, {{ fmt_ts(e.ts) }}){{ ' ' }}{{ m.event_why(e.detail) }}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
   </div>{% else %}<p>{{ t('findings.empty') }}</p>{% endfor %}
   <h2>6. {{ t('rep.jobs') }}</h2>
-  <div class="table-wrap"><table><thead><tr><th>#</th><th>{{ t('job.tool') }}</th><th>{{ t('cmd.executed') }}</th><th>{{ t('job.status') }}</th><th>{{ t('job.exit') }}</th><th>{{ t('job.started') }}</th></tr></thead><tbody>
+  <div class="hn-table-wrap table-wrap"><table class="hn-table"><thead><tr><th>#</th><th>{{ t('job.tool') }}</th><th>{{ t('cmd.executed') }}</th><th>{{ t('job.status') }}</th><th>{{ t('job.exit') }}</th><th>{{ t('job.started') }}</th></tr></thead><tbody>
   {% for j in d.jobs %}<tr><td>{{ j.id }}</td><td>{{ j.tool }}</td><td class="mono" style="font-size:.75rem;overflow-wrap:anywhere">{{ j.display_cmd }}</td><td>{{ t('job.' ~ j.status) }}</td><td>{{ j.exit_code if j.exit_code is not none else '-' }}</td><td>{{ fmt_ts(j.started) }}</td></tr>{% endfor %}</tbody></table></div>
 </div><script src="/static/app.js?v={{ version }}"></script></body></html>

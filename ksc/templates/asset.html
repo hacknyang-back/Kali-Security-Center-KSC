@@ -3,12 +3,12 @@
 {% block content %}
 <div class="page-head">
   <div class="grow"><div class="crumb"><a href="/assets">{{ t('nav.assets') }}</a> {{ m.icon('chevron','sm') }}</div><h1 class="mono">{{ a.ip }}</h1><p>{{ a.hostname or '' }} {{ a.os or '' }}</p></div>
-  <a class="btn primary" href="/discovery?target={{ a.ip }}">{{ m.icon('radar','sm') }} {{ t('asset.rescan') }}</a>
+  <a class="hn-btn btn primary" href="/discovery?target={{ a.ip }}">{{ m.icon('radar','sm') }} {{ t('asset.rescan') }}</a>
 </div>
 <div class="split">
   <div>
-    <section class="card">
-      <div class="card-head">{{ m.icon('server') }}<h2>{{ t('asset.info') }}</h2></div>
+    <section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('server') }}<h2>{{ t('asset.info') }}</h2></div>
       <dl class="kv">
         <dt>IP</dt><dd class="mono">{{ a.ip }}</dd><dt>MAC</dt><dd class="mono">{{ a.mac or '-' }} {{ a.vendor or '' }}</dd>
         <dt>{{ t('asset.hostname') }}</dt><dd>{{ a.hostname or '-' }}</dd><dt>{{ t('asset.os') }}</dt><dd>{{ a.os or '-' }}</dd>
@@ -17,17 +17,17 @@
       </dl>
       {% if not a.mac %}<p class="help learn-only">{{ t('asset.no_mac') }}</p>{% endif %}
     </section>
-    <section class="card">
-      <div class="card-head">{{ m.icon('layers') }}<h2>{{ t('asset.services') }}</h2></div>
+    <section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('layers') }}<h2>{{ t('asset.services') }}</h2></div>
       {% if unseen and svcs %}<div class="alert warn" data-unseen>{{ m.icon('alert') }}<span>{{ t('asset.unseen', when=fmt_ts(a.last_seen)) }} <a href="/jobs/{{ unseen.id }}">#{{ unseen.id }}</a></span></div>{% endif %}
-      {% if svcs %}<div class="table-wrap" data-grid><table><thead><tr><th>{{ t('svc.port') }}</th><th>{{ t('svc.state') }}</th><th>{{ t('svc.service') }}</th><th>{{ t('svc.version') }}</th><th>{{ t('asset.last_seen') }}</th><th class="learn-only">{{ t('svc.learn') }}</th></tr></thead><tbody>
-      {% for s in svcs %}{% set c = port_card(s.port) %}<tr><td>{{ m.port_chip(s.port, s.proto) }}</td><td><span class="badge {{ 'ok' if s.state == 'open' else 'sev-info' }}">{{ s.state }}</span></td><td>{{ s.name }}</td><td>{{ s.product }} {{ s.version }}</td><td style="white-space:nowrap">{{ fmt_ts(s.last_seen) }} <a href="/jobs/{{ s.last_job_id }}">#{{ s.last_job_id }}</a></td>
+      {% if svcs %}<div class="hn-table-wrap table-wrap" data-grid><table class="hn-table"><thead><tr><th>{{ t('svc.port') }}</th><th>{{ t('svc.state') }}</th><th>{{ t('svc.service') }}</th><th>{{ t('svc.version') }}</th><th>{{ t('asset.last_seen') }}</th><th class="learn-only">{{ t('svc.learn') }}</th></tr></thead><tbody>
+      {% for s in svcs %}{% set c = port_card(s.port) %}<tr><td>{{ m.port_chip(s.port, s.proto) }}</td><td><span class="hn-badge badge {{ 'ok' if s.state == 'open' else 'sev-info' }}">{{ s.state }}</span></td><td>{{ s.name }}</td><td>{{ s.product }} {{ s.version }}</td><td style="white-space:nowrap">{{ fmt_ts(s.last_seen) }} <a href="/jobs/{{ s.last_job_id }}">#{{ s.last_job_id }}</a></td>
       <td class="learn-only">{% if c %}<a href="/learn/{{ c.id }}">{{ L(c.title) }}</a>{% endif %}</td></tr>{% endfor %}
       </tbody></table></div>{% else %}<p class="help">{{ t('job.no_ports') }}</p>{% endif %}
     </section>
-    <section class="card">
-      <div class="card-head">{{ m.icon('bug') }}<h2>{{ t('asset.findings') }}</h2></div>
-      {% if findings %}<div class="table-wrap" data-grid><table><thead><tr><th>{{ t('sev') }}</th><th>{{ t('finding.title') }}</th><th>{{ t('finding.status') }}</th><th>{{ t('finding.tool') }}</th></tr></thead><tbody>
+    <section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('bug') }}<h2>{{ t('asset.findings') }}</h2></div>
+      {% if findings %}<div class="hn-table-wrap table-wrap" data-grid><table class="hn-table"><thead><tr><th>{{ t('sev') }}</th><th>{{ t('finding.title') }}</th><th>{{ t('finding.status') }}</th><th>{{ t('finding.tool') }}</th></tr></thead><tbody>
       {% for f in findings %}<tr><td>{{ m.sev(f.severity) }}</td><td>{{ f.title }}</td><td>{{ m.fstate(f) }}</td><td>{{ f.source_tool }}</td></tr>{% endfor %}</tbody></table></div>
       {% else %}<p class="help">{{ t('asset.findings.none') }}</p>{% endif %}
     </section>

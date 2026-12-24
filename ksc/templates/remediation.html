@@ -12,15 +12,15 @@
 {% if not project %}{{ m.demo_banner() }}
 <div class="split">
   <div>
-    <section class="card">
-      <div class="card-head">{{ m.icon('refresh') }}<h2>{{ t('rem.lifecycle') }}</h2><span class="spacer"></span><span class="edu-label">{{ t('edu') }}</span></div>
+    <section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('refresh') }}<h2>{{ t('rem.lifecycle') }}</h2><span class="spacer"></span><span class="edu-label">{{ t('edu') }}</span></div>
       <ol class="lifecycle">{% for k in ['discovered','suspected','needs_review','confirmed','resolved','reverified','false_positive'] %}
         <li class="lc-{{ k }}">{{ m.fstatus(k) }}<span>{{ t('fs.' ~ k ~ '.desc') }}</span></li>{% endfor %}</ol>
       <p class="help">{{ t('rem.lifecycle.help') }}</p>
     </section>
     {% set c = card('vuln-missing-headers') %}
-    <section class="card sample-card">
-      <div class="card-head">{{ m.icon('check') }}<h2>{{ t('rem.checklist') }} · {{ L(c.title) }}</h2><span class="spacer"></span><span class="badge sample-badge plain">{{ t('sample.badge') }}</span></div>
+    <section class="hn-panel card sample-card">
+      <div class="hn-panel-head card-head">{{ m.icon('check') }}<h2>{{ t('rem.checklist') }} · {{ L(c.title) }}</h2><span class="spacer"></span><span class="hn-badge badge sample-badge plain">{{ t('sample.badge') }}</span></div>
       <p class="help sample-note">{{ t('sample.note') }}</p>
       <p><b>{{ t('steps92.remediation') }}:</b> {{ L(c.steps.remediation) }}</p>
       {% if c.cmds and c.cmds.remediation %}{% for x in c.cmds.remediation %}{{ m.cmd(x) }}{% endfor %}{% endif %}
@@ -33,17 +33,17 @@
 {% else %}
 <div class="grid g4" style="margin-bottom:1rem">
   {% for k, img in [('todo','alert'),('resolved','wrench'),('verified','check'),('fp','x')] %}
-  <div class="card kpi"><span class="label">{{ m.icon(img,'sm') }}{{ t('rem.' ~ k) }}</span><span class="value">{{ groups[k] | length }}</span><span class="sub">{{ t('rem.' ~ k ~ '.sub') }}</span></div>
+  <div class="hn-panel card kpi"><span class="label">{{ m.icon(img,'sm') }}{{ t('rem.' ~ k) }}</span><span class="value">{{ groups[k] | length }}</span><span class="sub">{{ t('rem.' ~ k ~ '.sub') }}</span></div>
   {% endfor %}
 </div>
 <div class="split">
   <div>
-    <section class="card">
-      <div class="card-head">{{ m.icon('alert') }}<h2>{{ t('rem.todo') }}</h2></div>
+    <section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('alert') }}<h2>{{ t('rem.todo') }}</h2></div>
       {% with rows = groups.todo %}{% include '_findings_table.html' %}{% endwith %}
     </section>
-    <section class="card">
-      <div class="card-head">{{ m.icon('check') }}<h2>{{ t('rem.checklist') }}</h2><span class="spacer"></span><span class="edu-label">{{ t('rep.analysis') }}</span></div>
+    <section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('check') }}<h2>{{ t('rem.checklist') }}</h2><span class="spacer"></span><span class="edu-label">{{ t('rep.analysis') }}</span></div>
       {% for kb_id, fs in checklist.items() %}{% set c = card(kb_id) %}
         <details class="quiz" {% if loop.first %}open{% endif %}><summary><b>{{ L(c.title) if c else kb_id }}</b> <span class="help">({{ t('rem.affects', n=fs|length) }})</span></summary>
           {% if c and c.steps %}<p style="margin-top:.6rem"><b>{{ t('steps92.remediation') }}:</b> {{ L(c.steps.remediation) }}</p>
@@ -54,15 +54,15 @@
         </details>
       {% else %}<p class="help">{{ t('rem.checklist.none') }}</p>{% endfor %}
     </section>
-    <section class="card">
-      <div class="card-head">{{ m.icon('layers') }}<h2>{{ t('rem.verif') }}</h2><span class="spacer"></span><span class="badge ok plain">{{ t('real_data') }}</span></div>
-      {% if verif %}<div class="table-wrap" data-grid><table><thead><tr><th>{{ t('job.time') }}</th><th>{{ t('finding.event') }}</th><th>{{ t('finding.title') }}</th><th>{{ t('job.target') }}</th><th>{{ t('rem.verified_by') }}</th></tr></thead><tbody>
+    <section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('layers') }}<h2>{{ t('rem.verif') }}</h2><span class="spacer"></span><span class="hn-badge badge ok plain">{{ t('real_data') }}</span></div>
+      {% if verif %}<div class="hn-table-wrap table-wrap" data-grid><table class="hn-table"><thead><tr><th>{{ t('job.time') }}</th><th>{{ t('finding.event') }}</th><th>{{ t('finding.title') }}</th><th>{{ t('job.target') }}</th><th>{{ t('rem.verified_by') }}</th></tr></thead><tbody>
       {% for e in verif %}<tr><td style="white-space:nowrap">{{ fmt_ts(e.ts) }}</td><td>{{ m.event(e.kind) }}<br>{{ m.event_why(e.detail) }}</td>
         <td><a href="/findings/{{ e.finding_id }}">{{ ftitle(e) }}</a></td><td class="mono">{{ e.target }}</td><td><a href="/jobs/{{ e.job_id }}">#{{ e.job_id }}</a></td></tr>{% endfor %}
       </tbody></table></div>{% else %}<p class="help">{{ t('rem.verif.none') }}</p>{% endif %}
     </section>
-    {% if groups.resolved or groups.verified %}<section class="card">
-      <div class="card-head">{{ m.icon('check') }}<h2>{{ t('rem.done') }}</h2></div>
+    {% if groups.resolved or groups.verified %}<section class="hn-panel card">
+      <div class="hn-panel-head card-head">{{ m.icon('check') }}<h2>{{ t('rem.done') }}</h2></div>
       {% with rows = groups.resolved + groups.verified %}{% include '_findings_table.html' %}{% endwith %}
     </section>{% endif %}
   </div>

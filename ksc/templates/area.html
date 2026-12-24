@@ -13,49 +13,49 @@
         {{ m.toolform('dumpcap', capture, inst.dumpcap, targets) }}
       {% endif %}
       {% if area == 'system' %}
-      <form class="card" data-run-local="/api/local/lynis">
-        <div class="card-head">{{ m.icon('terminal') }}<h2>{{ t('tf.lynis') }}</h2><span class="spacer"></span>
-          {% if inst.lynis and inst.lynis.installed %}<span class="badge ok plain mono">lynis {{ inst.lynis.version }}</span>{% else %}<span class="badge st-failed">{{ t('tools.not_installed') }}</span>{% endif %}</div>
+      <form class="hn-panel card" data-run-local="/api/local/lynis">
+        <div class="hn-panel-head card-head">{{ m.icon('terminal') }}<h2>{{ t('tf.lynis') }}</h2><span class="spacer"></span>
+          {% if inst.lynis and inst.lynis.installed %}<span class="hn-badge badge ok plain mono">lynis {{ inst.lynis.version }}</span>{% else %}<span class="hn-badge badge st-failed">{{ t('tools.not_installed') }}</span>{% endif %}</div>
         <p class="help" style="margin-top:-.4rem">{{ t('tf.lynis.desc') }}</p>
         {{ m.cmd('lynis audit system --quick --no-colors --pentest --report-file lynis-report.dat --logfile lynis.log') }}
         {% if not (inst.lynis and inst.lynis.installed) %}<div class="alert warn" style="margin-top:.6rem">{{ m.icon('alert') }}<span>{{ t('tool.install') }}: <code>sudo apt install -y lynis</code> · {{ t('a.system.import_hint') }}</span></div>{% endif %}
         <div class="alert error" data-err hidden style="margin-top:.6rem">{{ m.icon('alert') }}<span></span></div>
-        <div class="row end" style="margin-top:.8rem"><button class="btn primary" {% if not project or not (inst.lynis and inst.lynis.installed) %}disabled{% endif %}>{{ m.icon('play','sm') }} {{ t('run') }}</button></div>
+        <div class="row end" style="margin-top:.8rem"><button class="hn-btn btn primary" {% if not project or not (inst.lynis and inst.lynis.installed) %}disabled{% endif %}>{{ m.icon('play','sm') }} {{ t('run') }}</button></div>
       </form>
       {% endif %}
       {% for kind in kinds %}{% include '_upload.html' %}{% endfor %}
     </div>
 
     {% if evidence_rows %}
-    <section class="card" style="margin-top:1rem">
-      <div class="card-head">{{ m.icon('shield') }}<h2>{{ t('evd.store') }}</h2><span class="spacer"></span><span class="badge ok plain">{{ t('real_data') }}</span></div>
+    <section class="hn-panel card" style="margin-top:1rem">
+      <div class="hn-panel-head card-head">{{ m.icon('shield') }}<h2>{{ t('evd.store') }}</h2><span class="spacer"></span><span class="hn-badge badge ok plain">{{ t('real_data') }}</span></div>
       {% if verified %}<div data-verify-result class="alert {{ '' if verified_ok else 'error' }}" style="margin-bottom:.8rem">{{ m.icon('check' if verified_ok else 'alert') }}<span>#{{ verified }} {{ t('evd.verify_ok') if verified_ok else t('evd.verify_bad') }}</span></div>{% endif %}
-      <div class="table-wrap" data-grid><table><thead><tr><th>#</th><th>{{ t('crypto.file.name') }}</th><th>{{ t('evd.type') }}</th><th>SHA-256 ({{ t('evd.at_intake') }})</th><th>{{ t('crypto.file.size') }}</th><th>{{ t('evd.source') }}</th><th></th></tr></thead><tbody>
+      <div class="hn-table-wrap table-wrap" data-grid><table class="hn-table"><thead><tr><th>#</th><th>{{ t('crypto.file.name') }}</th><th>{{ t('evd.type') }}</th><th>SHA-256 ({{ t('evd.at_intake') }})</th><th>{{ t('crypto.file.size') }}</th><th>{{ t('evd.source') }}</th><th></th></tr></thead><tbody>
       {% for e in evidence_rows %}<tr><td>{{ e.id }}</td><td class="mono">{{ e.name }}</td><td class="help" style="min-width:10rem">{{ e.magic }}</td>
         <td class="mono" style="font-size:.78rem"><details><summary style="white-space:nowrap">{% if e.sha256 %}{{ e.sha256[:12] }}…{% else %}{{ t('evd.no_hash') }}{% endif %}</summary><code style="overflow-wrap:anywhere;display:block;max-width:18rem">{{ e.sha256 or t('evd.no_hash.d') }}</code></details></td><td style="white-space:nowrap">{{ e.size if e.size is not none else '-' }}</td><td class="help">{{ e.source }} · {{ e.actor }}<br>{{ fmt_ts(e.created) }}</td>
-        <td style="white-space:nowrap"><form method="post" action="/evidence/{{ e.id }}/verify"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="btn sm">{{ m.icon('check','sm') }} {{ t('evd.verify') }}</button></form></td></tr>{% endfor %}
+        <td style="white-space:nowrap"><form method="post" action="/evidence/{{ e.id }}/verify"><input type="hidden" name="csrf" value="{{ sess.csrf }}"><button class="hn-btn btn sm">{{ m.icon('check','sm') }} {{ t('evd.verify') }}</button></form></td></tr>{% endfor %}
       </tbody></table></div>
       <p class="help learn-only">{{ t('evd.store.help') }}</p>
     </section>
     {% endif %}
 
     {% for tool, j in latest.items() %}
-    <section class="card" style="margin-top:1rem">
-      <div class="card-head">{{ m.icon('layers') }}<h2>{{ t('a.latest') }} · {{ tool }}</h2><span class="spacer"></span><a class="help" href="/jobs/{{ j.id }}">#{{ j.id }} · {{ fmt_ts(j.finished) }}</a><span class="badge ok plain">{{ t('real_data') }}</span></div>
+    <section class="hn-panel card" style="margin-top:1rem">
+      <div class="hn-panel-head card-head">{{ m.icon('layers') }}<h2>{{ t('a.latest') }} · {{ tool }}</h2><span class="spacer"></span><a class="help" href="/jobs/{{ j.id }}">#{{ j.id }} · {{ fmt_ts(j.finished) }}</a><span class="hn-badge badge ok plain">{{ t('real_data') }}</span></div>
       {% with s = j.summary %}{% include '_sum_' ~ tool ~ '.html' ignore missing %}{% endwith %}
     </section>
     {% endfor %}
 
     {% for tool in tids if tool not in latest %}{% include '_sample.html' %}{% endfor %}
 
-    {% if rows %}<section class="card" style="margin-top:1rem">
-      <div class="card-head">{{ m.icon('bug') }}<h2>{{ t('findings.title') }}</h2></div>
+    {% if rows %}<section class="hn-panel card" style="margin-top:1rem">
+      <div class="hn-panel-head card-head">{{ m.icon('bug') }}<h2>{{ t('findings.title') }}</h2></div>
       {% include '_findings_table.html' %}
     </section>{% endif %}
 
-    {% if jobs %}<section class="card" style="margin-top:1rem">
-      <div class="card-head">{{ m.icon('history') }}<h2>{{ t('nav.jobs') }}</h2></div>
-      <div class="table-wrap" data-grid><table><thead><tr><th>#</th><th>{{ t('job.tool') }}</th><th>{{ t('job.target') }}</th><th>{{ t('job.status') }}</th><th>{{ t('job.time') }}</th></tr></thead><tbody>
+    {% if jobs %}<section class="hn-panel card" style="margin-top:1rem">
+      <div class="hn-panel-head card-head">{{ m.icon('history') }}<h2>{{ t('nav.jobs') }}</h2></div>
+      <div class="hn-table-wrap table-wrap" data-grid><table class="hn-table"><thead><tr><th>#</th><th>{{ t('job.tool') }}</th><th>{{ t('job.target') }}</th><th>{{ t('job.status') }}</th><th>{{ t('job.time') }}</th></tr></thead><tbody>
       {% for j in jobs %}<tr><td><a href="/jobs/{{ j.id }}">#{{ j.id }}</a></td><td>{{ j.tool }}{% if j.helper == 'import' %} <span class="chip">{{ t('a.import') }}</span>{% endif %}</td><td class="mono">{{ j.target }}</td><td>{{ m.status(j.status) }}{% if j.error %} <span class="help">{{ j.error }}</span>{% endif %}</td><td>{{ fmt_ts(j.created) }}</td></tr>{% endfor %}
       </tbody></table></div></section>{% endif %}
   </div>

@@ -6,8 +6,8 @@
 <div class="vs">
   {% for tl in (a, b) %}{% include '_tool_card.html' %}{% if loop.first %}<span class="vs-mark" aria-hidden="true">VS</span>{% endif %}{% endfor %}
 </div>
-<section class="card" style="margin-top:1rem">
-  <div class="table-wrap"><table class="cmp-table">
+<section class="hn-panel card" style="margin-top:1rem">
+  <div class="hn-table-wrap table-wrap"><table class="hn-table cmp-table">
     <thead><tr><th>{{ t('td.criteria') }}</th><th>{{ a.name }}</th><th>{{ b.name }}</th></tr></thead>
     <tbody>{% for r in c.rows %}<tr><th scope="row">{{ t('cmp.' ~ r.k) }}</th><td>{{ L(r.a) }}</td><td>{{ L(r.b) }}</td></tr>{% endfor %}</tbody>
   </table></div>
