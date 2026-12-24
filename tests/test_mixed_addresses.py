@@ -58,8 +58,8 @@ def test_ipv6_urls_offered_by_a_screen_are_accepted_by_the_scope_check(client, p
 
 def test_a_wrong_name_when_deleting_a_project_is_said_visibly(client, project):
     r = client.post(f"/projects/{project}/delete", data={"confirm": "no"}, follow_redirects=True)
-    assert '<details class="card" open>' in r.text and db.one("SELECT id FROM projects WHERE id=?", project)
-    assert '<details class="card" open>' not in client.get(f"/projects/{project}").text
+    assert '<details class="hn-panel card" open>' in r.text and db.one("SELECT id FROM projects WHERE id=?", project)
+    assert '<details class="hn-panel card" open>' not in client.get(f"/projects/{project}").text
 
 
 def test_a_lynis_finding_is_checked_again_by_running_lynis(client):

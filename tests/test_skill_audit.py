@@ -654,7 +654,7 @@ def test_17_every_row_of_the_audit_log_can_be_reached(client):
     assert "the first one" not in page
     while m := re.search(r'href="(/jobs\?[^"]*audit_before=\d+[^"]*)"', page):
         page, seen = client.get(m[1].replace("&amp;", "&").split("#")[0]).text, seen + 1
-        assert "<details class=\"card\" id=\"audit\" open" in page
+        assert "<details class=\"hn-panel card\" id=\"audit\" open" in page
         if "the first one" in page:
             break
     assert "the first one" in page and seen < 6

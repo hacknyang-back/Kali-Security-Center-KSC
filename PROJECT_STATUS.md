@@ -116,7 +116,7 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 
 ## 다음 작업
 **먼저: v1.7.0 병합과 발행.** `feat/hsf-1.3.0`에 후보를 만들어 두었다(2026-12-24). 병합, 태그, 릴리스는 하지 않았다. 문서는 발행된 상태로 적어 두었으므로 병합한 날 태그까지 단다.
-- a. Kali에서 `.venv/bin/python -m pytest -q`(실패 0), `./install.sh`, v1.6.1 데이터 폴더의 복사본으로 `./run.sh`를 해 본다. 네 디자인으로 대시보드와 작업 화면(중지 단추)을 연다
+- a. Kali에서 `.venv/bin/python -m pytest -q`(실패 0. 후보를 만든 VM에는 nmap이 없어 5개가 실패했다), `./install.sh`, v1.6.1 데이터 폴더의 복사본으로 `./run.sh`를 해 본다. 네 디자인으로 대시보드와 작업 화면(중지 단추)을 연다
 - b. PR을 `main`에 병합한다
 - c. 발행하는 날이 12월 24일이 아니면 CHANGELOG, README의 날짜를 고치고 `scripts/make_checksums.sh`를 다시 돌려 커밋한다
 - d. 태그 `v1.7.0`과 GitHub Release(`docs/releases/v1.7.0.md`)를 낸다. 새로 clone해 `sha256sum --check --quiet SHA256SUMS`가 조용한지 본다

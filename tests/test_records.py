@@ -86,7 +86,7 @@ def test_a_fully_fixed_project_has_nothing_open_on_any_screen(client, project):
     for url in ("/", "/assets", "/projects"):
         html = client.get(url).text
         if url == "/projects":  # the list has every project: look at this one's row
-            html = html.split(f'href="/projects/{project}"')[1].split("</tr>")[0]
+            html = html.split("<main")[1].split(f'href="/projects/{project}"')[1].split("</tr>")[0]
         assert 'data-open="0"' in html and 'data-open="1"' not in html, url
 
 

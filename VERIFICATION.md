@@ -173,7 +173,7 @@
 
 | 항목 | 방법 | 결과 |
 |---|---|---|
-| 자동 테스트 | `pytest tests -q -rs` | **아직** (디자인과 화면 시험 15개는 ✅) |
+| 자동 테스트 | `pytest tests -q -rs` | **807 통과, 6 건너뜀, 5 실패.** 실패 5개는 이 VM에 nmap이 없어서이고 v1.6.1도 같은 5개가 실패한다(`test_nmap_sn_drops_port_options`, `test_capture_is_scope_limited`, `test_demo_preview_never_runs`, `test_target_that_left_the_scope_before_exec_is_never_contacted` 2개). 건너뜀은 bubblewrap, tshark, exiftool, `.venv`가 없어서. 시험 7개는 옛 HTML 글자(`class="card …"`)를 찾고 있어 새 글자로 고쳤고, 확인하는 내용은 그대로다 |
 | 화면 점검 | 67개 화면 × 디자인 네 가지, 360px(밝게 · 어둡게)와 1440px(밝게) | ✅ 804회, 콘솔 오류 0. 긴 영문 제목이 아레나 360px에서 20px 넘치던 것을 고치고 320px까지 다시 확인 |
 | 명암비 | 실제로 그려진 색으로 계산 | 위험 배지 3.91, 실시간 표시 3.94, 웹 서비스 표시 4.07, 판정의 주의 값 4.33을 고침 → ✅ 여덟 모드 모두 4.68 이상. 위험 배지와 실시간 표시는 v1.6.1에서도 기준(4.5)에 못 미쳤다 |
 | 전후 비교 | 67개 화면의 단추 · 링크 · 제목 · 입력 칸 목록 비교 | ✅ 사라진 기능 없음. 메뉴 · 접기 · 밝기 단추는 공통 틀의 단추로 바뀜 |

@@ -39,11 +39,11 @@ def test_every_card_viz_exists():
 def test_every_step_renders_without_project(client, monkeypatch, lang):
     monkeypatch.setattr(appmod, "current_project", lambda req: None)
     client.cookies.set("lang", lang)
-    assert 'class="card scen"' in client.get("/easy").text
+    assert 'class="hn-panel card scen"' in client.get("/easy").text
     for s in easy.SCENARIOS:
         for i, st in enumerate(s["steps"]):
             html = client.get(f"/easy/{s['id']}?step={i}").text
-            assert "Traceback" not in html and 'class="card step-card"' in html, (s["id"], st["id"])
+            assert "Traceback" not in html and 'class="hn-panel card step-card"' in html, (s["id"], st["id"])
             if st["kind"] == "run":
                 assert "data-run disabled hidden" in html  # never runnable without a project
     client.cookies.set("lang", "ko")
