@@ -24,9 +24,9 @@ Version: see `VERSION` (1.7.0 · 앞의 정식 버전은 1.6.1) · Updated: 2026
 | 12 | KSC v1.5.0 정식 릴리스 | Completed (2026-12-16) — 점검·결과는 CHANGELOG 1.5.0 |
 | 13 | KSC v1.6.0 정식 릴리스 — 범위·격리·안정성·결과 정확성 | Completed (2026-12-23) — 자동 테스트 712개 통과, 독립 검토 반영, 실제 도구 확인(컨테이너), 실제 Kali 확인은 docs/TO_VERIFY.md · docs/verification/IMPROVEMENT_2026-12-22.md |
 | 14 | KSC v1.6.1 정식 릴리스 — 보안 점검과 약점 24개 수정 | Completed (2026-12-23) — Cloudflare 보안 점검 스킬로 전체 코드 점검, 중간 4 · 낮음 20과 기능 결함 1개 수정, 자동 테스트 812개 통과 · docs/security/2026-12-23-cloudflare-security-audit.md |
-| 15 | KSC v1.7.0 — 공통 틀(HSF 1.3.0)과 디자인 네 가지 | 릴리스 후보 (2026-12-24, 화면만 변경) — docs/design/HSF.md. 병합과 발행은 아래 "다음 작업" |
+| 15 | KSC v1.7.0 — 공통 틀(HSF 1.3.0)과 디자인 네 가지 | Completed (2026-12-25, 화면만 변경) — 자동 테스트 818개 통과, 1개는 커널 6.12가 필요해 시험 컴퓨터에서 실패(v1.6.1도 같음), 실제 Kali 확인은 docs/TO_VERIFY.md · docs/design/HSF.md |
 
-AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.6.1이다(v1.7.0은 후보)(AI 탑승 포함).
+AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.7.0이다(AI 탑승 포함).
 
 | Milestone | State |
 |---|---|
@@ -115,14 +115,7 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 - BloodHound·Kismet·MobSF 가져오기: 미구현(PingCastle·airodump로 대표), Netdiscover: ARP raw 권한 필요 → nmap ARP 탐색으로 대체
 
 ## 다음 작업
-**먼저: v1.7.0 병합과 발행.** `feat/hsf-1.3.0`에 후보를 만들어 두었다(2026-12-24). 병합, 태그, 릴리스는 하지 않았다. 문서는 발행된 상태로 적어 두었으므로 병합한 날 태그까지 단다.
-- a. Kali에서 `.venv/bin/python -m pytest -q`(실패 0. 후보를 만든 VM에는 nmap이 없어 5개가 실패했다), `./install.sh`, v1.6.1 데이터 폴더의 복사본으로 `./run.sh`를 해 본다. 네 디자인으로 대시보드와 작업 화면(중지 단추)을 연다
-- b. PR을 `main`에 병합한다
-- c. 발행하는 날이 12월 24일이 아니면 CHANGELOG, README의 날짜를 고치고 `scripts/make_checksums.sh`를 다시 돌려 커밋한다
-- d. 태그 `v1.7.0`과 GitHub Release(`docs/releases/v1.7.0.md`)를 낸다. 새로 clone해 `sha256sum --check --quiet SHA256SUMS`가 조용한지 본다
-- e. 이 문단을 지우고 위의 "릴리스 후보"를 "Completed"로 바꾼다
-
-그다음은 예전 계획 그대로다. 실사용 확인은 2027년 2~3월에 한꺼번에 한다.
+v1.7.0은 2026-12-25에 발행했다. 다음은 예전 계획 그대로다. 실사용 확인은 2027년 2~3월에 한꺼번에 한다.
 1. docs/TO_VERIFY.md의 표를 위에서부터 확인한다(실제 Kali, 실제 AI 세션, 다른 브라우저). 특히 Nuclei 실패율 기준 10%를 정상 실행 값으로 확정한다
 2. 결과에 따라 고칠 것은 다음 버전(1.7.1 또는 1.8.0)으로 낸다
 3. 다음 개선 묶음은 그 뒤에 정한다
