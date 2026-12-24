@@ -31,7 +31,7 @@
   .d-topo .topo { border: 0; background: radial-gradient(circle, transparent 0 25%, rgba(127, 176, 255, .13) 25% 25.4%, transparent 25.4% 43%, rgba(127, 176, 255, .1) 43% 43.4%, transparent 43.4% 62%, rgba(127, 176, 255, .07) 62% 62.4%, transparent 62.4%); }
   .d-topo .card-head { color: var(--text); background: none; } .d-topo .btn { color: var(--text); }
   .phases li span { border-radius: 0; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); width: 40px; border: 0; background: var(--surface-3); } .phases li.done span { background: var(--ok); color: var(--surface); } .phases li:not(:last-child)::after { left: calc(50% + 22px); right: calc(-50% + 22px); }
-  .metric-val { font-size: 1.9rem; } :is(.d-jobs, .d-risk) .hn-table :is(th, td) { padding-inline: 10px; }
+  .metric-val { font-size: 1.9rem; } :is(.d-jobs, .d-risk, .d-if) .hn-table :is(th, td) { padding-inline: 10px; }
 }
 @media (min-width: 1181px) {
   :root[data-skin="arena"] .d-board {
@@ -45,6 +45,7 @@
     .d-flow { order: 11; } .d-cov { order: 12; }
     [data-sysmon] > .section-title { order: 13; margin-top: 14px !important; } .metric { order: 14; grid-column: span 3; }
     .d-info { order: 15; grid-column: span 4; } .d-cores { order: 16; grid-column: span 3; } .d-if { order: 17; grid-column: span 5; } .d-tools { order: 18; }
+    &:has(> .start) :is(.d-tools, .d-run) { order: 18; grid-column: span 6; }
     > .card.start { grid-column: 1 / -1; order: 2; }
   }
 }

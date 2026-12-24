@@ -23,7 +23,7 @@
 :root[data-skin="dense"] .hn-page:has(> .d-board) { padding: 0; background: var(--hn-line); }
 :root[data-skin="dense"] .hn-page:has(> .d-board) > .page-head { margin: 0 0 1px; background: var(--surface); border: 0; .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; } .crumb { display: none; } .btn { height: 28px; } }
 :root[data-skin="dense"] .d-board {
-  .card, [data-verdict] { border: 0; margin: 0 0 1px !important; } .grid, .split { gap: 1px; margin: 0 !important; } .section-title { margin: 0; padding: 4px 10px; background: var(--surface); }
+  .card, [data-verdict] { border: 0; margin: 0 0 1px !important; } .grid, .split { gap: 1px; margin: 0 !important; } .section-title, [data-sysmon] { margin: 0 !important; } .section-title { padding: 4px 10px; background: var(--surface); } .section-title + .grid { border-top: 1px solid var(--hn-line); }
   .posture > * { padding: 5px 12px 6px; gap: 0; } .posture .p-val { font-size: 22px; line-height: 26px; } .posture .p-sub, .posture .p-label { font-size: 12px; } .p-risk:not(.zero) { background: var(--crit-bg); } .p-risk:not(.zero) .p-sub { color: var(--text); }
   .hbar { grid-template-columns: minmax(0, 1.5fr) minmax(16px, 1fr) 28px; margin: 0; font-size: 12px; min-height: 19px; } .help { font-size: 12px; margin-top: 3px; } .hn-table :is(th, td) { padding: 3px 10px; font-size: 12px; } .table-wrap { border: 0; margin: 0 -10px; border-radius: 0; }
   .donut { width: 92px; height: 92px; } .donut-wrap { gap: 10px; } .legend.col { flex: 1; gap: 0; min-width: 0; font-size: 12px; margin: 0; }

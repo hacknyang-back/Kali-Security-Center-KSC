@@ -224,7 +224,7 @@ th[aria-sort] { color: var(--text); }
 .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
 .badge.plain::before { display: none; }
 .sev-critical { color: var(--crit); background: var(--crit-bg); }
-.badge.sev-critical { color: #fff; background: var(--hn-err-dot); border-color: var(--hn-err-dot); }
+.badge.sev-critical { color: #fff; background: var(--crit); border-color: var(--crit); }
 [data-theme=dark] .badge.sev-critical { color: #1b0508; background: var(--crit); border-color: var(--crit); }
 .sev-high { color: var(--high); background: var(--high-bg); }
 .sev-medium { color: var(--med); background: var(--med-bg); }
@@ -438,7 +438,8 @@ details.learn-more { border-top: 1px solid var(--learn-border); padding-top: .55
 /* ---------- dashboard ---------- */
 [data-verdict] { margin-bottom: 1rem; }
 :where([data-verdict]) .hn-checks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
-.live { display: inline-flex; align-items: center; gap: .4rem; font-size: .76rem; color: var(--ok); font-weight: 650; }
+:root[data-design=classic]:not([data-skin]) [data-verdict] .hn-checks { column-gap: 26px; }  /* the rows reach 8-10px past their column on both sides */
+.live { display: inline-flex; align-items: center; gap: .4rem; font-size: .76rem; color: color-mix(in srgb, var(--ok) 85%, var(--text)); font-weight: 650; }
 .live i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: ping 2s infinite; }
 .live.off { color: var(--faint); } .live.off i { animation: none; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
@@ -846,9 +847,12 @@ a.mtag:hover { text-decoration: none; filter: brightness(1.15); }
 .badge.conf.ok::before { background: currentColor; }
 
 /* ---------- 1.7: hosted web services (OSINT lessons): KSC links out, it never runs them ---------- */
-.tst-web { color: var(--low); } .tst-web i, i.tst-web { background: transparent; border: 1.5px solid var(--low); }
+.tst-web { color: color-mix(in srgb, var(--low) 80%, var(--text)); } .tst-web i, i.tst-web { background: transparent; border: 1.5px solid var(--low); }
 .tool-card[data-hosted] { border-style: dashed; }
 .tool-card[data-hosted] .tc-ico { background: var(--low-bg); color: var(--low); }
 .tool-card .tc-out { margin-left: auto; color: var(--faint); }
 .tool-card .tc-foot { display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; }
 .about h1 em { font-style: normal; color: var(--rail-brand-text); }
+[data-verdict] > ul > li::after { content: ": " attr(data-value); }  /* only while no script has drawn the verdict */
+:root:not([data-theme=dark]) [data-verdict] { --hn-warn: #9a4507; }  /* Ember draws the amber value on the red chip: 4.33 with the shared amber */
+.page-head h1, .section-title h2 { overflow-wrap: anywhere; }
