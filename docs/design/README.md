@@ -1,5 +1,7 @@
 # HackNyang Design System 통합 · Scout 브랜드 통일 (STEP 11)
 
+> **지난 기록이다.** v1.7.0부터 화면 틀은 HackNyang Shared Foundation이고 지금의 구조는 [HSF.md](HSF.md)에 있다. 아래의 파일 경로와 `ksc/static/hn/KSC.md`는 v1.6.1까지의 것이다. Scout를 쓰는 규칙은 그대로다.
+
 KSC의 진단·교육 기능은 그대로 두고 **화면 계층만** 바꿨다. 백엔드 실행·범위 검증·인증·감사 로그 코드는 변경하지 않았다(`app.py`는 템플릿 전역 2개, 템플릿 변수 1개 `scope_n`(범위 개수 읽기 전용 COUNT), 파비콘 경로만 수정).
 
 ## 1. 적용한 공통 디자인 시스템 파일

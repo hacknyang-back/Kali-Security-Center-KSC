@@ -1,7 +1,8 @@
-"""Screen audit: every screen at 1440 / 768 / 390 px x light / dark x ko / en, with console, HTTP and layout checks.
+"""Screen audit: every screen at 1440 / 768 / 390 px x light / dark x ko / en in the Classic look, and in Ember, Arena and Dense
+for ko-light and en-dark (the looks share one page, so the content is the same), with console, HTTP and layout checks.
 
 Usage:
-  KSC_URL=http://127.0.0.1:8011 KSC_PASS=... python scripts/ui_audit.py <outdir> [--shots] [--only PATH_SUBSTRING]
+  KSC_URL=http://127.0.0.1:8011 KSC_PASS=... python scripts/ui_audit.py <outdir> [--shots] [--only PATH_SUBSTRING] [--design classic|ember|arena|dense]
 
 The instance should already hold a project with real results (scripts/ui_check.py with the KSC_LAB_* variables seeds one on
 127.0.0.1). Detail screens (finding, job, asset, project, HTML report) are found by following the links on the list screens,
@@ -39,7 +40,10 @@ STATIC = ["/", "/projects", "/assets", "/discovery", "/jobs", "/vulns", "/web", 
           "/learn/vuln-cookie-flags", "/learn/tool-urlscan", "/learn/tool-whatsmyname", "/learn/tool-forensically"]
 MAIN = ["/", "/discovery", "/vulns", "/web", "/assets", "/jobs", "/remediation", "/reports", "/easy", "/tools", "/tools?q=osint",
         "/tools/urlscan", "/learn", "/learn/port-ssh", "/projects", "/ai", "/trust", "/about", "/settings"]
-COMBOS = [(w, theme, lang) for w in (1440, 768, 390) for theme in ("light", "dark") for lang in ("ko", "en")]
+COMBOS = [("classic", w, theme, lang) for w in (1440, 768, 390) for theme in ("light", "dark") for lang in ("ko", "en")]
+COMBOS += [(d, w, theme, lang) for d in ("ember", "arena", "dense") for w in (1440, 768, 390) for theme, lang in (("light", "ko"), ("dark", "en"))]
+if "--design" in sys.argv:
+    COMBOS = [c for c in COMBOS if c[0] == sys.argv[sys.argv.index("--design") + 1]]
 HEIGHT = {1440: 900, 768: 1024, 390: 844}
 
 OPEN_JS = "document.querySelectorAll('details.rt-more').forEach(d => d.open = true)"
@@ -64,7 +68,9 @@ LAYOUT_JS = """() => {
     const e = el.getBoundingClientRect();
     if (e.width > 0 && e.width < 34 && e.height > 70) bad.push('vertical text: ' + tx.slice(0, 40));
   }
-  const de = document.documentElement;
+  // the page body scrolls inside the shared frame (.hn-main), so its own width counts as well as the window's
+  const de = document.documentElement, main = document.querySelector('.hn-main');
+  if (main && main.scrollWidth > main.clientWidth + 1) bad.push('page body overflows by ' + (main.scrollWidth - main.clientWidth) + 'px');
   if (de.scrollWidth > window.innerWidth + 1) {
     let worst = null, by = 0;
     for (const el of document.body.querySelectorAll('*')) {
@@ -125,15 +131,16 @@ def main():
         pg.on("response", lambda r: r.status >= 400 and note(f"HTTP {r.status} {r.url.replace(URL, '')}"))
 
         # anonymous screen first
-        for w, theme, lang in COMBOS:
+        for design, w, theme, lang in COMBOS:
             ctx.add_cookies([{"name": "lang", "value": lang, "url": URL}, {"name": "theme", "value": theme, "url": URL}])
+            ctx.add_init_script(f"localStorage.setItem('ksc.theme','{theme}');localStorage.setItem('ksc.design','{design}')")
             pg.set_viewport_size({"width": w, "height": HEIGHT[w]})
-            where["v"] = f"/login {w} {theme} {lang}"
+            where["v"] = f"/login {design} {w} {theme} {lang}"
             pg.goto(URL + "/login"); pg.wait_for_timeout(150)
             for s in pg.evaluate(LAYOUT_JS):
                 note(s)
             if "--shots" in sys.argv and w == 1440 and lang == "ko":
-                pg.screenshot(path=OUT / f"login-{theme}.png")
+                pg.screenshot(path=OUT / f"login-{design}-{theme}.png")
         pg.set_viewport_size({"width": 1440, "height": 900})
         where["v"] = "login"
         pg.goto(URL + "/login"); pg.fill("#p", PW); pg.click("button.btn.primary"); pg.wait_for_url(URL + "/")
@@ -141,12 +148,13 @@ def main():
         if ONLY:
             pages = [x for x in pages if ONLY in x]
         print(f"{len(pages)} screens x {len(COMBOS)} combinations", flush=True)
-        for w, theme, lang in COMBOS:
+        for design, w, theme, lang in COMBOS:
             ctx.add_cookies([{"name": "lang", "value": lang, "url": URL}, {"name": "theme", "value": theme, "url": URL}])
+            ctx.add_init_script(f"localStorage.setItem('ksc.theme','{theme}');localStorage.setItem('ksc.design','{design}')")
             pg.set_viewport_size({"width": w, "height": HEIGHT[w]})
             before = len(problems)
             for path in pages:
-                where["v"] = f"{path} {w} {theme} {lang}"
+                where["v"] = f"{path} {design} {w} {theme} {lang}"
                 pg.goto(URL + path)
                 pg.evaluate(OPEN_JS)
                 pg.wait_for_timeout(2300 if path == "/" and "--shots" in sys.argv and w == 1440 else 260)
@@ -154,8 +162,8 @@ def main():
                     note(s)
                 if "--shots" in sys.argv and w == 1440 and lang == "ko" and (path in MAIN or re.match(r"/(findings|jobs|assets)/|/reports/\d+/report", path)):
                     pg.evaluate(MASK)
-                    pg.screenshot(path=OUT / f"{slug(path)}-{theme}.png")
-            print(f"  {w:>4} {theme:5} {lang}: {len(problems) - before} problem(s)", flush=True)
+                    pg.screenshot(path=OUT / f"{slug(path)}-{design}-{theme}.png")
+            print(f"  {design:7} {w:>4} {theme:5} {lang}: {len(problems) - before} problem(s)", flush=True)
         b.close()
     (OUT / "audit.txt").write_text("\n".join(problems) + ("\n" if problems else ""), encoding="utf-8")
     if problems:

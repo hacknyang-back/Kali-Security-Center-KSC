@@ -7,6 +7,7 @@
   .card { --card-py: .55rem; --card-px: 10px; border: 1px solid var(--hn-line); } :not(.grid, .split) > .card + .card { margin-top: 10px; } .grid, .split { gap: 10px; }
   .card > :is(.card-head:first-child, input[type=hidden]:first-child + .card-head) { min-height: 30px; margin-bottom: .5rem; } .card-head :is(h2, h3) { font-size: 13px; font-weight: 700; } .card-head .btn.sm { height: 24px; }
   .section-title { margin-bottom: 8px; } .section-title h2 { font-size: 14px; }
+  .ai-mode.on { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
   .field { margin-bottom: .6rem; } .alert { padding: .45rem .7rem; margin-bottom: 10px; box-shadow: none; }
   /* what is running and what stops it stay loud on a small sheet */
   .st-running { box-shadow: inset 3px 0 0 var(--low); } [data-job-cancel] { background: var(--crit); border-color: var(--crit); color: #fff; } [data-job-cancel]:hover { background: var(--crit) !important; filter: brightness(1.1); }

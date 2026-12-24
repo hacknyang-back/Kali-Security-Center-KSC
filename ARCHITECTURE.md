@@ -65,8 +65,8 @@ Adding an Easy scenario = one object in easy.json (steps reuse existing endpoint
 
 Step-through diagrams: `_viz_<name>.html` (`data-steps`, shared `m.viz_controls()`), reused by cards and Easy steps.
 
-UI shell (1.4): `NAV` in app.py is the single menu definition (groups → items); `nav_group(path)` derives the breadcrumb group for every page
-(longest matching menu prefix). The sidebar rail is always HackNyang navy; `nav=mini` cookie collapses it to icons (desktop only).
+UI shell (1.7, HackNyang Shared Foundation 1.3.0, `docs/design/HSF.md`): `NAV` in app.py is the single menu definition (groups → items); `nav_group(path)` derives the breadcrumb group for every page
+(longest matching menu prefix). `base.html` renders the menu, the project with its scope and the sign-out form as plain HTML; `shell()` in app.js hands them to `HN.createShell` and removes the plain block, so the page also works when the script does not run. Look, brightness and narrow menu are kept in localStorage (`ksc.design`, `ksc.theme`, `ksc.nav`); only the chosen look's CSS is fetched. `/static` is gzipped, pages never are (CSRF token).
 Client behaviours are progressive enhancements over server-rendered HTML: `[data-grid]` tables get sort/quick filter/paging (server GET filters
 stay authoritative; rows are never fetched by JS), `form[data-confirm]` opens the shared `<dialog data-confirm-dialog>`, every JSON call goes through
 `api()` which turns network/server failures into `{error, message}` + a toast. UI strings for these live in `locales/ux.json`, passed to JS as

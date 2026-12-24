@@ -63,6 +63,7 @@ def main():
         for lang in ("ko", "en"):
             for theme in ("dark", "light"):
                 ctx.add_cookies([{"name": "lang", "value": lang, "url": URL}, {"name": "theme", "value": theme, "url": URL}])
+                ctx.add_init_script(f"localStorage.setItem('ksc.theme','{theme}')")
                 for path in PAGES:
                     pg.goto(URL + path)
                     pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")

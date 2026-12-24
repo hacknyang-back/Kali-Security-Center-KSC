@@ -192,17 +192,18 @@ def ux_flow(pg):
     pg.unroute("**/api/nmap/preview"); errors[:] = [e for e in errors if "net::" not in e]
     print("  network failure: toast + inline error, run stays disabled")
     # icon rail: collapses, survives reload, expands back
-    pg.goto(URL + "/"); pg.click("[data-rail-toggle]"); pg.reload()
-    assert "nav-mini" in (pg.get_attribute("html", "class") or ""), "rail state not remembered"
-    assert pg.evaluate("document.querySelector('.sidebar').getBoundingClientRect().width") < 80
-    pg.click("[data-rail-toggle]"); pg.reload()
-    assert "nav-mini" not in (pg.get_attribute("html", "class") or "")
+    pg.goto(URL + "/"); pg.click(".hn-menu-btn"); pg.reload()
+    side = "document.querySelector('.hn-side').getBoundingClientRect()"
+    assert pg.get_attribute(".hn-menu-btn", "aria-expanded") == "false", "rail state not remembered"
+    assert pg.evaluate(side + ".width") < 80
+    pg.click(".hn-menu-btn"); pg.reload()
+    assert pg.get_attribute(".hn-menu-btn", "aria-expanded") == "true" and pg.evaluate(side + ".width") > 180
     print("  icon rail: collapse remembered, expand restored")
     # phone: off-canvas menu opens with the button and closes with Escape
     pg.set_viewport_size({"width": 420, "height": 900}); pg.goto(URL + "/")
-    pg.click(".menu-btn"); assert pg.get_attribute(".menu-btn", "aria-expanded") == "true"
-    pg.wait_for_timeout(300); assert pg.evaluate("document.querySelector('.sidebar').getBoundingClientRect().left") >= -1
-    pg.keyboard.press("Escape"); assert pg.get_attribute(".menu-btn", "aria-expanded") == "false"
+    pg.click(".hn-menu-btn"); assert pg.get_attribute(".hn-menu-btn", "aria-expanded") == "true"
+    pg.wait_for_timeout(300); assert pg.evaluate(side + ".left") >= -1
+    pg.keyboard.press("Escape"); assert pg.get_attribute(".hn-menu-btn", "aria-expanded") == "false"
     print("  420px: menu opens, Escape closes")
     pg.set_viewport_size({"width": 1440, "height": 900})
 

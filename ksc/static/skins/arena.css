@@ -10,7 +10,7 @@
   :is(.lcard, .tool-card, .mode-card, .comp, .concept, .svc, .learn-panel, .alert, .run-line, .choice, .node, .table-wrap, .cmd, .term, .viz-box, .quiz, .scen, .stepper a, .job-line, .mini-tool, .mode-chip, .topo, .role-ic, .metric-ic, .rt-ico, .md-ico, .tc-ico, .scen-ico, .step-ic, .ai-provider, .explain li, .sample-body, .spark) { border-radius: 0; }
   :is(.lcard, .tool-card, .mode-card, .concept, .svc, .choice, .node, .learn-panel) { border-radius: 0 var(--hn-cut) 0 0; corner-shape: bevel; }
   .proj-select { border-radius: 0 calc(var(--hn-cut) * .6) 0 calc(var(--hn-cut) * .6); corner-shape: bevel; }
-  .mode-card.on { background: var(--primary-bg, var(--surface-2)); box-shadow: inset 5px 0 0 var(--primary); }
+  :is(.mode-card, .ai-mode).on { background: var(--primary-soft); box-shadow: inset 5px 0 0 var(--primary); }
   .badge { border-color: transparent; } .badge.conf { box-shadow: inset 0 0 0 1px currentColor; clip-path: none; }
   .btn.primary { font-weight: 750; }
   /* what is running and what stops it stay the loudest things on a job page */
