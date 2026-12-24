@@ -180,7 +180,7 @@ def main():
             if target:
                 loc = pg.locator(target).first
                 if loc.count():
-                    loc.evaluate("el => window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76))")
+                    loc.evaluate("el => { el.style.scrollMarginTop = '20px'; el.scrollIntoView({block: 'start'}); }")  # .hn-main scrolls, not the window
                     pg.wait_for_timeout(250)
                 else:
                     print("  note: scroll target not found for", name, target)
