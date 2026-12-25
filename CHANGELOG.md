@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+실행 파일은 바뀌지 않았다. 다음 버전에 함께 나간다.
+
+- 라이선스를 **Apache-2.0**으로 정했다(`LICENSE`). HackNyang 이름과 고양이 그림은 이 라이선스에 들어 있지 않다(`BRAND.md`)
+- `NOTICE`에 빠져 있던 아이콘의 출처를 적었다. `ksc/static/icons.svg`의 아이콘 대부분은 Lucide(ISC, 일부는 Feather의 MIT)에서 온 것이고, 라이선스 글은 `ksc/static/icons-LICENSE.txt`에 있다
+- 버전을 올리기 전에 기록, 시험, 보안 점검을 확인하는 문(HackNyang Dev Kit v0.1.0, `memory/`)을 달았다. 하나라도 빠지면 버전 태그가 GitHub에 올라가지 않는다
+
 ## 1.7.0 — 공통 틀(HSF 1.3.0)과 골라 쓰는 디자인 네 가지 (2026-12-25)
 
 메뉴, 위쪽 막대, 표, 단추를 HackNyang 제품이 함께 쓰는 공통 틀 HackNyang Shared Foundation 1.3.0으로 옮겼다. **진단 도구, 명령, 범위 검증, 로그인, AI 탑승, 데이터는 v1.6.1과 같다.** 구조와 규칙: [docs/design/HSF.md](docs/design/HSF.md)

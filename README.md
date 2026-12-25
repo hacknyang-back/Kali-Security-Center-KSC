@@ -401,6 +401,10 @@ AI 탑승 센터 ─ 세션 시작(프로젝트 고정)
 - 로컬 보존 태그 `v1.5.0-local.1`·`v1.5.0-local.2`(STEP 10-A, 개인 연구용)는 그대로입니다. `local.1`은 알려진 보안 문제(SEC-20·SEC-21)가 있어 AI 탑승에는 쓰지 않습니다.
 - 변경 내용은 [CHANGELOG](CHANGELOG.md), 개발 이력 브랜치 `feature/ai-agent-boarding`·`feature/hacknyang-design-system`은 보존합니다.
 
+## 라이선스
+
+[Apache License 2.0](LICENSE)입니다. 누구나 무료로 쓰고, 고치고, 나눠 줄 수 있습니다. 나눠 줄 때는 `LICENSE`와 [NOTICE](NOTICE)를 함께 넣고, 고친 파일에는 고쳤다고 적어 주세요. 들어 있는 글꼴, 아이콘, 공통 틀은 자기 라이선스를 그대로 따릅니다([NOTICE](NOTICE)). HackNyang 이름과 고양이 그림은 이 라이선스에 들어 있지 않습니다([이름과 그림](BRAND.md)).
+
 <div align="center">
   <sub>Product design by HackNyang · Kali Linux 및 OffSec과 독립적으로 개발된 프로젝트</sub>
 </div>

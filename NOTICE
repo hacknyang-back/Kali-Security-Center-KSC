@@ -1,6 +1,11 @@
 HackNyang KSC Scout (Kali Security Center)
 Copyright 2026 HackNyang
 
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The HackNyang name, the product and character names and the HackNyang cat artwork
+are not licensed under the Apache License. See BRAND.md.
+
 KSC is an independent HackNyang project. It is not an official product of Kali Linux or OffSec.
 The security tools that KSC runs or imports results from (Nmap, Nikto, Nuclei, ...) are not bundled:
 they are the packages already installed on the Kali system and keep their own licenses.
@@ -22,6 +27,12 @@ Bundled third-party components keep their own licenses:
     Copyright 2020 The JetBrains Mono Project Authors, https://github.com/JetBrains/JetBrainsMono
     Files:  ksc/static/fonts/JetBrainsMono-Regular.woff2, JetBrainsMono-SemiBold.woff2 (unmodified release files)
     License text: ksc/static/fonts/JetBrainsMono-OFL.txt
+
+- Lucide icons — ISC License; the icons that Lucide took from Feather — MIT License
+    Copyright (c) Lucide Icons and Contributors, https://github.com/lucide-icons/lucide
+    Copyright (c) 2013-present Cole Bemis (Feather)
+    File:   ksc/static/icons.svg (most of its icons; paths joined, some simplified)
+    License text: ksc/static/icons-LICENSE.txt
 
 The Scout mascot is a HackNyang brand asset (docs/brand/PROVENANCE.md). It is not covered by the licenses above.
 
