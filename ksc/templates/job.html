@@ -46,7 +46,8 @@
           <td class="mono help nowrap">{{ p.reason }}</td><td>{{ p.name }}</td><td>{{ p.product }} {{ p.version }}{% if p.method == 'table' %} <span class="help" title="{{ t('svc.guess.help') }}">({{ t('svc.guess') }})</span>{% endif %}</td>
           <td class="learn-only">{% if c %}<a href="/learn/{{ c.id }}">{{ L(c.title) }}</a>{% endif %}</td></tr>
           {% for sc in p.scripts %}<tr><td></td><td colspan="5"><span class="chip">NSE {{ sc.id }}</span><pre class="term" style="max-height:160px;margin-top:.3rem">{{ sc.output }}</pre></td></tr>{% endfor %}
-        {% endfor %}</tbody></table></div>{% else %}<p class="help">{{ t('job.no_ports') }}</p>{% endif %}
+        {% endfor %}</tbody></table></div>{% elif not h.also %}<p class="help">{{ t('job.no_ports') }}</p>{% endif %}
+        {% if h.also %}<div class="alert warn" data-many-ports>{{ m.icon('alert') }}<span>{{ t('ports.many', total=h.open_total, n=h.ports|length) }}</span></div>{% endif %}
       {% endfor %}
     </section>
     {% endif %}

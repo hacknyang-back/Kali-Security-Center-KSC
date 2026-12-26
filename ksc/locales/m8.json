@@ -47,6 +47,7 @@
 "job.trimmed": ["화면에 담기에 너무 길어 목록이나 글의 뒷부분을 줄였습니다. 전체는 원본 파일에 있습니다.", "Too long for a page, so the end of some lists or texts was cut. The original file has everything."],
 "evr.wrong_file": ["이 도구의 결과 파일이 아니거나 지원하지 않는 형식이라 가져오지 않았습니다. 탐지된 것이 없다는 뜻이 아닙니다.", "This is not a result file of this tool, or its format is not supported, so nothing was imported. It does not mean nothing was detected."],
 "evr.too_many": ["결과가 너무 많아 하나도 가져오지 않았습니다. 대상이나 심각도로 나눈 파일을 가져오세요.", "Too many results, so nothing was imported. Import files split by target or severity."],
+"evr.too_big": ["파일을 읽는 데 메모리나 시간이 너무 많이 들어 하나도 가져오지 않았습니다. 대상이나 기간으로 나눈 파일을 가져오세요.", "Reading the file took too much memory or time, so nothing was imported. Import files split by target or period."],
 "evr.empty_file": ["파일에 내용이 없어 가져오지 않았습니다. 탐지된 것이 없다는 뜻이 아닙니다.", "The file is empty, so nothing was imported. It does not mean nothing was detected."],
 "evr.parse_error": ["결과 파일을 읽지 못했습니다.", "The result file could not be read."],
 "evr.no_json": ["도구가 결과 파일을 만들지 않았습니다.", "The tool wrote no result file."],

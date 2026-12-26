@@ -1,6 +1,7 @@
 """Job engine: argv-only execution (no shell), process-group kill on cancel/timeout,
 output size cap, concurrency limit, full history in the jobs table."""
 import json
+import math
 import os
 import shlex
 import signal
@@ -45,22 +46,36 @@ def memory_limit() -> int:
 
 
 def _memory(pgid: int) -> int:
-    """Memory in use by a tool and every process it started (they share the process group)."""
+    """Memory in use by a tool and every process it started (they share the process group), with what was moved out to swap."""
     total = 0
     for d in os.scandir("/proc"):
         if d.name.isdigit():
             try:
                 f = Path(d.path, "stat").read_text().rsplit(")", 1)[1].split()  # the name before it may hold spaces and brackets
+                if int(f[2]) == pgid:
+                    total += 1024 * sum(int(ln.split()[1]) for ln in Path(d.path, "status").read_text().splitlines() if ln.startswith(("VmRSS:", "VmSwap:")))
             except (OSError, IndexError):
                 continue  # ended meanwhile
-            if int(f[2]) == pgid:
-                total += int(f[21]) * os.sysconf("SC_PAGE_SIZE")
     return total
+
+
+def _too_much(pgid: int) -> bool:
+    """Has it passed the limit of one job, or is it a big part of a computer that has almost nothing left? Several jobs run at once."""
+    used, m = _memory(pgid), sysinfo.memory()
+    return used > memory_limit() or used > m["MemTotal"] // 8 and m["MemAvailable"] < m["MemTotal"] // 16
+
+
+def first_to_go(pid: int):
+    """When memory runs out faster than KSC looks, the kernel ends this process and its children, never the server."""
+    try:
+        Path(f"/proc/{pid}/oom_score_adj").write_text("900")
+    except OSError:  # ended already, or a program with rights of its own (nmap): then only _too_much() watches it
+        pass
 
 
 def _over(pgid: int, out: Path, max_mb: int) -> str | None:
     """The limit a running tool has passed, if any."""
-    if _memory(pgid) > memory_limit():
+    if _too_much(pgid):
         return "memory_limit"
     size = 0
     for f in out.rglob("*"):
@@ -73,23 +88,25 @@ def _over(pgid: int, out: Path, max_mb: int) -> str | None:
 
 def trim(summary, total=TOTAL, text=TEXT):
     """What a tool or an imported file reported, in a size that a page can show and without half characters. Lists lose their end;
-    a row and the fields of a summary stay complete. trimmed=True says so on the screen."""
+    a row and the fields of a summary stay complete, because a page takes them apart. trimmed=True says so on the screen."""
     left, cut = total, False
 
-    def walk(v):
+    def walk(v, row=False):
         nonlocal left, cut
         if isinstance(v, str):
             most = min(text, max(left, 200))
             cut = cut or len(v) > most
             v = v[:most].encode("utf-8", "replace").decode()
             left -= len(v)
+        elif isinstance(v, float) and not math.isfinite(v):  # a file may hold 1e999 or NaN. JSON has no such number, and no page could load the result again
+            v = str(v)
         elif isinstance(v, (list, tuple, dict)):
             pairs, out = isinstance(v, dict), []
             for x in v.items() if pairs else v:
-                if len(out) >= ITEMS or left <= 0 and (not pairs or len(out) >= 50):  # up to 50 fields is a row
+                if len(out) >= ITEMS or left <= 0 and (not (pairs or row) or len(out) >= 50):  # up to 50 fields is a row
                     cut = True
                     break
-                out.append((walk(x[0]), walk(x[1])) if pairs else walk(x))
+                out.append((walk(x[0]), walk(x[1])) if pairs else walk(x, not row))
                 left -= 4
             return dict(out) if pairs else out
         return v
@@ -178,6 +195,7 @@ def _run_slot(jid, argv, out: Path, pre):
             with open(log, "wb") as fh:
                 p = subprocess.Popen(argv, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                      cwd=out, start_new_session=True, env=_env())
+                first_to_go(p.pid)
                 with _lock:  # registration and the shutdown flag share the lock: no process can slip past shutdown() or cancel()
                     _procs[jid] = p
                     stop = _stopping or jid in _cancelled

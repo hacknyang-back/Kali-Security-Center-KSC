@@ -1,7 +1,9 @@
-"""Import results produced elsewhere (B-grade tools) into findings. Nothing is executed.
+"""Import results produced elsewhere (B-grade tools) into findings. Nothing in a file is executed.
 
 Each importer returns (summary, findings) where a finding is a dict of findings.upsert keyword arguments.
 Severity/CVE/CVSS come only from the source file; when a tool gives no severity, KSC uses 'info' and says so.
+Somebody else wrote the file, and a small one can grow to many gigabytes as Python objects, so it is read in a process
+of its own with a limit on memory and time (`python -m ksc.imports kind file`, see _read): the server never runs a parser on it.
 """
 import collections
 import csv
@@ -9,16 +11,25 @@ import io
 import ipaddress
 import json
 import re
+import resource
 import sqlite3
+import subprocess
+import sys
+import tempfile
 import threading
 import time
 import xml.etree.ElementTree as ET
+import xml.parsers.expat as expat
 from pathlib import Path
 
 from . import db, findings, runner
 
 MAX_ITEMS = 20_000  # results of one file. More is no report a person reads, and every one is a row on every screen
 CHUNK = 500  # results written at a time: other requests get their turn in between
+READ_TIME = 120  # seconds one file may take to read
+READ_MEMORY = 3 << 30  # bytes, or less on a small machine (runner.memory_limit)
+RESULT_MAX = 64 << 20  # bytes of results one file may hand to the server
+TEXTS = {"target": 500, "title": 300, "description": 4000, "remediation": 4000}  # characters handed over; every other text 8000
 HOURS = 1000  # hours of a Suricata log on the time line, the newest ones
 
 SEV = {"critical": "critical", "high": "high", "medium": "medium", "moderate": "medium", "low": "low",
@@ -51,12 +62,22 @@ def _txt(el, path, default=""):
     return (x.text or "").strip() if x is not None and x.text else default
 
 
+class _Dtd(ValueError):
+    pass
+
+
 def _xml(path: Path):
-    # stdlib parser does not resolve external entities; refuse DTDs outright to be safe with untrusted uploads
+    """The parser resolves no external entities, but a DTD can still blow up a small file: entities, or a long default value that every
+    element gets. No report has one, so it is refused, by the parser itself: it finds a DTD after a long comment and in any encoding."""
+    def dtd(*_):
+        raise _Dtd("dtd_not_allowed")
     raw = path.read_bytes()[:50 << 20]
-    plain = raw.replace(b"\0", b"")  # the same marks in UTF-16
-    if b"<!DOCTYPE" in plain[:4096] or b"<!ENTITY" in plain:
-        raise ValueError("dtd_not_allowed")
+    look = expat.ParserCreate()
+    look.StartDoctypeDeclHandler = dtd
+    try:
+        look.Parse(raw, True)
+    except expat.ExpatError:
+        pass  # the parser below says what is wrong with it
     return ET.fromstring(raw)
 
 
@@ -72,7 +93,7 @@ def openvas(path: Path):
         host = _txt(r, "host").split()[0] if _txt(r, "host") else ""
         hosts.add(host)
         port = _txt(r, "port")
-        pnum = int(port.split("/")[0]) if port[:1].isdigit() else None
+        pnum = int(m[0]) if (m := re.match(r"\d{1,5}(?=/|$)", port, re.A)) and int(m[0]) < 65536 else None  # "general/tcp" has none
         qod = int(_txt(r, "qod/value", "0") or 0)
         cves = [x.get("id") for x in nvt.findall("refs/ref") if x.get("type") == "cve"]
         tags = dict(t.split("=", 1) for t in _txt(nvt, "tags").split("|") if "=" in t)
@@ -268,7 +289,8 @@ def store(project_id, jid, tool, items, covers=None, now=None, complete=True) ->
                 f = dict(f)
                 seen.add(findings.upsert(project_id, jid, tool, f.pop("target"), f.pop("host_key"), f.pop("port"), f.pop("rule_id"),
                                          f.pop("title"), f.pop("severity"), **f))
-    for part in _chunks(list({f["target"]: 1 for f in items}) if complete else []):
+    # as they are stored: thousands of long targets can be one and the same after the cut, and each would look at all rows again
+    for part in _chunks(list({findings.text(f["target"], findings.TARGET): 1 for f in items}) if complete else []):
         with db.tx():
             for tgt in part:
                 findings.reconcile(project_id, jid, tool, tgt, seen, covers, now)
@@ -298,15 +320,57 @@ class LynisAudit:
         return summary if done else {**summary, "incomplete": True}
 
     def covers(self, f, new, old):
-        return old["action"] == new["action"] and old["argv"] == new["argv"]  # an imported report may come from other options
+        # an imported report may come from other options and other people: it proves nothing, also not to another import
+        return new["action"] != "import" and old["action"] == new["action"] and old["argv"] == new["argv"]
 
 
 LYNIS = LynisAudit()
 
 
+_reading = threading.Lock()  # one file at a time, so that the memory limit is one for all
+
+
+def _read(kind, path):
+    """(summary, findings) of a file, read by _child() in another process."""
+    with _reading, tempfile.TemporaryFile() as out:
+        try:
+            # -I: no module comes from the folder it starts in. When the server stops first, the limits of the child still end it
+            r = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from ksc import imports; imports._child(*sys.argv[2:])",
+                                str(Path(__file__).parent.parent), kind, str(path), *map(str, (min(READ_MEMORY, runner.memory_limit()), READ_TIME, MAX_ITEMS))],
+                               stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.DEVNULL, timeout=READ_TIME, env=runner._env())
+        except subprocess.TimeoutExpired:
+            raise WrongFile("too_big: time") from None
+        out.seek(0)
+        try:
+            d = json.loads(out.read(RESULT_MAX + 1)) if r.returncode == 0 else {"error": f"too_big: exit {r.returncode}"}  # the limit can also end it without a word
+        except ValueError:
+            raise WrongFile("too_big: results") from None
+    if "error" in d:
+        raise WrongFile(d["error"])
+    return d["summary"], d["items"]
+
+
+def _child(kind, path, memory, seconds, most):
+    resource.setrlimit(resource.RLIMIT_AS, (int(memory), int(memory)))
+    resource.setrlimit(resource.RLIMIT_CPU, (int(seconds), int(seconds) + 5))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (RESULT_MAX + 1, RESULT_MAX + 1))
+    try:
+        summary, items = KINDS[kind][0](Path(path))
+        if len(items) > int(most):  # nothing is stored: half of a report would read as the whole
+            raise WrongFile(f"too_many: {len(items)} > {most}")
+        out = json.dumps({"summary": runner.trim(summary), "items": [{k: v if v is None or isinstance(v, int) else findings.text(v, TEXTS.get(k, 8000)) for k, v in f.items()} for f in items]})
+    except WrongFile as e:
+        out = json.dumps({"error": str(e)})
+    except (MemoryError, RecursionError):
+        summary = items = None
+        out = json.dumps({"error": "too_big: memory"})
+    except Exception as e:  # any unexpected file shape
+        out = json.dumps({"error": f"parse_error: {type(e).__name__}: {e}"[:300]})
+    sys.stdout.write(out)
+
+
 def run(project_id, kind, ev, actor) -> int:
     """Parse an evidence file as `kind`, record it as a job (for history/audit) and upsert findings."""
-    parser = KINDS[kind][0]
     now = time.time()
     jid = db.run(f"""INSERT INTO jobs(id,project_id,tool,action,target,argv,display_cmd,options,status,created,started,out_dir,helper)
                     VALUES({db.next_id('jobs')},?,?,?,?,?,?,?,'running',?,?,?,?)""", project_id, kind, "import", ev["name"], "[]",
@@ -314,11 +378,9 @@ def run(project_id, kind, ev, actor) -> int:
     try:
         if not ev["size"]:
             raise WrongFile("empty_file")
-        summary, items = parser(Path(ev["path"]))
-        if len(items) > MAX_ITEMS:  # nothing is stored: half of a report would read as the whole
-            raise WrongFile(f"too_many: {len(items)} > {MAX_ITEMS}")
+        summary, items = _read(kind, ev["path"])
         summary["findings"] = store(project_id, jid, kind, items)
-        db.run("UPDATE jobs SET status='success', exit_code=0, finished=?, summary=? WHERE id=?", time.time(), json.dumps(runner.trim(summary)), jid)
+        db.run("UPDATE jobs SET status='success', exit_code=0, finished=?, summary=? WHERE id=?", time.time(), json.dumps(summary), jid)
     except Exception as e:  # any unexpected file shape: the job row must still reach a final state
         err = str(e) if isinstance(e, WrongFile) else f"parse_error: {type(e).__name__}: {e}"[:300]
         try:

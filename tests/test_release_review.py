@@ -331,7 +331,7 @@ def test_a_spreadsheet_runs_nothing_from_the_scanned_server(project):
     for i, x in enumerate(("=HYPERLINK(1)", "+1", "-1", "@SUM(1)", "\t=1", "plain = text")):
         _finding(project, x, x)
     rows = list(csv.DictReader(io.StringIO(reports.to_csv(reports.data(project, "en")))))
-    assert {r["title"] for r in rows} == {"'=HYPERLINK(1)", "'+1", "'-1", "'@SUM(1)", "'\t=1", "plain = text"}
+    assert {r["title"] for r in rows} == {"'=HYPERLINK(1)", "'+1", "'-1", "'@SUM(1)", "'\t'=1", "plain = text"}
     assert all(r["evidence"] == r["title"] and r["id"].isdigit() for r in rows)
 
 

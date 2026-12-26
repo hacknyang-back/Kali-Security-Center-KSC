@@ -95,6 +95,9 @@ def upsert(project_id, job_id, tool, target, host_key, port, rule_id, title, sev
         if f["status"] in ("resolved", "reverified"):
             new_status = "needs_review"
             event(f["id"], "regressed", job_id, f"{tool} reported it again")
+        elif f["status"] == "false_positive" and _elsewhere(f["id"], job_id):  # nobody looked at this page when it was judged
+            new_status = "needs_review"
+            event(f["id"], "elsewhere", job_id)
         db.run("""UPDATE findings SET last_seen=?, job_id=?, evidence=?, source_tool=?, status=?,
                   severity=CASE WHEN ? < (CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END) THEN ? ELSE severity END
                   WHERE id=?""", now, job_id, evidence, ",".join(tools), new_status,
@@ -146,6 +149,14 @@ def _rechecked(f, tool, now, covers) -> bool:
             clean.pop(u, None)  # reported again: earlier clean runs no longer count
     clean.setdefault(_where(now), []).append(now)
     return bool(hits) and all(any(covers(f, new, old) for new in map(_load, clean.get(u, [])) for old in map(_load, olds)) for u, olds in hits.items())
+
+
+def _elsewhere(fid, job_id) -> bool:
+    """Is this job the first one on its URL to report the finding? One finding holds a rule for a whole server, but a person judges a page."""
+    job = db.one("SELECT target FROM jobs WHERE id=?", job_id)
+    now = _url(job["target"]) if job else None
+    old = db.q("SELECT DISTINCT j.target FROM finding_events e JOIN jobs j ON j.id=e.job_id WHERE e.finding_id=? AND e.kind IN ('created','seen')", fid)
+    return isinstance(now, tuple) and bool(old) and now not in [_url(r["target"]) for r in old]
 
 
 def _where(j) -> tuple:

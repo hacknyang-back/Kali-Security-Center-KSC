@@ -461,6 +461,7 @@ def nuclei_kb(r):
 
 
 # ---------------------------------------------------------------- nikto
+NIKTO_MAX = 2000  # findings of one run
 NIKTO_HDR = {"x-content-type-options": "hdr-xcto", "content-security-policy": "hdr-csp",
              "strict-transport-security": "hdr-hsts", "x-frame-options": "hdr-xfo"}
 
@@ -494,9 +495,12 @@ class Nikto:
         data = data if isinstance(data, list) else [data]
         if not data or any(v.get("id") == "FAIL" for h in data for v in h.get("vulnerabilities", [])):
             return {"error": "no_response"}  # nikto exits 0 and reports "Unable to connect" as if it were a vulnerability
-        seen = set()
+        seen, more = set(), False
         for host in data:
             for v in host.get("vulnerabilities", []):
+                if len(seen) >= NIKTO_MAX:  # one row per path, and the server names the paths (robots.txt)
+                    more = True
+                    break
                 msg, url = v.get("msg", ""), v.get("url", "")
                 m = re.search(r"security header missing: ([\w-]+)", msg, re.I)
                 ev = f"{v.get('method', '')} {url}\n{msg}" + (f"\nref: {v['references']}" if v.get("references") else "")
@@ -519,7 +523,7 @@ class Nikto:
         # "+ N requests: ..." = ran to the end; "+ Scan terminated: ..." = stopped by -maxtime or the error limit
         txt = _output(out)
         return _finish(self, job, ctx, seen, {"findings": len(seen)},
-                       complete=bool(re.search(r"^\+ \d+ requests: ", txt, re.M)) and "Scan terminated" not in txt)
+                       complete=bool(re.search(r"^\+ \d+ requests: ", txt, re.M)) and "Scan terminated" not in txt and not more)
 
     def covers(self, f, new, old):
         if f["rule_id"][6:].split(":")[0] in self.TWO_HOSTS and '"Host: ' in str(new.get("argv")):

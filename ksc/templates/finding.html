@@ -52,7 +52,8 @@
     <section class="hn-panel card">
       <div class="hn-panel-head card-head">{{ m.icon('layers') }}<h2>{{ L(kb.title) }}</h2><span class="spacer"></span><span class="edu-label">{{ t('rep.analysis') }}</span></div>
       <div class="steps92">
-        {% for k in ['discovery','evidence','understanding','risk','remediation','verification'] if kb.steps[k] %}
+        {% if not kb.steps %}<p>{{ L(kb.summary) }}</p>{% endif %}
+        {% for k in ['discovery','evidence','understanding','risk','remediation','verification'] if kb.steps and kb.steps[k] %}
         <section><h3><small>{{ loop.index }} · {{ k | upper }}</small> {{ t('steps92.' ~ k) }}</h3><p>{{ L(kb.steps[k]) }}</p>
           {% if kb.cmds and kb.cmds[k] %}{% for x in kb.cmds[k] %}{{ m.cmd(x) }}{% endfor %}{% endif %}</section>
         {% endfor %}

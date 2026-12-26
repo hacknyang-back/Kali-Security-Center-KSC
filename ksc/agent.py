@@ -339,7 +339,7 @@ def _turn(sid, live, prompt, verifying=False):
     _set(sid, turns=s["turns"] + 1, activity="verifying" if verifying else "observing")
     event(sid, "turn.start")
     box = _workdir(sid)
-    errlog, failed, finished, timed_out = box / "stderr.log", None, False, threading.Event()
+    errlog, failed, finished, timed_out, too_big = box / "stderr.log", None, False, threading.Event(), threading.Event()
     with open(errlog, "wb") as eh:
         proc = subprocess.Popen(_sandbox(prov, _which(s["provider"]), box) + prov.argv(s, system_prompt(s)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=eh,
                                 text=True, encoding="utf-8", errors="replace", cwd=box, start_new_session=True, env=_env(KSC_AGENT_TOKEN=live.token))
@@ -351,6 +351,7 @@ def _turn(sid, live, prompt, verifying=False):
         left = max(1, s["created"] + SESSION_MAX - time.time())  # a turn never outlives its session
         timer = threading.Timer(min(TURN_TIMEOUT, left), lambda: (timed_out.set(), runner._kill(proc)))
         timer.start()
+        threading.Thread(target=_watch_memory, args=(proc, too_big), daemon=True).start()
         try:
             try:
                 proc.stdin.write(prompt)
@@ -396,6 +397,8 @@ def _turn(sid, live, prompt, verifying=False):
         return
     if time.time() - get(sid)["created"] >= SESSION_MAX - 1:  # its token expired mid-turn: whatever the CLI made of that, this is the reason
         return end(sid, "ended", "time_limit")
+    if too_big.is_set():
+        return end(sid, "error", "memory_limit")
     if timed_out.is_set():
         return end(sid, "error", "turn_timeout")
     if failed or not finished:
@@ -404,6 +407,16 @@ def _turn(sid, live, prompt, verifying=False):
         return end(sid, "error", f"{code}: {redact(text).strip()[:300]}")
     event(sid, "turn.end")
     _settle(sid)
+
+
+def _watch_memory(proc, too_big):
+    """The model can make its CLI use memory (Codex runs JavaScript), so it gets the limit of any other tool."""
+    runner.first_to_go(proc.pid)
+    while proc.poll() is None:
+        if runner._too_much(proc.pid):
+            too_big.set()
+            runner._kill(proc, now=True)
+        time.sleep(0.5)
 
 
 def _decisions(sid):
@@ -689,7 +702,10 @@ SECRETS = [(re.compile(r"(?m)^SF(?:-Port|:).*(?:\nSF:.*)*"), "[service fingerpri
            (re.compile(r"(?i)\b([a-z][a-z0-9+.-]{1,20}://)[^\s/:@]{0,100}:[^\s/]{1,200}@"), r"\1[redacted]@"),  # name:password@ in an address
            # a JWT: first make sure that this run of characters is followed by the other two parts, or a long run is read again from every start in it
            (re.compile(r"(?<![\w-])(?=[\w-]+\.[\w-]{10,}\.[\w-])((?:[\w-]*?-)?)eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+"), r"\1[redacted]"),
-           (re.compile(r"\b(AKIA[0-9A-Z]{16}|gh[pousr]_\w{20,}|sk-[\w-]{20,})"), "[redacted]")]
+           # keys that are known by their own beginning (AWS, GitHub, GitLab, OpenAI and Anthropic, Stripe, Slack, Google, npm, PyPI, Hugging Face)
+           (re.compile(r"\b(A[KS]IA[0-9A-Z]{16}|gh[pousr]_\w{20,}|github_pat_\w{20,}|glpat-[\w-]{20,}|sk-[\w-]{20,}|[rs]k_(?:live|test)_\w{16,}|whsec_\w{16,}"
+                       r"|xox[a-z]-[\w-]{10,}|xapp-[\w-]{10,}|AIza[\w-]{30,}|GOCSPX-[\w-]{20,}|ya29\.[\w-]{20,}|npm_\w{30,}|pypi-[\w-]{30,}|hf_[A-Za-z]{30,})"), "[redacted]"),
+           (re.compile(r"(?i)(https://hooks\.slack\.com/)[\w/-]+"), r"\1[redacted]")]
 SENSITIVE = re.compile(rf"(?i){HEADER_NAME}|{SECRET_NAME}")
 
 

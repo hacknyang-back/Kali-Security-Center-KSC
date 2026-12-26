@@ -5,7 +5,7 @@ Rules (REQUIREMENTS 14.2):
 - hostnames are resolved right before execution; every resolved IP must be in scope, and the tool
   receives the verified IP (DNS rebinding defence). Host entries pin their IPs at registration.
 - an exclusion always has an address behind it: a name that does not resolve is refused, and an excluded
-  name covers its pinned addresses plus the ones it has now.
+  name covers its pinned addresses plus the ones it has now, and those are pinned too.
 - public ranges need an explicit ownership/authorization acknowledgement.
 """
 import ipaddress
@@ -22,6 +22,7 @@ from . import db
 HOST_RE = re.compile(r"^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
 URL_PATH_RE = re.compile(r"^[A-Za-z0-9/._~%!$&'()*+,;=:@?-]*$")
 MAX_PREFIX = {4: 22, 6: 120}  # largest network a single job may scan
+MAX_KNOWN = 50  # addresses remembered of one excluded name: the first ones and the newest
 LOOKUP_WAIT = 2  # seconds to look up all excluded names again, together
 
 
@@ -66,7 +67,7 @@ def resolve(host: str) -> list:
 
 
 def _resolve_now(hosts) -> dict:
-    """Current addresses of excluded names. One that does not answer in time is left out: its pinned addresses still apply."""
+    """Current addresses of excluded names. One that does not answer in time is left out: every address seen before still applies."""
     found = {}
 
     def look(h):
@@ -201,7 +202,12 @@ def _load(project_id):
             nets = [ipaddress.ip_network((n.network_address.ipv4_mapped, n.prefixlen - 96)) if n.version == 6 and n.network_address.ipv4_mapped and n.prefixlen >= 96 else n for n in nets]
             blind = blind or not nets
             if r["kind"] in ("host", "url"):
-                nets += [ipaddress.ip_network(a) for a in now.get(_entry_host(r["kind"], r["value"]), [])]
+                cur = [ipaddress.ip_network(a) for a in now.get(_entry_host(r["kind"], r["value"]), [])]
+                new = [n for n in cur if n not in pinned]
+                if pinned and new:  # remembered: while a later lookup fails, the address the name moved to stays excluded
+                    known = [str(n.network_address) for n in pinned + new]
+                    db.run("UPDATE scope SET pinned=? WHERE id=?", json.dumps(known if len(known) <= MAX_KNOWN else known[:5] + known[5 - MAX_KNOWN:]), r["id"])
+                nets += cur
             deny_nets += nets
             continue
         if r["kind"] == "url":

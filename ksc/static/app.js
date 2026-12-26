@@ -444,7 +444,7 @@ $$('[data-grid]').forEach(dataGrid);
     return `<li class="${esc(e.kind.replace('.', '-'))}"><div class="meta"><span class="mono">${esc(e.time)}</span><span>${esc(who)}</span><b>${esc(tr(`ev.${e.kind}`))}</b><span class="mono">${esc(sub)}</span></div>${txt ? `<p class="txt">${esc(txt).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')}</p>` : ''}${more ? `<details><summary>${esc(tr('data'))}</summary><pre>${esc(more)}</pre></details>` : ''}</li>`;
   }
   // Approving runs a tool, so the button under the pointer must stay the one that was read: nothing is redrawn while a
-  // pointer is down, and a click that comes too soon after a redraw to have been meant for the new place does nothing.
+  // pointer is down, and a click that comes too soon after a redraw or a shift to have been meant for the new place does nothing.
   const box = $('[data-ai-actions]', root);
   let drawn = '', drawnAt = -1e9, held = false, waiting = null;
   const release = () => setTimeout(() => { held = false; if (waiting) { const w = waiting; waiting = null; actions(...w); } });  // after the click event
@@ -464,7 +464,9 @@ $$('[data-grid]').forEach(dataGrid);
     if (r.error) { timer = setTimeout(tick, 3000); return; }
     const s = r.session, live = openState(s.state), m = r.metrics, b = r.baseline;
     const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
+    const was = box.getBoundingClientRect().top;
     if (r.events.length) { log.insertAdjacentHTML('beforeend', r.events.map(entry).join('')); after = r.events.at(-1).id; if (stick) log.scrollTop = log.scrollHeight; }
+    if (box.getBoundingClientRect().top !== was) drawnAt = performance.now();  // on a narrow screen the log is above the proposals and pushes them down
     const st = $('[data-ai-f="state"]', root); st.className = `hn-badge badge ${{ connected: 'ok', connecting: 'st-running', error: 'sev-critical' }[s.state] || 'sev-info'}`; st.textContent = tr(`st.${s.state}`);
     set('activity', tr(`ac.${s.activity}`)); set('control', live ? tr(`own.${s.control}`) : tr('own.human')); set('model', s.model);
     const c = $('[data-ai-control]', root); if (c) { c.textContent = tr(s.control === 'agent' ? 'take' : 'give'); c.dataset.owner = s.control === 'agent' ? 'human' : 'agent'; }

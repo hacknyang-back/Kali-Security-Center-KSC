@@ -23,6 +23,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+import shot_mask
+
 URL = os.environ.get("KSC_URL", "http://127.0.0.1:8000")
 PW = os.environ["KSC_PASS"]
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "audit")
@@ -82,10 +84,6 @@ LAYOUT_JS = """() => {
   }
   return [...new Set(bad)].slice(0, 6);
 }"""
-# Captures are published: hide the host's private LAN address (loopback and documentation ranges stay visible).
-MASK = r"""() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
-  while ((n = w.nextNode())) n.nodeValue = n.nodeValue.replace(/\b(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}\b/g,
-    (m, a, b) => (a === '127' || (a === '192' && b === '0') ? m : a + '.' + b + '.•••.•••')); }"""
 
 
 def slug(path):
@@ -161,7 +159,7 @@ def main():
                 for s in pg.evaluate(LAYOUT_JS):
                     note(s)
                 if "--shots" in sys.argv and w == 1440 and lang == "ko" and (path in MAIN or re.match(r"/(findings|jobs|assets)/|/reports/\d+/report", path)):
-                    pg.evaluate(MASK)
+                    shot_mask.mask(pg)
                     pg.screenshot(path=OUT / f"{slug(path)}-{design}-{theme}.png")
             print(f"  {design:7} {w:>4} {theme:5} {lang}: {len(problems) - before} problem(s)", flush=True)
         b.close()

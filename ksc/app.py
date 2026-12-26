@@ -43,6 +43,7 @@ tpl.env.globals["SCOUT_IMG_SM"] = "/static/img/scout/scout-176.png"   # sidebar 
 tpl.env.globals["SCOUT_ROLE_ICON"] = {"detect": "search", "guard": "shield", "hack": "terminal", "learn": "book", "ok": "check"}
 tpl.env.filters["fromjson"] = json.loads
 tpl.env.globals["ROWS"] = 1000  # findings of one table: more is slow to open and nobody reads it
+tpl.env.globals["PORTS"] = nmap.PORTS
 tpl.env.filters["sh"] = shlex.quote  # for a value in a command to copy
 runner.PARSERS["nmap"] = nmap.parse_job
 runner.PARSERS.update({k: v.parse for k, v in webtools.TOOLS.items()})
@@ -478,7 +479,7 @@ def asset_detail(req: Request, aid: int):
     if not a:
         return RedirectResponse("/assets", status_code=303)
     svcs = db.q("SELECT * FROM services WHERE asset_id=? ORDER BY proto, port", aid)
-    findings = db.q("SELECT * FROM findings WHERE asset_id=? ORDER BY last_seen DESC", aid)
+    findings = db.q(f"SELECT {LISTED} FROM findings WHERE asset_id=? ORDER BY last_seen DESC", aid)
     jobs = db.q("SELECT * FROM jobs WHERE project_id=? AND (target=? OR target LIKE '%/%') ORDER BY id DESC LIMIT 10",
                 a["project_id"], a["ip"])
     return page(req, "asset.html", a=a, unseen=nmap.unseen(a), svcs=svcs, findings=findings, jobs=jobs)
@@ -542,8 +543,12 @@ def web_targets(pid):
     return list(dict.fromkeys(out))
 
 
+# a list shows no long texts, and there can be 20,000 findings with 16,000 characters each
+LISTED = "id, project_id, asset_id, port, target, source_tool, job_id, rule_id, title, severity, confidence, status, cve, cwe, cvss, kb_id, first_seen, last_seen"
+
+
 def finding_rows(pid, sev="", status="", tool="", q="", open_only=False):
-    sql, args = "SELECT * FROM findings WHERE project_id=? AND is_sample=0", [pid]
+    sql, args = f"SELECT {LISTED} FROM findings WHERE project_id=? AND is_sample=0", [pid]
     for col, v in (("severity", sev), ("status", status)):
         if v:
             sql += f" AND {col}=?"
@@ -653,7 +658,7 @@ def remediation(req: Request):
         if f["kb_id"]:
             checklist.setdefault(f["kb_id"], []).append(f)
     verif = db.q("""SELECT e.*, f.title, f.rule_id, f.source_tool, f.target, f.severity FROM finding_events e JOIN findings f ON f.id=e.finding_id
-                    WHERE f.project_id=? AND e.kind IN ('reverified','regressed','not_detected','not_verified') ORDER BY e.id DESC LIMIT 30""", pid)
+                    WHERE f.project_id=? AND e.kind IN ('reverified','regressed','elsewhere','not_detected','not_verified') ORDER BY e.id DESC LIMIT 30""", pid)
     return page(req, "remediation.html", groups=groups, checklist=checklist, verif=verif, s=stats(pid) if p else None)
 
 

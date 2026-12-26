@@ -9,6 +9,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+import shot_mask
+
 URL = os.environ.get("KSC_URL", "http://127.0.0.1:8000")
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "shots")
 OUT.mkdir(parents=True, exist_ok=True)
@@ -39,6 +41,7 @@ def main():
             pg.set_viewport_size({"width": w, "height": 900 if w > 600 else 860})
             for n in names:
                 pg.goto(URL + PAGES[n]); pg.wait_for_timeout(2600 if n == "dashboard" else 500)  # dashboard: two monitor samples
+                shot_mask.mask(pg)
                 pg.screenshot(path=OUT / f"{n}-{lang}-{theme}-{w}.png", full_page=True)
         b.close()
     print("shots:", OUT.resolve())
