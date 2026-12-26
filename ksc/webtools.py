@@ -341,15 +341,40 @@ _OUTSIDE = re.compile(rf"""@Host:\s*(?:https?://)?(?!{_HERE}|https?://)[\w{{\[]|
                       rf"""|^whois:|^(?:tcp|network):(?:.*\n)*?[\s-]+host:[ \t]*(?:\n\s*-.*)*?\n\s*-\s*["']?(?!(?:tls://)?{_HERE})[\w{{\[]"""
                       r"""|\brevoked\s*[=!]=""", re.I | re.M)  # Nuclei asks the addresses in the certificate whether it was revoked, and the server wrote those
 # A value that an earlier answer of the target gave, as the address or right behind {{RootURL}}: "http://other/" or "@other/" makes it another
-# server. Behind {{BaseURL}} (it ends with a path) and in a raw request it stays a path (measured with 3.11.1).
+# server. Behind {{BaseURL}} (it ends with a path) it stays a path (measured with 3.11.1).
 _FROM_ANSWER = re.compile(r"""^\s*-\s*["']?(?:\{\{RootURL\}\})?\{\{(\w+)\}\}|\{\{RootURL\}\}\{\{(\w+)\}\}""", re.M)
+# In a raw request a value of the answer can do more than fill its place when it can hold a line break, or when a line begins with it: the
+# request can go to another server (measured with 3.11.1). A value that is encoded first, or that has a fixed form, cannot.
+_ENCODED = re.compile(r"\s*(?:url_encode|base64|hex_encode|md5|sha\d+)\(")
 
 
 def _steered(text: str) -> bool:
-    for name in {n for m in _FROM_ANSWER.finditer(text) for n in m.groups() if n} - {"BaseURL", "RootURL", "Host", "Hostname", "FQDN"}:
-        for part in re.split(r"^\s*-\s+type:", text, flags=re.M)[1:]:  # one matcher or extractor
-            if re.search(rf"""^\s*name:\s*["']?{name}\b""", part, re.M) and not re.search(r"""\((?:\?<\w+>)?(?:\\{1,2})?/""", part):
-                return True  # nothing says that the value begins with "/"
+    """A value that an earlier answer of the target gave can decide which server a request of this template goes to."""
+    if "extractors:" not in text:
+        return False
+    values = [(m[1], p) for p in re.split(r"^\s*-\s+type:", text, flags=re.M)[1:] if (m := re.search(r"""^\s*name:\s*["']?(\w+)""", p, re.M))]
+    host = {n for m in _FROM_ANSWER.finditer(text) for n in m.groups() if n}
+    raw = {}  # name -> a line begins with it
+    if values and re.search(r"^\s*(?:-\s+)?raw:", text, re.M):
+        for m in re.finditer(r"^(.*?)\{\{([^{}\n]+)\}\}|\{\{([^{}\n]+)\}\}", text, re.M):
+            if not _ENCODED.match(m[2] or m[3]):
+                raw.update({n: raw.get(n) or m[2] is not None and not m[1].strip() for n in re.findall(r"\w+", m[2] or m[3])})
+    return any(name in host and not re.search(r"""\((?:\?<\w+>)?(?:\\{1,2})?/""", p)  # nothing says that the value begins with "/"
+               or name in raw and (raw[name] or _breaks(p)) for name, p in values) or any(m[1] in raw for m in re.finditer(r"""\bset\(\s*["'](\w+)""", text))
+
+
+def _breaks(part: str) -> bool:
+    """What this extractor gives can hold a line break."""
+    kind = re.match(r"""\s*["']?(\w*)""", part)[1]
+    if kind != "regex":
+        return kind != "kval"  # a header or a cookie is one line
+    for m in re.finditer(r"^\s*regex:[ \t]*(?:\[(.*)\]|.*\n((?:[ \t]*#.*\n|[ \t]*-[ \t].*(?:\n|$))+))", part, re.M):
+        for s in [m[1]] if m[1] else m[2].split("\n"):
+            s = re.sub(r"\[\^[^\]]*\\[ns][^\]]*\]", "", s)  # anything but a line break
+            if re.search(r"^\s*group:\s*[1-9]", part, re.M) and "(" in s:
+                s = s[s.index("("):s.rindex(")") + 1]
+            if re.search(r"\[\^|\\[nsDW]|\(\?\w*s", s):
+                return True
     return False
 
 
@@ -358,20 +383,23 @@ _OWN_PORT = re.compile(r"\{\{(?:Host|Hostname|BaseURL|RootURL|FQDN|IP)\}\}:\d|^(
 
 
 @functools.lru_cache(maxsize=2)
-def _leaving(folder: Path, record: str, changed: float) -> tuple[list[str], list[str]]:
-    """-> ids of the installed templates that connect to another server, and to another port of the target, whatever the URL says."""
-    outside, port = set(), set()
-    for f in folder.glob("[!.]*/**/*.yaml"):
-        if f.relative_to(folder).parts[1] in ("osint", "token-spray", "credential-stuffing"):
+def _leaving(folder: Path, record: str, changed: float) -> tuple[dict[str, set], dict[str, set]]:
+    """-> the installed templates that connect to another server, and to another port of the target, whatever the URL says: {id: tags}."""
+    outside, port = {}, {}
+    for f in [*folder.glob("*.yaml"), *folder.glob("[!.]*/**/*.yaml")]:
+        if {*f.relative_to(folder).parts[1:2]} & {"osint", "token-spray", "credential-stuffing"}:
             continue  # never sent without an input that KSC does not give
         text = f.read_text("utf-8", "replace")
         if not re.search(r"^(?:http|requests|ssl|tcp|network|whois|websocket):", text, re.M):
             continue  # needs an option that KSC does not use; one that also has http does not
+        tags = {*re.split(r"[^\w-]+", m[1].lower())} if (m := re.search(r"^\s+tags:[ \t]*(\S.*)$", text, re.M)) else {""}  # "": not known
+        if tags & {*Nuclei.EXCLUDED.split(",")}:
+            continue  # never loaded (-etags)
         web = re.search(r"^(?:http|requests|ssl):", text, re.M)  # of the others, a URL-only scope leaves out the whole type (-ept)
         for ids, there in ((outside, _OUTSIDE.search(text) or _steered(text)), (port, web and _OWN_PORT.search(text))):
-            if there and (m := re.search(r"^id:\s*([\w.-]+)", text, re.M)):
-                ids.add(m.group(1))
-    return sorted(outside), sorted(port - outside)
+            if there and (m := re.search(r"""^id:\s*["']?([\w.-]+)""", text, re.M)):
+                ids.setdefault(m.group(1), set()).update(tags)
+    return outside, {k: v for k, v in port.items() if k not in outside}
 
 
 VERSION_LIKE = r"v?\d+(?:\.\d+){1,4}[a-z0-9-]{0,12}"
@@ -396,7 +424,9 @@ class Nuclei:
     def build(self, t, o):
         url, host, hx = _pinned(t, "-H")
         only, (d, record) = [], _templates()
-        ids, ports = _leaving(d, record, d.stat().st_mtime) if d.is_dir() else ([], [])
+        lists = _leaving(d, record, d.stat().st_mtime) if d.is_dir() else ({}, {})
+        used = {*self.PROFILE_TAGS.get(o["profile"], "").split(","), ""}  # what this profile does not load needs no place in the command
+        ids, ports = (sorted(k for k, tags in x.items() if used == {""} or tags & used) for x in lists)
         if t.origin_only:  # templates of these types bring their own port, and without one in the URL every template may
             url, only = re.sub(r"^(https?://(?:\[[^]]*\]|[^/:]+))/", rf"\1:{t.port}/", url), ["-ept", "tcp,javascript"]
             ids = ids + ports

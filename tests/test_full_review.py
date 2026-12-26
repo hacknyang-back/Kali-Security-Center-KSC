@@ -532,19 +532,42 @@ def template(tmp_path, name, text):
 def test_11_nuclei_leaves_out_what_the_target_could_send_elsewhere(tmp_path):
     get = "http:\n  - method: GET\n    path:\n      - {}\n"
     value = "    extractors:\n      - type: regex\n        name: u\n        internal: true\n        regex:\n          - '{}'\n"
+    raw = "http:\n  - raw:\n      - |\n        POST / HTTP/1.1\n        Host: {{{{Hostname}}}}\n\n        {}\n"
+    given = "    extractors:\n      - type: {}\n        name: t\n        {}\n"
     out = {"revoked": "ssl:\n  - address: '{{Host}}:{{Port}}'\n    matchers:\n      - type: dsl\n        dsl: ['revoked == true']\n",
            "bare": get.format('"{{BaseURL}}"') + value.format('href="([^"]+)"') + get.format('"{{u}}/x"')[6:],
            "root": get.format('"{{BaseURL}}"') + value.format('src="([^"]+)"') + get.format('"{{RootURL}}{{u}}"')[6:],
            "inline": 'http:\n  - method: GET\n    path: ["https://vendor.example/a"]\n', "sub": get.format('"https://{{Hostname}}.vendor.example/"'),
            "var": get.format('"https://{{name}}.vendor.example/"'), "raw": "http:\n  - raw:\n      - |\n        @Host: https://{{redirect}}\n        GET / HTTP/1.1\n",
+           # a value that the target wrote, with room for a line break, in a raw request
+           "json": raw.format("t={{t}}") + given.format("json", "json:\n          - .token"), "regex": raw.format("t={{t}}") + value.format('t="([^"]+)"').replace("name: u", "name: t"),
+           "xpath": raw.format("t={{t}}") + given.format("xpath", "xpath:\n          - //input"), "line": raw.format("{{t}}") + value.format("t=(.+);").replace("name: u", "name: t"),
+           "script": raw.format("t={{t}}") + "    extractors:\n      - type: regex\n        name: other\n        regex:\n          - '[0-9]+'\n" + "flow: |\n  set('t', template.other);\n",
            "tcp": 'tcp:\n  - host:\n      - "{{Hostname}}"\n      - "vendor.example:80"\n', "whois": 'whois:\n  - query: "{{Host}}"\n'}
     stays = {"path": get.format('"{{BaseURL}}"') + value.format('src="(/assets/[^"]+)"') + get.format('"{{RootURL}}{{u}}"')[6:], "base": get.format('"{{BaseURL}}"') + value.format('src="([^"]+)"') + get.format('"{{BaseURL}}{{u}}"')[6:],
              "list": get.format('"{{BaseURL}}{{paths}}"') + "    payloads:\n      paths:\n        - /a\n", "own": get.format('"http://{{Hostname}}/a"'), "at": "http:\n  - raw:\n      - |\n        @Host: {{Hostname}}\n        GET / HTTP/1.1\n",
+             "digits": raw.format("t={{t}}") + value.format("t=([0-9a-f]+)").replace("name: u", "name: t"), "dot": raw.format("t={{t}}") + value.format('t="(.*?)"').replace("name: u", "name: t"),
+             "oneline": raw.format("t={{t}}") + value.format('t="([^"\\n]+)"').replace("name: u", "name: t"), "cookie": raw.format("t={{t}}") + given.format("kval", "kval:\n          - sid"),
+             "encoded": raw.format("t={{url_encode(t)}}") + given.format("json", "json:\n          - .token"), "around": raw.format("t={{t}}") + "    extractors:\n      - type: regex\n        name: t\n        group: 1\n        regex:\n          - '\\s+t\\s*=\\s*(\\w+)'\n",
              "redis": 'tcp:\n  - host:\n      - "{{Hostname}}"\n      - "tls://{{Hostname}}"\n    port: 6379\n', "word": "# revoked keys\n" + get.format('"{{BaseURL}}"')}
     for k, v in {**out, **stays}.items():
         template(tmp_path, k, v)
+    (tmp_path / "own.yaml").write_text('id: "own-file"\nhttp:\n  - path: ["https://vendor.example/a"]\n')  # put there by hand, with quotes
+    out["own-file"] = ""
     outside, port = webtools._leaving(tmp_path, "full review", 0)
     assert set(outside) == set(out) and not {"redis", "tcp"} & set(port)
+
+
+def test_11_the_command_names_only_the_templates_that_its_profile_loads(project, tmp_path, monkeypatch):
+    leaves = "http:\n  - method: GET\n    path: ['https://vendor.example/a']\n"
+    for name, tags in (("a-cve", "cve,cve2026"), ("a-panel", "panel,tech"), ("no-tags", ""), ("never", "cve,intrusive")):
+        template(tmp_path, name, f"  tags: {tags}\n".replace("  tags: \n", "") + leaves)
+    monkeypatch.setattr(webtools, "_templates", lambda: (tmp_path, "profiles"))
+    scope.add_entry(project, "10.7.7.5")
+    t = scope.check(project, "http://10.7.7.5/", want="url")
+    for profile, want in (("quick", "a-panel,no-tags"), ("cve", "a-cve,no-tags"), ("full", "a-cve,a-panel,no-tags")):
+        argv = webtools.TOOLS["nuclei"].build(t, {"profile": profile, "info": True})[0]
+        assert argv[argv.index("-eid") + 1] == want
 
 
 # ---------------------------------------------------------------- 11: an exclusion by name

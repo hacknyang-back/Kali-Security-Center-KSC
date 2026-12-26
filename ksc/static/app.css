@@ -318,7 +318,7 @@ dialog.modal[open] { animation: toast-in .2s var(--ease) both; }
 
 /* ---------- terminal / command ---------- */
 .cmd { display: flex; align-items: stretch; background: var(--term-bg); border-radius: var(--radius-sm); border: 1px solid var(--term-border); overflow: hidden; }
-.cmd code { flex: 1; padding: .7rem .85rem; color: var(--term-text); white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; font-size: .83rem; line-height: 1.6; transition: opacity .15s; }
+.cmd code { flex: 1; padding: .7rem .85rem; color: var(--term-text); white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; font-size: .83rem; line-height: 1.6; transition: opacity .15s; max-height: 20rem; overflow-y: auto; }
 .cmd code::before { content: "$ "; color: #57dfa4; }
 .cmd .copy { border: 0; border-left: 1px solid var(--term-border); background: transparent; color: #8fb1d6; padding: 0 .8rem; min-width: 40px; cursor: pointer; }
 .cmd .copy:hover { color: #fff; background: #0e1a2d; }
