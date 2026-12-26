@@ -38,8 +38,8 @@ app.mount("/static", GZipMiddleware(StaticFiles(directory=BASE / "static"), mini
 app.router.routes += agent_mcp.http_app.routes  # POST /api/mcp; guard() admits only a live AI session token
 tpl = Jinja2Templates(directory=BASE / "templates")
 # One place to swap the Scout image (docs/brand/PROVENANCE.md). Scout = brand/guide only; content "nyang" role keys map to plain FUNCTION icons.
-tpl.env.globals["SCOUT_IMG"] = "/static/img/scout/scout-ksc-512.png"      # hero / about / login
-tpl.env.globals["SCOUT_IMG_SM"] = "/static/img/scout/scout-ksc-128.png"   # sidebar brand, diagram nodes
+tpl.env.globals["SCOUT_IMG"] = "/static/img/scout/scout-352.png"      # hero / about / login
+tpl.env.globals["SCOUT_IMG_SM"] = "/static/img/scout/scout-176.png"   # sidebar brand, diagram nodes
 tpl.env.globals["SCOUT_ROLE_ICON"] = {"detect": "search", "guard": "shield", "hack": "terminal", "learn": "book", "ok": "check"}
 tpl.env.filters["fromjson"] = json.loads
 tpl.env.globals["ROWS"] = 1000  # findings of one table: more is slow to open and nobody reads it
@@ -1150,7 +1150,7 @@ def version():
 
 @app.get("/favicon.ico")
 def favicon():
-    return Response((BASE / "static/img/scout/scout-ksc-32.png").read_bytes(), media_type="image/png")
+    return Response((BASE / "static/img/scout/scout-32.png").read_bytes(), media_type="image/png")
 
 
 # ---------- Easy Center: guided labs over the same engine (scope/run/import/labs), progress kept per project ----------

@@ -73,6 +73,7 @@ html[data-design] body:has([data-plain]) { visibility: hidden; animation: late 0
 .plain-frame { padding: .8rem 1.2rem; border-bottom: 1px solid var(--border); background: var(--surface); }
 .plain-frame nav { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin: .6rem 0; } .plain-frame nav a { display: inline-flex; gap: .3rem; align-items: center; margin-right: .7rem; }
 .plain-brand img { vertical-align: middle; }
+.hn-brand img { border-radius: 50%; box-shadow: none; }  /* the picture is round and has its ring */
 .plain-frame ~ main { padding: 1.2rem; }
 .top-parts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .6rem 0; }
 .hn-page { min-width: 0; }
@@ -292,7 +293,7 @@ dialog.modal[open] { animation: toast-in .2s var(--ease) both; }
 @media (max-width: 900px) { .guided-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .guided-steps li::after { display: none; } }
 @media (max-width: 520px) { .guided-steps { grid-template-columns: 1fr; } }
 
-/* ---------- Scout (the one mascot; temporary crop until the official asset arrives: docs/brand/PROVENANCE.md) ---------- */
+/* ---------- Scout (the one mascot, round with its own ring: docs/brand/PROVENANCE.md) ---------- */
 .scout { position: relative; display: inline-block; flex: none; line-height: 0; }
 .scout img { display: block; width: 100%; height: auto; }
 .scout.s-md { width: 64px; } .scout.s-lg { width: 108px; } .scout.s-hero { width: 144px; }
@@ -818,7 +819,6 @@ a.mtag:hover { text-decoration: none; filter: brightness(1.15); }
 :is(.easy-hero, .card.start) .crumb { color: var(--rail-brand-text); }
 :is(.easy-hero, .card.start) .crumb .icon { color: inherit; }
 .card.start a:not(.btn) { color: #fff; } .card.start a:not(.btn):hover { color: var(--rail-brand-text); }
-:is(.easy-hero, .card.start) .scout { filter: drop-shadow(0 10px 24px rgba(0,0,0,.45)); }
 .easy-hero .guided-steps li { background: rgba(255,255,255,.045); border-color: rgba(255,255,255,.13); }
 .easy-hero .guided-steps b { color: #fff; } .easy-hero .guided-steps li span:not(.gs-n) { color: #a9b8cf; }
 .easy-hero .gs-n { background: rgba(77,163,255,.16); border-color: rgba(77,163,255,.45); color: var(--rail-brand-text); }

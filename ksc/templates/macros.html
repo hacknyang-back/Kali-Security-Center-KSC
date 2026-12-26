@@ -3,7 +3,7 @@
 {# Scout: the ONE brand mascot (static/img/scout, docs/brand/PROVENANCE.md); face never redrawn or recoloured. Use it only where it is the brand or the product's guide:
    sidebar/login/about/report header, one hero per guide page (Easy Center, Tool discovery, Learning center, onboarding card), and the page-level empty states.
    NEVER in repeated cards, tiles, lists or per-step headers — those carry a function icon (icon(), role_ic()). Status (ok/warn/error) is never a character — use sev()/status(). #}
-{% macro scout(size='hero') %}<span class="scout s-{{ size }}" aria-hidden="true"><img src="{{ SCOUT_IMG }}" alt="" width="512" height="477"></span>{% endmacro %}
+{% macro scout(size='hero') %}<span class="scout s-{{ size }}" aria-hidden="true"><img src="{{ SCOUT_IMG }}" alt="" width="352" height="352"></span>{% endmacro %}
 {# role_ic: the FUNCTION icon for a content role key (detect/guard/hack/learn/ok) — plain system icon in a tile, never a character. #}
 {% macro role_ic(role, big=False) %}<span class="role-ic r-{{ role }}{{ ' big' if big }}" aria-hidden="true">{{ icon(SCOUT_ROLE_ICON.get(role, 'book')) }}</span>{% endmacro %}
 

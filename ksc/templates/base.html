@@ -14,7 +14,7 @@
 {# The menu and the top bar as plain HTML. app.js hands them to the shared frame (HN.createShell) and removes this block; if a script does not load, they stay usable. #}
 <div class="plain-frame" data-plain>
   <a class="skip" href="#main">{{ t('ui.skip') }}</a>
-  <a class="plain-brand" href="/" title="HackNyang KSC Scout · Kali Security Center"><img src="{{ SCOUT_IMG_SM }}" alt="" width="40" height="37"><span data-family>HackNyang</span> <b data-name>KSC Scout</b></a>
+  <a class="plain-brand" href="/" title="HackNyang KSC Scout · Kali Security Center"><img src="{{ SCOUT_IMG_SM }}" alt="" width="40" height="40"><span data-family>HackNyang</span> <b data-name>KSC Scout</b></a>
   <nav aria-label="{{ t('nav.main') }}">
     {% for group, items in nav %}
     <div data-group="{{ group }}"><b>{{ t('navg.' ~ group) }}</b>

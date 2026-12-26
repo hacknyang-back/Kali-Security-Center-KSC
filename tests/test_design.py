@@ -125,20 +125,21 @@ def test_scout_is_the_single_brand_mascot_with_a_placement_budget(client):
         return struct.unpack(">I", (imgs / f).read_bytes()[16:20])[0]
 
     imgs = ROOT / "static/img/scout"
-    assert not list(imgs.glob("scout-temp-*"))  # temporary crops fully replaced
-    assert width("scout-ksc-master.png") >= 1000 and width("scout-ksc-512.png") == 512
+    assert not list(imgs.glob("scout-temp-*")) and not list(imgs.glob("scout-ksc-*"))  # earlier pictures fully replaced
+    assert [width(f"scout-{n}.png") for n in (32, 176, 352)] == [32, 176, 352]
+    assert (ROOT.parent / "docs/brand/scout-card.webp").is_file() and (ROOT.parent / "scripts/brand_crop.py").is_file()
     client.cookies.set("lang", "ko")
     # (page, number of Scout hero/guide placements outside the sidebar brand): brand + guide only, never repeated cards/lists
     budget = {"/easy": 1, "/tools": 1, "/learn": 1, "/learn/port-ssh": 0, "/learn/tool-nmap": 0, "/web": 0, "/discovery": 0, "/vulns": 0, "/about": 0}
     for p, n in budget.items():
         html = client.get(p).text
-        assert '/static/img/scout/scout-ksc-128.png' in html and "/static/hn/dist/hn-foundation.css" in html, p
+        assert '/static/img/scout/scout-176.png' in html and "/static/hn/dist/hn-foundation.css" in html, p
         assert html.count('class="scout ') == n, (p, html.count('class="scout '))
     easy = client.get("/easy").text
     grid = easy[easy.index('class="easy-grid"'):]
-    assert "scout" not in grid.lower().replace("scout-ksc", "")  # no Scout in the repeated scenario cards
-    assert "/static/img/scout/scout-ksc-512.png" in client.get("/about").text
-    assert client.get("/static/img/scout/scout-ksc-512.png").headers["content-type"] == "image/png"
+    assert "scout" not in grid.lower()  # no Scout in the repeated scenario cards
+    assert "/static/img/scout/scout-352.png" in client.get("/about").text
+    assert client.get("/static/img/scout/scout-352.png").headers["content-type"] == "image/png"
     assert client.get("/favicon.ico").headers["content-type"] == "image/png"
 
 

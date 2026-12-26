@@ -85,7 +85,7 @@ body { width: 1600px; height: 640px; overflow: hidden; position: relative; font-
     rgba(77,163,255,.13) 232px 233.5px, transparent 233.5px 372px, rgba(77,163,255,.08) 372px 373.5px, transparent 373.5px),
     linear-gradient(135deg, #0b1830 0%%, #0d2147 55%%, #0a1a38 100%%); }
 .copy { position: absolute; left: 96px; top: 62px; width: 640px; }
-.copy img { width: 172px; height: auto; display: block; margin-left: -8px; }
+.copy img { width: 172px; height: auto; display: block; }
 h1 { font-size: 86px; font-weight: 800; letter-spacing: -.035em; line-height: 1; margin-top: 26px; white-space: nowrap; }
 h1 small { display: block; font-size: 30px; font-weight: 650; letter-spacing: -.01em; color: #9fb4d4; margin-bottom: 10px; }
 h1 b { color: #4da3ff; font-weight: 800; }
@@ -97,7 +97,7 @@ h1 b { color: #4da3ff; font-weight: 800; }
 .shot img { display: block; width: 100%%; }
 .s1 { left: 900px; top: 44px; width: 860px; } .s2 { left: 790px; top: 268px; width: 900px; }
 </style>
-<div class="copy"><img src="file://%(root)s/ksc/static/img/scout/scout-ksc-512.png" alt="">
+<div class="copy"><img src="file://%(root)s/ksc/static/img/scout/scout-352.png" alt="">
 <h1><small>HackNyang</small>KSC <b>Scout</b></h1><p class="sub"><b>Kali Security Center</b>Kali Linux 보안 진단 및 실습 교육 플랫폼</p>
 <div class="chips"><span>진단</span><span>학습</span><span>조치·재검증</span></div></div>
 <div class="shot s1"><img src="file://%(out)s/ksc-easy-center.webp"></div><div class="shot s2"><img src="file://%(out)s/ksc-dashboard-project.webp"></div>"""

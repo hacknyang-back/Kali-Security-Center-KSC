@@ -7,7 +7,7 @@
 <body>
 <div class="center-page">
   <div class="login-box">
-    <div class="brandmark"><img src="{{ SCOUT_IMG }}" alt="" width="512" height="477"><h1>HackNyang KSC <em>Scout</em></h1><p>Kali Security Center · Security Assessment &amp; Education</p></div>
+    <div class="brandmark"><img src="{{ SCOUT_IMG }}" alt="" width="352" height="352"><h1>HackNyang KSC <em>Scout</em></h1><p>Kali Security Center · Security Assessment &amp; Education</p></div>
     <form class="hn-panel card" method="post" action="/login">
       {% if error %}<div class="alert error" role="alert"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#alert"/></svg><span>{{ t('login.err.' ~ error) }}</span></div>{% endif %}
       <div class="field"><label for="u">{{ t('username') }}</label><input id="u" type="text" name="username" value="admin" autocomplete="username" required></div>
