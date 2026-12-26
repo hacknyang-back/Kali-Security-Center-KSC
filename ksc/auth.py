@@ -89,7 +89,7 @@ def _hash(token: str) -> str:
 
 
 def end_all():
-    """At every start of the server. Browsers send a cookie to every port of a host: while KSC was off, another program on its port could collect it."""
+    """At every start of the server: while KSC was off, another program on its port could collect the cookie that a browser still had."""
     db.run("DELETE FROM sessions")
 
 

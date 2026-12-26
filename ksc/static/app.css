@@ -459,11 +459,11 @@ details.learn-more { border-top: 1px solid var(--learn-border); padding-top: .55
 .posture .p-risk.zero .p-val { color: var(--text); }
 .posture .sevbar { margin-top: .2rem; height: 6px; }
 .metric { display: flex; flex-direction: column; gap: .45rem; }
-.metric-head { display: flex; align-items: center; gap: .55rem; }
+.metric-head { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .55rem; }  /* a long value (100.0%) goes to the next line, not out of the card */
 .metric-head .label { color: var(--muted); font-size: .8rem; font-weight: 650; white-space: nowrap; }
 .metric-head .spacer { flex: 1; }
 .metric-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); flex: none; }
-.metric-val { font-size: 1.45rem; font-weight: 720; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.metric-val { margin-left: auto; font-size: 1.45rem; font-weight: 720; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .kpi-num { font-size: 2rem; font-weight: 740; letter-spacing: -.03em; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.1; }
 .kpi-num:hover { color: var(--primary-text); text-decoration: none; }
 .metric .sub { color: var(--muted); font-size: .78rem; display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; }
@@ -734,6 +734,7 @@ a.mtag:hover { text-decoration: none; filter: brightness(1.15); }
   h1 { font-size: 1.32rem; }
   .page-head { margin-bottom: 1.1rem; }
   .page-head > .grow { flex-basis: 100%; }
+  .page-head > .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }  /* Ubuntu writes a 40-character Nmap version here */
   .card { --card-py: .9rem; --card-px: .9rem; }
   .g4 { grid-template-columns: 1fr 1fr; gap: .7rem; }
   [data-sysmon] .g4 .metric-val { font-size: 1.2rem; }
