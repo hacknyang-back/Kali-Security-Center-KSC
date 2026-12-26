@@ -2,7 +2,7 @@
 
 Version: see `VERSION` (1.7.2) · Updated: 2026-12-27
 
-**v1.7.2 (저장소 전체 보안 점검, 2026-12-27)**: 약점 38개를 고치고 시험을 붙였다. 컨테이너에서 시험과 화면 감사를 끝냈다. Kali에서 돌린 전체 시험의 결과는 GitHub Release와 `memory/LOG.md`의 시험 줄에 있다. 기록은 docs/security/2026-12-26-full-review.md와 `memory/LOG.md`.
+**v1.7.2 (저장소 전체 보안 점검, 2026-12-27)**: 약점 43개를 고치고 시험을 붙였다. 컨테이너에서 시험과 화면 감사를 끝냈다. Kali에서 돌린 전체 시험의 결과는 GitHub Release와 `memory/LOG.md`의 시험 줄에 있다. 기록은 docs/security/2026-12-26-full-review.md와 `memory/LOG.md`.
 
 **v1.7.1 발행함 (마스코트 교체만, 2026-12-26)**: Kali에서 전체 시험 819개 통과. 처음에 시험 1개가 Python 3.14에서 실패했고(시험이 가짜 오류를 심는 방식이 3.13부터 듣지 않음) 제품 코드는 두고 시험을 고쳤다. 기록은 VERIFICATION의 "1.7.1 발행 (Kali)"과 `memory/LOG.md`.
 
@@ -31,7 +31,7 @@ Version: see `VERSION` (1.7.2) · Updated: 2026-12-27
 | 15 | KSC v1.7.0 — 공통 틀(HSF 1.3.0)과 디자인 네 가지 | Completed (2026-12-25, 화면만 변경) — 자동 테스트 818개 통과, 1개는 커널 6.12가 필요해 시험 컴퓨터에서 실패(v1.6.1도 같음), 실제 Kali 확인은 docs/TO_VERIFY.md · docs/design/HSF.md |
 | 16 | 라이선스(Apache-2.0), 개발 기록과 발행 문 | Completed (2026-12-25, 실행 파일은 그대로) — 다음 버전에 함께 나감 · DEV_LOG |
 | 17 | KSC v1.7.1 — 마스코트 Scout 교체 | Completed (2026-12-26) — 그림과 경로만 바꿈. 첫 컴퓨터(커널 6.8, nmap 없음)에서는 시험 6개가 실패해 발행 문에 걸렸고, Kali에서 819개 통과 후 발행 · VERIFICATION |
-| 18 | KSC v1.7.2 — 저장소 전체 보안 점검과 약점 38개 수정 | Completed (2026-12-27) — 결과가 확인한 만큼만 말하게 함(11), 밖으로 나가는 글(7), 점검 범위(3), 큰 결과와 나쁜 파일(12), 로그인과 AI 상자(5) · docs/security/2026-12-26-full-review.md |
+| 18 | KSC v1.7.2 — 저장소 전체 보안 점검과 약점 43개 수정 | Completed (2026-12-27) — 결과가 확인한 만큼만 말하게 함(11), 밖으로 나가는 글(7), 점검 범위(4), 큰 결과와 나쁜 파일(14), 로그인과 AI 탑승(7) · docs/security/2026-12-26-full-review.md |
 
 AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.7.2이다(AI 탑승 포함).
 
