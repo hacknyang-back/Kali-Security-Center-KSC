@@ -1,8 +1,8 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` (1.7.1 발행 전 · 최신 정식 버전은 1.7.0) · Updated: 2026-12-26
+Version: see `VERSION` (1.7.1 · 최신 정식 버전) · Updated: 2026-12-26
 
-**발행 대기 (v1.7.1, 마스코트 교체만)**: 발행 문이 전체 시험 통과를 요구하는데 작업 컴퓨터에서는 6개가 실패한다(AI 격리 1개는 커널 6.12 이상 필요, 5개는 nmap 없음. v1.7.0도 같음. 나머지 811개 통과, 2개 건너뜀). nmap이 있고 커널 6.12 이상인 컴퓨터(Kali)에서 이 브랜치를 받아: `git gate test .venv/bin/python -m pytest -q` → 점검 줄 확인 → `memory/LOG.md` 커밋 → main에 합치기 → 태그 push → Release. 합칠 때 README의 최신 버전 표시(1.7.0 → 1.7.1)를 고치고 `scripts/make_checksums.sh`를 시험보다 먼저 돌린다.
+**v1.7.1 발행함 (마스코트 교체만, 2026-12-26)**: Kali에서 전체 시험 819개 통과. 처음에 시험 1개가 Python 3.14에서 실패했고(시험이 가짜 오류를 심는 방식이 3.13부터 듣지 않음) 제품 코드는 두고 시험을 고쳤다. 기록은 VERIFICATION의 "1.7.1 발행 (Kali)"과 `memory/LOG.md`.
 
 ## 개발 진행도 (Roadmap)
 
@@ -28,9 +28,9 @@ Version: see `VERSION` (1.7.1 발행 전 · 최신 정식 버전은 1.7.0) · Up
 | 14 | KSC v1.6.1 정식 릴리스 — 보안 점검과 약점 24개 수정 | Completed (2026-12-23) — Cloudflare 보안 점검 스킬로 전체 코드 점검, 중간 4 · 낮음 20과 기능 결함 1개 수정, 자동 테스트 812개 통과 · docs/security/2026-12-23-cloudflare-security-audit.md |
 | 15 | KSC v1.7.0 — 공통 틀(HSF 1.3.0)과 디자인 네 가지 | Completed (2026-12-25, 화면만 변경) — 자동 테스트 818개 통과, 1개는 커널 6.12가 필요해 시험 컴퓨터에서 실패(v1.6.1도 같음), 실제 Kali 확인은 docs/TO_VERIFY.md · docs/design/HSF.md |
 | 16 | 라이선스(Apache-2.0), 개발 기록과 발행 문 | Completed (2026-12-25, 실행 파일은 그대로) — 다음 버전에 함께 나감 · DEV_LOG |
-| 17 | KSC v1.7.1 — 마스코트 Scout 교체 | 발행 전 (2026-12-26) — 그림과 경로만 바꿈. 작업 컴퓨터의 조건(커널 6.8, nmap 없음)으로 시험 6개가 실패해 발행 문에 걸림 · VERIFICATION |
+| 17 | KSC v1.7.1 — 마스코트 Scout 교체 | Completed (2026-12-26) — 그림과 경로만 바꿈. 첫 컴퓨터(커널 6.8, nmap 없음)에서는 시험 6개가 실패해 발행 문에 걸렸고, Kali에서 819개 통과 후 발행 · VERIFICATION |
 
-AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.7.0이다(AI 탑승 포함).
+AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.7.1이다(AI 탑승 포함).
 
 | Milestone | State |
 |---|---|
@@ -119,7 +119,7 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 - BloodHound·Kismet·MobSF 가져오기: 미구현(PingCastle·airodump로 대표), Netdiscover: ARP raw 권한 필요 → nmap ARP 탐색으로 대체
 
 ## 다음 작업
-v1.7.0은 2026-12-25에 발행했다. 다음은 예전 계획 그대로다. 실사용 확인은 2027년 2~3월에 한꺼번에 한다.
+v1.7.0은 2026-12-25에, v1.7.1은 2026-12-26에 발행했다. 다음은 예전 계획 그대로다. 실사용 확인은 2027년 2~3월에 한꺼번에 한다.
 1. docs/TO_VERIFY.md의 표를 위에서부터 확인한다(실제 Kali, 실제 AI 세션, 다른 브라우저). 특히 Nuclei 실패율 기준 10%를 정상 실행 값으로 확정한다
 2. 결과에 따라 고칠 것은 다음 버전(1.7.1 또는 1.8.0)으로 낸다
 3. 다음 개선 묶음은 그 뒤에 정한다

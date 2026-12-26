@@ -1,16 +1,19 @@
 # Changelog
 
-## 1.7.1 — 마스코트 Scout를 홈페이지 카드의 냥이 그림으로 (2026-12-26, 발행 전)
+## 1.7.1 — 마스코트 Scout를 홈페이지 카드의 냥이 그림으로 (2026-12-26)
 
 **바뀐 것은 그림과 그 경로뿐이다.** 진단, 범위 검증, 로그인, AI 탑승, 데이터는 v1.7.0과 같다.
 
 - 옛 로봇 냥이 대신 HackNyang 홈페이지의 Scout 카드 그림을 쓴다: 메뉴, 로그인, 안내 화면, 빈 화면, 정보, 보고서 머리, 다이어그램의 KSC 노드, 브라우저 탭 아이콘. 출처와 SHA-256: [docs/brand/PROVENANCE.md](docs/brand/PROVENANCE.md)
 - 그림이 둥글고 테두리가 있어서, KSC가 따로 두르던 둥근 네모 테두리와 안내 화면의 그림자를 없앴다
 - 문서의 화면 사진은 다시 찍지 않고 마스코트 자리만 바꿔 넣었다
+- 시험 1개(`test_a_tool_is_stopped_when_its_job_ends_with_an_error`)를 Python 3.13 이상에서도 돌게 고쳤다. 시험은 `Path.stat`에 가짜 입출력 오류를 심는데, 3.13부터 `Path.lstat`이 `stat`을 거치지 않아 오류가 심어지지 않았다. 제품 코드는 그대로이고 시험이 `lstat`에도 같은 오류를 심게 했다. 확인하는 내용은 같다
 
 - 라이선스를 **Apache-2.0**으로 정했다(`LICENSE`). HackNyang 이름과 고양이 그림은 이 라이선스에 들어 있지 않다(`BRAND.md`)
 - `NOTICE`에 빠져 있던 아이콘의 출처를 적었다. `ksc/static/icons.svg`의 아이콘 대부분은 Lucide(ISC, 일부는 Feather의 MIT)에서 온 것이고, 라이선스 글은 `ksc/static/icons-LICENSE.txt`에 있다
 - 버전을 올리기 전에 기록, 시험, 보안 점검을 확인하는 문(HackNyang Dev Kit v0.1.0, `memory/`)을 달았다. 하나라도 빠지면 버전 태그가 GitHub에 올라가지 않는다
+
+**확인**: 결과와 남은 시험은 [VERIFICATION.md](VERIFICATION.md)의 1.7.1 발행 절
 
 ## 1.7.0 — 공통 틀(HSF 1.3.0)과 골라 쓰는 디자인 네 가지 (2026-12-25)
 

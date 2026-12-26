@@ -134,6 +134,7 @@ def test_a_tool_is_stopped_when_its_job_ends_with_an_error(project, monkeypatch)
             raise OSError(5, "Input/output error")
         return real(self, **k)
     monkeypatch.setattr(Path, "stat", stat)
+    monkeypatch.setattr(Path, "lstat", lambda self: stat(self, follow_symlinks=False))  # Python 3.13+: lstat no longer goes through stat
     j = _wait(runner.submit(project, "x", "x", "t", ["sleep", "60"]))
     monkeypatch.undo()
     assert j["status"] == "failed" and "Input/output error" in j["error"]
