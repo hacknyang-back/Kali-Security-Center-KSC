@@ -111,12 +111,11 @@ class WebCheck:
         seen = set()
         for rule, evidence in header_rules(ctx["scheme"], headers, body, meta, cert):
             seen.add(_rule(job["project_id"], job["id"], self.id, ctx, rule, evidence))
-        # curl exits 56 when a server drops TLS without close_notify after a full response: the data is still valid
         got = bool(meta.get("http_code"))
         s = {"status_code": meta.get("http_code"), "redirect": meta.get("redirect_url"),
              "cert_ok": cert and cert[0], "cert_error": cert and cert[1], "ip": meta.get("remote_ip"),
              "headers": headers["list"], "cookies": [{k: v for k, v in c.items() if k != "shown"} for c in headers["cookies"][:MAX_COOKIES]], "findings": len(seen)}
-        s = _finish(self, {**job, "status": "success"} if got else job, ctx, seen, s, complete=job.get("exit_code") in (0, 56))
+        s = _finish(self, {**job, "status": "success"} if got else job, ctx, seen, s, complete=job.get("exit_code") == 0 or job.get("exit_code") == 56 and _all_there(meta, hdr_raw, job))
         return {**({"status_override": "success"} if got else {}), **s}
 
     def covers(self, f, new, old):
@@ -128,7 +127,15 @@ class WebCheck:
             return False  # HEAD has no body to look at
         if f["rule_id"] == "tls-cert-invalid":
             return new["summary"].get("cert_ok") is not None  # it is judged before the response, and not when the server did not answer in time
+        if new["options"].get("method") == "HEAD" != old["options"].get("method"):
+            return False  # a server may leave headers out of an answer without a body
         return bool(a) and a // 100 == b // 100
+
+
+def _all_there(meta: dict, headers: str, job) -> bool:
+    """curl exits with 56 when a server drops TLS without close_notify after a full response, but also for a connection that broke in the middle."""
+    n = re.findall(r"(?im)^content-length:\s*(\d+)\s*$", headers)
+    return json.loads(job["options"] or "{}").get("method") == "HEAD" or bool(n) and (meta.get("size_download") or 0) >= int(n[-1])
 
 
 def _curl_json(txt: str) -> list[dict]:
@@ -327,7 +334,23 @@ def _templates() -> tuple[Path, str]:
 
 # In a template: an address written out in full (a request to somebody else's server), or a port of its own on the target
 # (written after the host, or in a tcp part, or in a script that opens connections itself).
-_OUTSIDE = re.compile(r"""@Host:\s*(?:https?://\w|(?!https?://)\w)|\bpath:[ \t]*(?:\n\s*[-#].*)*?\n\s*-\s*["']?https?://\w""", re.I)
+_HERE = r"\{\{(?:Hostname|Host|BaseURL|RootURL|FQDN|IP)\}\}(?![\w.-]*\w)"  # the target itself, and not the first part of a longer name
+_OUTSIDE = re.compile(rf"""@Host:\s*(?:https?://)?(?!{_HERE}|https?://)[\w{{\[]|\bpath:[ \t]*(?:\[[^\]\n]*?|(?:\n\s*[-#].*)*?\n\s*-\s*)["']?https?://(?!{_HERE})[\w{{\[]"""
+                      rf"""|^whois:|^(?:tcp|network):(?:.*\n)*?\s+host:[ \t]*(?:\n\s*-.*)*?\n\s*-\s*["']?(?!(?:tls://)?{_HERE})[\w{{\[]"""
+                      r"""|\brevoked\s*[=!]=""", re.I | re.M)  # Nuclei asks the addresses in the certificate whether it was revoked, and the server wrote those
+# A value that an earlier answer of the target gave, as the address or right behind {{RootURL}}: "http://other/" or "@other/" makes it another
+# server. Behind {{BaseURL}} (it ends with a path) and in a raw request it stays a path (measured with 3.11.1).
+_FROM_ANSWER = re.compile(r"""\{\{RootURL\}\}\{\{(\w+)\}\}|^\s*-\s*["']?\{\{(\w+)\}\}""", re.M)
+
+
+def _steered(text: str) -> bool:
+    for name in {n for m in _FROM_ANSWER.finditer(text) for n in m.groups() if n} - {"BaseURL", "RootURL", "Host", "Hostname", "FQDN"}:
+        for part in re.split(r"^\s*-\s+type:", text, flags=re.M)[1:]:  # one matcher or extractor
+            if re.search(rf"""^\s*name:\s*["']?{name}\b""", part, re.M) and not re.search(r"""\((?:\?<\w+>)?(?:\\{1,2})?/""", part):
+                return True  # nothing says that the value begins with "/"
+    return False
+
+
 _OWN_PORT = re.compile(r"\{\{(?:Host|Hostname|BaseURL|RootURL|FQDN|IP)\}\}:\d|^(?:tcp|network):|"
                        r"""require\(\s*["']nuclei/(?!bytes|structs)|\bis(?:UDP)?PortOpen\(""", re.M)
 
@@ -340,12 +363,25 @@ def _leaving(folder: Path, record: str, changed: float) -> tuple[list[str], list
         if f.relative_to(folder).parts[1] in ("osint", "token-spray", "credential-stuffing"):
             continue  # never sent without an input that KSC does not give
         text = f.read_text("utf-8", "replace")
-        if not re.search(r"^(?:http|requests|ssl):", text, re.M):
-            continue  # left out by its type (-ept), or needs an option that KSC does not use; one that also has http is not
-        for ids, pattern in ((outside, _OUTSIDE), (port, _OWN_PORT)):
-            if pattern.search(text) and (m := re.search(r"^id:\s*([\w.-]+)", text, re.M)):
+        if not re.search(r"^(?:http|requests|ssl|tcp|network|whois|websocket):", text, re.M):
+            continue  # needs an option that KSC does not use; one that also has http does not
+        web = re.search(r"^(?:http|requests|ssl):", text, re.M)  # of the others, a URL-only scope leaves out the whole type (-ept)
+        for ids, there in ((outside, _OUTSIDE.search(text) or _steered(text)), (port, web and _OWN_PORT.search(text))):
+            if there and (m := re.search(r"^id:\s*([\w.-]+)", text, re.M)):
                 ids.add(m.group(1))
     return sorted(outside), sorted(port - outside)
+
+
+VERSION_LIKE = r"v?\d+(?:\.\d+){1,4}[a-z0-9-]{0,12}"
+_SECRETS = {"exposure", "exposures", "exposed", "token", "tokens", "keys", "secret", "secrets", "config", "files", "file", "backup", "logs", "debug"}
+
+
+def _shown(value: str, info: dict) -> str:
+    """A value that Nuclei read out of a page, as it is stored. What a template for exposed files found can be a password: only its
+    beginning is kept, as for cookies, because findings go into reports. The job's own output has all of it."""
+    tags = info.get("tags") or []
+    tags = set(tags.replace(" ", "").split(",")) if isinstance(tags, str) else set(map(str, tags))
+    return value[:4] + "…" if tags & _SECRETS and len(value) > 4 and not re.fullmatch(VERSION_LIKE, value) else value
 
 
 class Nuclei:
@@ -394,7 +430,7 @@ class Nuclei:
             count[sev] = count.get(sev, 0) + 1
             ev = "\n".join(filter(None, [f"matched-at: {r.get('matched-at', '')}",
                                          f"matcher: {r.get('matcher-name', '')}" if r.get("matcher-name") else "",
-                                         "extracted: " + ", ".join(map(str, r.get("extracted-results", []))) if r.get("extracted-results") else "",
+                                         "extracted: " + ", ".join(_shown(str(x), info) for x in r["extracted-results"]) if r.get("extracted-results") else "",
                                          f"template: {r.get('template-id')} ({r.get('template-path', '').rsplit('/', 1)[-1]})"]))
             rule = r.get("template-id", "?") + (":" + r["matcher-name"] if r.get("matcher-name") else "")
             seen.add(findings.upsert(

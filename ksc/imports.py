@@ -12,6 +12,7 @@ import ipaddress
 import json
 import re
 import resource
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -216,7 +217,8 @@ def checkov(path: Path):
                                      + ("" if c.get("severity") else "\n(severity not provided by Checkov — shown as info)"),
                             remediation=c.get("guideline") or ""))
     _expect(out or not summary["failed"], "checkov")  # failures counted but not listed: nothing to show is not "nothing found"
-    return {"summary": dict(summary), "failed": len(out)}, out
+    s = {"summary": dict(summary), "failed": len(out)}
+    return ({**s, "incomplete": True} if summary["parsing_errors"] else s), out  # Checkov could not read some of the files
 
 
 # ------------------------------------------------------------------ Lynis report (lynis-report.dat)
@@ -248,12 +250,16 @@ def lynis(path: Path):
 # ------------------------------------------------------------------ airodump-ng CSV (Wi-Fi survey)
 def airodump(path: Path):
     text = path.read_text("utf-8", "replace").replace("\r", "").split("\nStation MAC,")[0]  # AP section only; clients are not needed
-    rows = [r for r in csv.reader(io.StringIO(text.strip())) if r]
+    # airodump-ng does not quote: with a quote or a comma in its name, a network could hide the ones after it
+    rows = [r for r in csv.reader(io.StringIO(text.strip()), quoting=csv.QUOTE_NONE) if r]
     if not rows or rows[0][0].strip() != "BSSID":
         raise WrongFile("wrong_file: airodump")
     head = [h.strip() for h in rows[0]]
     aps, out = [], []
     for r in rows[1:]:
+        if len(r) > len(head) and "ESSID" in head:
+            i, more = head.index("ESSID"), len(r) - len(head)
+            r = [*r[:i], ",".join(r[i:i + more + 1]), *r[i + more + 1:]]
         a = dict(zip(head, (c.strip() for c in r)))
         if not a.get("BSSID"):
             continue
@@ -379,7 +385,12 @@ def run(project_id, kind, ev, actor) -> int:
         if not ev["size"]:
             raise WrongFile("empty_file")
         summary, items = _read(kind, ev["path"])
-        summary["findings"] = store(project_id, jid, kind, items)
+        if kind == "lynis":  # the file may say that it comes from this computer: it must not change what KSC's own audit found
+            here = socket.gethostname().split(".")[0].lower()
+            for f in items:
+                if f["target"].split(".")[0].lower() == here:
+                    f["target"] = f["host_key"] = f["target"] + " (import)"
+        summary["findings"] = store(project_id, jid, kind, items, complete=not summary.get("incomplete"))
         db.run("UPDATE jobs SET status='success', exit_code=0, finished=?, summary=? WHERE id=?", time.time(), json.dumps(summary), jid)
     except Exception as e:  # any unexpected file shape: the job row must still reach a final state
         err = str(e) if isinstance(e, WrongFile) else f"parse_error: {type(e).__name__}: {e}"[:300]

@@ -54,7 +54,12 @@ def _valid_host(h: str) -> bool:
     return bool(HOST_RE.match(h)) and not h.rsplit(".", 1)[-1].isdigit()
 
 
+_TUNNELS = [ipaddress.ip_network(n) for n in ("2002::/16", "2001::/32", "64:ff9b:1::/48")]  # 6to4, Teredo, NAT64: a public IPv4 address can be inside
+
+
 def is_public(net) -> bool:
+    if net.version == 6 and any(ipaddress.ip_network(net).overlaps(t) for t in _TUNNELS):
+        return True
     return not (net.is_private or net.is_loopback or net.is_link_local)
 
 

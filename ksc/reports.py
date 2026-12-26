@@ -55,6 +55,8 @@ def data(project_id: int, lang: str) -> dict:
         # without the status changes: they hold the login name and notes that were replaced since, and no report shows them
         f["events"] = db.q("SELECT ts, kind, job_id, detail FROM finding_events WHERE finding_id=? AND kind!='status' ORDER BY id", f["id"])
     jobs = db.q("SELECT id, tool, target, display_cmd, status, exit_code, started, finished FROM jobs WHERE project_id=? ORDER BY id", project_id)
+    for j in jobs:  # the full path of an evidence file names the user of this computer
+        j["display_cmd"] = (j["display_cmd"] or "").replace(str(db.DATA_DIR), "$KSC_DATA")
     sev, sev_open = ({k: sum(1 for f in fs if f["severity"] == k and f["status"] not in closed) for k in findings.SEV_ORDER}
                      for closed in (("false_positive",), findings.CLOSED))
     st = {k: sum(1 for f in fs if f["status"] == k) for k in findings.STATUSES}

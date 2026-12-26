@@ -107,6 +107,7 @@
       {% endfor %}
     </svg>
     <div class="topo-legend" aria-hidden="true"><span><i style="border-color:var(--crit)"></i>{{ t('topo.legend.finding') }}</span><span><i style="border-color:var(--primary)"></i>{{ t('topo.legend.open') }}</span><span><i style="border-color:var(--faint)"></i>{{ t('topo.legend.none') }}</span><span><i class="line dash" style="border-color:var(--border-strong)"></i>{{ t('topo.legend.dash') }}</span></div>
+    {% if total > topo|length %}<p class="help">{{ t('dash.topo.some', n=topo|length, total=total) }}</p>{% endif %}
     <p class="help">{{ t('dash.topo.help') }}</p>
     {% else %}{{ m.empty(t('dash.no_assets'), t('dash.no_assets.desc'), 'detect', t('nav.discovery'), '/discovery', learn='concept-ip') }}{% endif %}
   </div>

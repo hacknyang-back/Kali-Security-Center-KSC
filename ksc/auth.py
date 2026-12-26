@@ -52,6 +52,9 @@ def attempt(ip: str) -> bool:
     """Take one of the attempts of this minute. Call it before a password is checked: attempts at the same time count too."""
     now, ip = time.time(), _client(ip)
     with _lock:
+        if len(_fails) > 1000:  # addresses that did not come back
+            for k in [k for k, v in _fails.items() if not v or now - v[-1] >= 60]:
+                del _fails[k]
         recent = _fails[ip] = [t for t in _fails.get(ip, []) if now - t < 60]
         if len(recent) >= PER_MINUTE:
             return False

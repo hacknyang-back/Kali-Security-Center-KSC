@@ -86,6 +86,9 @@ def _ev(job):
 
 
 # ------------------------------------------------------------------ exiftool (forensics)
+META_MAX = 8 << 20  # metadata of one file; as objects it takes up to 20 times as much
+
+
 class ExifTool:
     id, bin, learn = "exiftool", "exiftool", "tool-exiftool"
 
@@ -94,6 +97,8 @@ class ExifTool:
 
     def parse(self, job, out: Path):
         ev = _ev(job)
+        if (out / "output.txt").stat().st_size > META_MAX:
+            return {"error": "too_big: results"}
         txt = (out / "output.txt").read_text("utf-8", "replace")
         start = txt.find("[")
         meta = json.loads(txt[start:])[0] if start >= 0 else {}
@@ -144,10 +149,11 @@ class TShark:
                 protos[proto] += 1
                 sport, dport = c[6] or c[8], c[7] or c[9]
                 key = tuple(sorted([(src, sport), (dst, dport)]))
-                cv = convs.setdefault(key, {"a": f"{key[0][0]}:{key[0][1]}", "b": f"{key[1][0]}:{key[1][1]}", "packets": 0, "bytes": 0, "protos": set()})
-                cv["packets"] += 1
-                cv["bytes"] += size
-                cv["protos"].add(proto)
+                cv = convs.setdefault(key, [0, 0, ()])  # small: every packet can be a flow of its own
+                cv[0] += 1
+                cv[1] += size
+                if proto not in cv[2]:
+                    cv[2] += (proto,)
                 talkers[src] += size
                 timeline[int(ts) // 10 * 10] += 1
                 for i, ctr in ((11, dns), (12, hosts), (13, sni)):
@@ -165,9 +171,8 @@ class TShark:
                                      f"pcap-plaintext-{proto.lower()}", f"Plaintext {proto} observed in capture", "medium" if proto != "TELNET" else "high",
                                      kb_id=kb, evidence=evd, confidence="confirmed",
                                      description=f"{len(flows)} {proto} flow(s) were readable without decryption."))
-        top = sorted(convs.values(), key=lambda v: -v["bytes"])[:25]
-        for v in top:
-            v["protos"] = sorted(v["protos"])
+        top = [{"a": ":".join(a), "b": ":".join(b), "packets": p, "bytes": size, "protos": sorted(protos)}
+               for (a, b), (p, size, protos) in sorted(convs.items(), key=lambda kv: -kv[1][1])[:25]]
         return {"evidence_id": ev["id"], "packets": n, "bytes": total, "truncated": n >= MAX_PACKETS,
                 "duration": round((t1 - t0), 3) if n else 0, "start": t0,
                 "protocols": protos.most_common(15), "conversations": top, "talkers": talkers.most_common(10),

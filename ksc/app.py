@@ -42,7 +42,8 @@ tpl.env.globals["SCOUT_IMG"] = "/static/img/scout/scout-352.png"      # hero / a
 tpl.env.globals["SCOUT_IMG_SM"] = "/static/img/scout/scout-176.png"   # sidebar brand, diagram nodes
 tpl.env.globals["SCOUT_ROLE_ICON"] = {"detect": "search", "guard": "shield", "hack": "terminal", "learn": "book", "ok": "check"}
 tpl.env.filters["fromjson"] = json.loads
-tpl.env.globals["ROWS"] = 1000  # findings of one table: more is slow to open and nobody reads it
+ROWS = tpl.env.globals["ROWS"] = 1000  # rows of one table: more is slow to open and nobody reads it
+DRAWN = 254  # hosts of the drawing on the dashboard: a whole /24
 tpl.env.globals["PORTS"] = nmap.PORTS
 tpl.env.filters["sh"] = shlex.quote  # for a value in a command to copy
 runner.PARSERS["nmap"] = nmap.parse_job
@@ -315,8 +316,6 @@ def dashboard(req: Request):
     assets = db.q(f"""SELECT a.*, (SELECT COUNT(*) FROM services s WHERE s.asset_id=a.id AND s.state='open') open_ports,
                      (SELECT COUNT(*) FROM findings f WHERE f.asset_id=a.id AND {findings.OPEN_SQL}) findings
                      FROM assets a WHERE a.project_id=? AND a.is_sample=0 ORDER BY a.ip""", pid) if pid else []
-    for a in assets:
-        a["ports"] = db.q("SELECT port, proto, name FROM services WHERE asset_id=? AND state='open' ORDER BY port", a["id"])
     top_ports = db.q("""SELECT s.port, s.proto, IFNULL(MAX(s.name),'') name, COUNT(*) n FROM services s JOIN assets a ON a.id=s.asset_id
                         WHERE a.project_id=? AND s.state='open' AND a.is_sample=0 GROUP BY s.port, s.proto ORDER BY n DESC, s.port LIMIT 8""", pid) if pid else []
     jobs = db.q("SELECT * FROM jobs WHERE project_id=? ORDER BY id DESC LIMIT 6", pid) if pid else []
@@ -325,7 +324,7 @@ def dashboard(req: Request):
     cat = tools.catalog()
     toolsum = {mo: (sum(1 for t in cat if t["mode"] == mo and t["installed"]), sum(1 for t in cat if t["mode"] == mo)) for mo in tools.MODES}
     return page(req, "dashboard.html", s=stats(pid), assets=assets, top_ports=top_ports, jobs=jobs,
-                findings=recent, toolsum=toolsum, coverage=reports.coverage(pid) if pid else [], topo=topology(assets), sys=sysinfo.snapshot(), active=active_jobs())
+                findings=recent, toolsum=toolsum, coverage=reports.coverage(pid) if pid else [], topo=topology(assets), total=len(assets), sys=sysinfo.snapshot(), active=active_jobs())
 
 
 def active_jobs():
@@ -342,6 +341,8 @@ def api_system():
 def topology(assets):
     """Scanner-centric layout: KSC in the middle, discovered hosts on rings grouped by /24."""
     import math
+    if len(assets) > DRAWN:  # those with something to look at come first
+        assets = sorted(assets, key=lambda a: (-a["findings"], -a["open_ports"]))[:DRAWN]
     nodes, n = [], len(assets)
     for i, a in enumerate(sorted(assets, key=lambda a: scope.ip_key(a["ip"]))):
         ring = 0 if n <= 12 else i % 2
@@ -588,7 +589,8 @@ def web(req: Request, target: str = ""):
     p = current_project(req)
     latest = {}
     if p:  # newest successful result per origin and tool
-        for j in db.q("SELECT * FROM jobs WHERE project_id=? AND tool IN ('webcheck','sslscan','whatweb') AND status IN ('success','failed') AND summary IS NOT NULL ORDER BY id DESC", p["id"]):
+        for j in db.q("""SELECT * FROM jobs WHERE id IN (SELECT MAX(id) FROM jobs WHERE project_id=? AND tool IN ('webcheck','sslscan','whatweb')
+                         AND status IN ('success','failed') AND summary IS NOT NULL GROUP BY tool, target) ORDER BY id DESC""", p["id"]):
             try:
                 sch, host, port, _ = scope._split_url(j["target"])
             except scope.ScopeError:
@@ -625,7 +627,7 @@ def finding_detail(req: Request, fid: int, verified: int = 0):
         if e["kind"] == "status":
             e["detail"] = findings.status_detail(e["detail"])
     a = db.one("SELECT * FROM assets WHERE id=?", f["asset_id"]) if f["asset_id"] else None
-    jobs = db.q("SELECT DISTINCT j.* FROM jobs j JOIN finding_events e ON e.job_id=j.id WHERE e.finding_id=? ORDER BY j.id", fid)
+    jobs = db.q("SELECT * FROM jobs WHERE id IN (SELECT job_id FROM finding_events WHERE finding_id=?) ORDER BY id", fid)
     rerun, again = rerun_of(f["source_tool"].split(",")[0], f"{f['target']}/")
     trail = findings.trail(f)
     checked = next((e for e in trail["evidence"] if e["id"] == verified), None)
@@ -828,11 +830,14 @@ def job_detail(req: Request, jid: int, compare: int = 0):
             if o and o["summary"]:
                 older, newer = (json.loads(o["summary"]), j["summary"]) if compare < jid else (j["summary"], json.loads(o["summary"]))
                 diff = nmap.diff(older, newer)
-    jf = db.q("""SELECT f.*, e.kind ev, e.detail ev_detail FROM finding_events e JOIN findings f ON f.id=e.finding_id WHERE e.job_id=?
-                 AND e.kind IN ('created','seen','reverified','regressed','not_detected','not_verified') ORDER BY e.kind IN ('not_detected','not_verified'), f.id""", jid)
+    cols = ", ".join(f"f.{c}" for c in LISTED.split(", "))
+    told = "e.job_id=? AND e.kind IN ('created','seen','reverified','regressed','elsewhere','not_detected','not_verified')"
+    jf = db.q(f"""SELECT {cols}, e.kind ev, e.detail ev_detail FROM finding_events e JOIN findings f ON f.id=e.finding_id WHERE {told}
+                 ORDER BY e.kind IN ('not_detected','not_verified'), f.id LIMIT {ROWS}""", jid)
+    jf_total = db.one(f"SELECT COUNT(*) n FROM finding_events e WHERE {told}", jid)["n"]
     spec = TOOLS.get(j["tool"])
     rerun, again = rerun_of(j["tool"], j["target"])
-    return page(req, "job.html", j=j, hosts=hosts, diff=diff, others=others, compare=compare, jf=jf,
+    return page(req, "job.html", j=j, hosts=hosts, diff=diff, others=others, compare=compare, jf=jf, jf_total=jf_total,
                 nmap_tool=tools.get("nmap"), tool_info=tools.get(spec.bin) if spec else None,
                 rerun=rerun, reimport=again)
 
@@ -1045,10 +1050,11 @@ def kb(req: Request, q: str = ""):
     if q:
         ql = q.lower()
         vulns = [c for c in vulns if ql in json.dumps([c["title"], c.get("cwe"), c.get("owasp"), c["summary"]], ensure_ascii=False).lower()]
-    tool_ids = db.q("""SELECT id, cve, cwe, cvss, severity, source_tool, target, title, rule_id, status, confidence FROM findings
-                       WHERE project_id=? AND is_sample=0 AND (IFNULL(cve,'')!='' OR IFNULL(cwe,'')!='') ORDER BY cvss DESC""", p["id"]) if p else []
+    known = "FROM findings WHERE project_id=? AND is_sample=0 AND (IFNULL(cve,'')!='' OR IFNULL(cwe,'')!='')"
+    tool_ids = db.q(f"SELECT {LISTED} {known} ORDER BY cvss DESC LIMIT {ROWS}", p["id"]) if p else []
+    ids_total = db.one(f"SELECT COUNT(*) n {known}", p["id"])["n"] if p else 0
     counts = {r["kb_id"]: r["n"] for r in db.q("SELECT kb_id, COUNT(*) n FROM findings WHERE project_id=? AND kb_id!='' AND is_sample=0 GROUP BY kb_id", p["id"])} if p else {}
-    return page(req, "kb.html", kb=content.kb(), vulns=vulns, tool_ids=tool_ids, counts=counts, q=q)
+    return page(req, "kb.html", kb=content.kb(), vulns=vulns, tool_ids=tool_ids, ids_total=ids_total, counts=counts, q=q)
 
 
 # ---------- auth & crypto labs (local only; nothing stored) ----------
@@ -1115,7 +1121,7 @@ def learn_card(req: Request, cid: str):
                        WHERE a.project_id=? AND s.state='open' AND s.port IN (%s)""" % ",".join("?" * len(c["ports"])),
                     p["id"], *c["ports"])
     if c["type"] == "vuln" and p:
-        seen = db.q("SELECT * FROM findings WHERE project_id=? AND kb_id=? AND is_sample=0 ORDER BY last_seen DESC", p["id"], cid)
+        seen = db.q(f"SELECT {LISTED} FROM findings WHERE project_id=? AND kb_id=? AND is_sample=0 ORDER BY last_seen DESC", p["id"], cid)
     tl = next((t for t in tools.catalog() if t["id"] == c["tool"]), None) if c.get("tool") else None
     return page(req, "card.html", c=c, seen=seen, tl=tl)
 

@@ -104,6 +104,9 @@ def test_4_other_addresses_of_the_same_computer_share_the_attempts():
     auth.give_back("127.0.0.200")
     assert auth.attempt("127.0.0.201")
     auth._fails.clear()
+    auth._fails.update({f"10.1.{i >> 8}.{i & 255}": [0.0] for i in range(2000)})  # they never came back
+    assert auth.attempt("10.0.0.3") and len(auth._fails) == 1
+    auth._fails.clear()
 
 
 # ---------------------------------------------------------------- 5: sessions
@@ -200,6 +203,25 @@ def test_7_nikto_findings_of_one_run_have_a_limit(project, tmp_path, monkeypatch
     assert s["incomplete"] and len(rows(project)) == 20
 
 
+def test_7_big_projects_open(client, project):
+    use_project(client, project)
+    n, con = 3000, db.conn()
+    con.executemany("INSERT INTO assets(project_id,ip,first_seen,last_seen,is_sample) VALUES(?,?,0,0,0)", [(project, f"10.9.{i >> 8}.{i & 255}") for i in range(n)])
+    first = db.one("SELECT MIN(id) i FROM assets WHERE project_id=?", project)["i"]
+    con.executemany("""INSERT INTO findings(project_id,asset_id,target,source_tool,rule_id,title,severity,confidence,status,cve,cwe,cvss,evidence,description,remediation,kb_id,dedup_key,first_seen,last_seen,is_sample)
+        VALUES(?,?,'t','openvas','r','t','low','firm','discovered',?,'','','e','d','','vuln-dir-listing',?,0,0,0)""",
+                    [(project, first + i, ",".join(f"CVE-2020-{k:05}" for k in range(50)), f"k{i}") for i in range(n)])
+    fid = db.one("SELECT MIN(id) i FROM findings WHERE project_id=?", project)["i"]
+    jid = db.run("INSERT INTO jobs(project_id,tool,action,target,argv,display_cmd,options,status,created,summary) VALUES(?,'openvas','import','x','[]','x','{}','success',0,'{}')", project)
+    con.executemany("INSERT INTO finding_events(finding_id,ts,kind,job_id,detail) VALUES(?,0,'seen',?,'x')", [(fid, jid)] * n)
+    plan = str(db.q("EXPLAIN QUERY PLAN SELECT a.id, (SELECT COUNT(*) FROM findings f WHERE f.asset_id=a.id) n FROM assets a WHERE a.project_id=?", project))
+    assert "findings_asset" in plan  # without it: every finding read again for every host
+    for url in ("/", "/assets", "/kb", "/remediation", "/learn/vuln-dir-listing", f"/jobs/{jid}", f"/findings/{fid}"):
+        r = client.get(url)
+        assert r.status_code == 200 and len(r.content) < 3 << 20, (url, len(r.content))
+        assert "3000" in r.text, url  # the page says how many there are
+
+
 # ---------------------------------------------------------------- 8: numbers and rows that a page cannot show
 def test_8_a_number_without_end_does_not_break_the_job_page(client, project, tmp_path):
     use_project(client, project)
@@ -271,6 +293,73 @@ def test_10_keys_known_by_their_beginning_do_not_go_to_the_ai(key):
     assert key.removeprefix("https://hooks.slack.com/") not in out and "[redacted]" in out and "template: x" in out
 
 
+@pytest.mark.parametrize("text,kept", [
+    ("DB_PASS=q1w2 next", "next"), ('"pass": "q1w2", "port": 80', '"port": 80'), ("passphrase: q1 w2", "passphrase"), ('snyk_key = "q1w2"', "snyk_key"), ("AccountKey=q1w2==", "AccountKey"),
+    ("X-Session-Id: q1w2", "X-Session-Id"), ("'password' => 'q1 w2', 'port' => 80", "'port' => 80"), ("client_secret => q1w2 next", "next"), ("password := \"q1w2\"", "password"),
+    ("define('DB_PASSWORD', 'q1w2'); define('DB_HOST', 'db');", "'db'"), ("<password>q1 w2</password><port>80</port>", "<port>80</port>"),
+    ('<add key="DbPassword" value="q1w2"/><b>x</b>', "<b>x</b>"), ("Uncommon header(s) 'x-api-key' found, with contents: q1w2.", "x-api-key"),
+    ("Default account found for 'R' at (ID 'admin', PW 'q1w2').", "ID 'admin'"),
+    # the end was cut away
+    ("Uncommon header 'x-id' found, with contents: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJxMXcyIn0", "x-id"), ("jwt eyJhbGciOiJIUzI1NiJ9.eyJxMXcy.ab", "jwt"), ("Location: http://admin:q1w2", "http://")])
+def test_10_a_secret_goes_in_the_forms_that_configurations_use(text, kept):
+    out = agent.redact(text)
+    assert kept in out and "[redacted]" in out and not any(x in out for x in ("q1", "w2", "eyJ")), out
+
+
+@pytest.mark.parametrize("text", ["http://10.0.0.1:8080", "see http://[2001:db8::1]:8080", "Public-Key-Pins: missing", "RSA public_key: 2048 bits", "3 passed: ok", "<title>Password</title><p>x</p>", "bypass", "OpenSSH 8.9p1; keyboard: us"])
+def test_10_ordinary_text_stays(text):
+    assert agent.redact(text) == text
+
+
+def test_10_the_new_rules_are_linear():
+    for x in ("-eyJ" * 25_000, "eyJ" * 30_000 + " ", "eyJ" * 30_000, "<password " * 10_000, 'password" ' * 10_000, "http://a:" * 10_000, "_key" * 25_000, "x" * 100_000, "://a" * 25_000):
+        t0 = time.time()
+        agent.redact(x)
+        assert time.time() - t0 < 1.5, x[:20]
+
+
+def test_10_what_nuclei_read_from_a_page_stays_here():
+    from ksc import agent_mcp
+    f = {"title": "t", "source_tool": "nuclei", "evidence": "matched-at: http://10.0.0.1/.git/config\nextracted: deploy:S3cretPw, a\nextracted: b\ntemplate: git-config (git-config.yaml)"}
+    out = agent_mcp._finding(f)["evidence"]
+    assert "S3cretPw" not in out and "\ntemplate: git-config" in out and out.startswith("matched-at: http://10.0.0.1/.git/config\n") and "extracted: b" not in out
+    f["evidence"] = "matched-at: x\nextracted: 1.18.0, v2.4.54-beta1\ntemplate: nginx-version (x)"
+    assert agent_mcp._finding(f)["evidence"] == f["evidence"]
+
+
+def test_10_an_item_that_ksc_does_not_know_ends_the_session():
+    x = agent.PROVIDERS["codex"]
+    for kind in ("command_execution", "file_change", "web_search", "collab_tool_call", "a_new_tool"):
+        assert x.parse({"type": "item.started", "item": {"type": kind}}) == [("breach", kind)]
+    assert x.parse({"type": "item.completed", "item": {"type": "mcp_tool_call", "server": "other"}})[0][0] == "breach"
+    for item in ({"type": "reasoning"}, {"type": "todo_list"}, {"type": "error"}, {"type": "mcp_tool_call", "server": "ksc"}):
+        assert x.parse({"type": "item.updated", "item": item}) == []
+
+
+def test_10_the_ai_program_does_not_see_its_neighbours(tmp_path, monkeypatch):
+    b = tmp_path / "bin"
+    b.mkdir()
+    for n in ("codex", "codex-code-mode-host", "my-private-script"):
+        (b / n).write_text("#!/bin/sh\nls /tmp/cli\n")
+        (b / n).chmod(0o755)
+    monkeypatch.setenv("PATH", f"{b}:{os.environ['PATH']}")
+    try:
+        argv = agent._sandbox(agent.PROVIDERS["codex"], b / "codex", tmp_path / "box")
+    except agent.AgentError:
+        pytest.skip("no bubblewrap or Landlock here")
+    seen = subprocess.run(argv, capture_output=True, text=True).stdout.split()
+    assert seen == ["codex", "codex-code-mode-host"]
+
+
+def test_10_one_check_of_the_ai_programs_at_a_time(monkeypatch):
+    n = []
+    monkeypatch.setattr(agent, "_check", lambda: (n.append(1), time.sleep(0.2), agent._status.setdefault("claude", {"id": "claude"})))
+    ts = [threading.Thread(target=agent.providers, args=(True,)) for _ in range(20)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert len(n) <= 2
+
+
 # ---------------------------------------------------------------- 11: an exclusion by name
 def test_11_an_address_seen_once_stays_excluded_when_the_name_stops_answering(project, monkeypatch):
     now = {"db.lab.test": "192.168.56.5"}
@@ -293,6 +382,13 @@ def test_11_an_address_seen_once_stays_excluded_when_the_name_stops_answering(pr
         scope.check(project, "192.168.56.9")
     known = json.loads(db.one("SELECT pinned FROM scope WHERE exclude=1 AND project_id=?", project)["pinned"])
     assert len(known) == scope.MAX_KNOWN and known[:2] == ["192.168.56.5", "192.168.56.6"] and known[-1] == "192.168.57.79"
+
+
+@pytest.mark.parametrize("value", ["2002:c000:204::/48", "2001:0:4136:e378::1", "64:ff9b:1::c000:201"])
+def test_11_an_address_with_a_public_one_inside_needs_the_permission(project, value):
+    with pytest.raises(scope.ScopeError, match="public"):
+        scope.add_entry(project, value)
+    scope.add_entry(project, "fd00::/64")
 
 
 # ---------------------------------------------------------------- 12: pictures for the public pages

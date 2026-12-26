@@ -7,6 +7,7 @@
 - The agent observes and proposes. A person approves; launch.submit() then runs the same checks as a click on Run.
 - Stop never waits for the model: the token is revoked in the DB first, then the process group is killed.
 """
+import glob
 import hashlib
 import json
 from pathlib import Path
@@ -95,6 +96,7 @@ class Codex:
     # network or environment access (measured, docs/AI_BOARDING.md).
     OFF = ["shell_tool", "unified_exec", "goals", "sleep_tool", "multi_agent", "apps", "plugins", "browser_use", "browser_use_external", "computer_use",
            "in_app_browser", "image_generation", "view_image", "memories", "hooks", "tool_suggest", "skill_mcp_dependency_install", "shell_snapshot", "workspace_dependencies"]
+    HARMLESS = ("agent_message", "reasoning", "todo_list", "error")  # items that are no tool
 
     def auth(self, exe):
         out = _run([exe, "login", "status"]).strip()
@@ -118,9 +120,8 @@ class Codex:
         t, it = d.get("type"), d.get("item") or {}
         if t == "thread.started":
             return [("thread", {"id": d["thread_id"], "model": ""})]
-        if t in ("item.started", "item.completed") and (it.get("type") in ("command_execution", "file_change", "web_search")
-                                                         or it.get("type") == "mcp_tool_call" and it.get("server") not in ("ksc", "codex")):
-            return [("breach", it["type"])]
+        if str(t).startswith("item.") and it.get("type") not in self.HARMLESS and not (it.get("type") == "mcp_tool_call" and it.get("server") in ("ksc", "codex")):
+            return [("breach", str(it.get("type"))[:60])]  # also a kind of tool that KSC does not know
         if t == "item.completed" and it.get("type") == "agent_message" and it.get("text", "").strip():
             return [("message", it["text"])]
         if t == "item.completed" and it.get("type") == "mcp_tool_call" and it.get("error"):
@@ -135,6 +136,7 @@ class Codex:
 
 PROVIDERS = {p.id: p for p in (Claude(), Codex())}
 _status: dict = {}
+_checking, _checked = threading.Lock(), [0.0]
 
 
 def _run(argv):
@@ -179,7 +181,11 @@ def _sandbox(prov, exe, box):
     argv += [x for d in ("bin", "sbin", "lib", "lib64") for x in ("--symlink", f"usr/{d}", f"/{d}")]
     argv += [x for f in _ETC for x in ("--ro-bind-try", f"/etc/{f}", f"/etc/{f}")]
     argv += ["--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--tmpfs", str(home)]
-    argv += ["--ro-bind", str(exe.parent), "/tmp/cli", "--bind", str(state), str(real)]
+    if str(exe.parent) in os.environ.get("PATH", "").split(os.pathsep):  # a folder shared with other programs of the user: only the CLI and its parts (codex, codex-code-mode-host)
+        argv += [x for f in (exe, *sorted(exe.parent.glob(glob.escape(exe.name) + "-*"))) for x in ("--ro-bind", str(f), f"/tmp/cli/{f.name}")]
+    else:
+        argv += ["--ro-bind", str(exe.parent), "/tmp/cli"]
+    argv += ["--bind", str(state), str(real)]
     if (real / login).is_file():  # writable: a login the CLI refreshes must stay valid for the user's own CLI
         argv += ["--bind", str((real / login).resolve()), str(real / login)]
     argv += ["--bind", str(work), str(work), "--remount-ro", "/", "--chdir", str(work), "--", f"/tmp/cli/{exe.name}"]
@@ -193,20 +199,27 @@ def _sandbox(prov, exe, box):
 
 def providers(refresh=False):
     """Measured state of each CLI: installed, version, signed in. Never guesses: a failed check is reported as such."""
-    if refresh or not _status:
-        for pid, p in PROVIDERS.items():
-            d = {"id": pid, "label": p.label, "models": p.models, "tested": p.tested, "installed": False, "version": "", "auth": False, "method": "", "error": ""}
-            exe = _which(pid)
-            if exe:
-                d["installed"] = True
-                try:
-                    m = re.search(r"\d+\.\d+\.\d+", _run([exe, "--version"]))
-                    d["version"] = m.group(0) if m else ""
-                    d["auth"], d["method"] = p.auth(exe)
-                except (OSError, ValueError, subprocess.TimeoutExpired) as e:
-                    d["error"] = type(e).__name__
-            _status[pid] = d
-    return list(_status.values())
+    asked = time.time()
+    with _checking:  # one check at a time: each starts programs. Who waited for it gets its answer
+        if (refresh and _checked[0] < asked) or not _status:
+            _check()
+            _checked[0] = time.time()
+        return list(_status.values())
+
+
+def _check():
+    for pid, p in PROVIDERS.items():
+        d = {"id": pid, "label": p.label, "models": p.models, "tested": p.tested, "installed": False, "version": "", "auth": False, "method": "", "error": ""}
+        exe = _which(pid)
+        if exe:
+            d["installed"] = True
+            try:
+                m = re.search(r"\d+\.\d+\.\d+", _run([exe, "--version"]))
+                d["version"] = m.group(0) if m else ""
+                d["auth"], d["method"] = p.auth(exe)
+            except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+                d["error"] = type(e).__name__
+        _status[pid] = d
 
 
 # ---------------------------------------------------------------- sessions
@@ -685,20 +698,27 @@ Rules
 - Answer in {'Korean' if s['lang'] == 'ko' else 'English'}, plain text without markdown, short: what you observed, what you judge, what you propose and why."""
 
 
-SECRET_TAIL = r"(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[\w-]{0,40}"
+SECRET_TAIL = (r"(?:password|passwd|passphrase|pwd|pass(?![a-z])|secret|token|credential|session[_-]?(?:id|key)|(?:api|access|private|account|auth)[_-]?key"
+               r"|(?<!public)[_-]key(?![a-z]))[\w-]{0,40}")
+IS = r"\s*(?:=>|:=|[:=])\s*"  # name = value, also as PHP, Ruby and Go write it
 SECRET_NAME = r"[\w-]{0,40}" + SECRET_TAIL  # only where the whole name matters; searching with the open prefix is ~40x slower
 HEADER_NAME = r"(?:set-)?cookie|(?:proxy-)?authorization|x-[\w-]{0,40}(?:key|token|secret|auth)[\w-]{0,20}"
 SECRETS = [(re.compile(r"(?m)^SF(?:-Port|:).*(?:\nSF:.*)*"), "[service fingerprint omitted]"),  # nmap: raw responses, escaped and wrapped, so no rule below can read them
            (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S), "[redacted private key]"),
            (re.compile(rf"""(?i)\b({HEADER_NAME})(\\?["']?\s*[:=]\s*).+"""), r"\1\2[redacted]"),
            # quoted value: up to its own closing quote, whatever is inside
-           (re.compile(rf"""(?i)({SECRET_TAIL}\\?["']?\s*[:=]\s*)(["'])(?:(?!\2)(?:\\.|.))*"""), r"\1\2[redacted]"),
+           (re.compile(rf"""(?i)({SECRET_TAIL}(?:\\?["']?{IS}|["']\s*,\s*))(["'])(?:(?!\2)(?:\\.|.))*"""), r"\1\2[redacted]"),  # the comma: define('DB_PASSWORD', 'x')
+           # <password>x</password>, <add key="DbPassword" value="x"/>, and Nikto's words for a header
+           (re.compile(rf"(?i)(<[\w:.-]{{0,40}}{SECRET_TAIL}(?:\s[^<>]{{0,200}})?>)[^<]+"), r"\1[redacted]"),
+           (re.compile(rf"""(?i)({SECRET_TAIL}\\?["'][^<>\n]{{0,200}}?\svalue\s*=\s*)(["'])(?:(?!\2).)*"""), r"\1\2[redacted]"),
+           (re.compile(rf"""(?i)((?:{HEADER_NAME}|{SECRET_TAIL})["']?\s+found, with contents:\s*).+"""), r"\1[redacted]"),
+           (re.compile(r"(\bPW ')[^']*"), r"\1[redacted]"),  # Nikto: Default account found (ID 'x', PW 'y')
            # escaped quotes may nest to any depth: drop the rest of the line rather than guess where the value ends
-           (re.compile(rf"""(?i)({SECRET_TAIL}\\*["']?\s*[:=]\s*)\\+["'].*"""), r"\1[redacted]"),
+           (re.compile(rf"""(?i)({SECRET_TAIL}\\*["']?{IS})\\+["'].*"""), r"\1[redacted]"),
            (re.compile(rf"(?i)([?&]{SECRET_NAME}=)[^&\s]+"), r"\1[redacted]"),
            (re.compile(rf"""(?i)({SECRET_TAIL}\\?["']\s*:\s*)(?!\\?["'])[^\s,}}\]]+"""), r"\1[redacted]"),
            (re.compile(rf"(?i)({SECRET_TAIL}\s*:\s*)(?!\\?[\"']).+"), r"\1[redacted]"),
-           (re.compile(rf"(?i)({SECRET_TAIL}\\?[\"']?\s*=\s*)(?![\"']?\[redacted\])\S+"), r"\1[redacted]"),
+           (re.compile(rf"(?i)({SECRET_TAIL}\\?[\"']?\s*(?:=>|=(?!>))\s*)(?![\"']?\[redacted\])\S+"), r"\1[redacted]"),
            (re.compile(r"(?i)\b([a-z][a-z0-9+.-]{1,20}://)[^\s/:@]{0,100}:[^\s/]{1,200}@"), r"\1[redacted]@"),  # name:password@ in an address
            # a JWT: first make sure that this run of characters is followed by the other two parts, or a long run is read again from every start in it
            (re.compile(r"(?<![\w-])(?=[\w-]+\.[\w-]{10,}\.[\w-])((?:[\w-]*?-)?)eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+"), r"\1[redacted]"),
@@ -707,6 +727,15 @@ SECRETS = [(re.compile(r"(?m)^SF(?:-Port|:).*(?:\nSF:.*)*"), "[service fingerpri
                        r"|xox[a-z]-[\w-]{10,}|xapp-[\w-]{10,}|AIza[\w-]{30,}|GOCSPX-[\w-]{20,}|ya29\.[\w-]{20,}|npm_\w{30,}|pypi-[\w-]{30,}|hf_[A-Za-z]{30,})"), "[redacted]"),
            (re.compile(r"(?i)(https://hooks\.slack\.com/)[\w/-]+"), r"\1[redacted]")]
 SENSITIVE = re.compile(rf"(?i){HEADER_NAME}|{SECRET_NAME}")
+# A text can be cut in the middle of a secret, and then the end that the rules above look for is missing
+CUT = re.compile(r"(?i)eyJ[\w-]{10,}(?:\.[\w-]*){0,2}\Z|(?<=://)[^\s/:@\[]{1,100}:(?!\d{1,5}\Z)[^\s/@]{1,200}\Z")
+
+
+def _cut_end(s):
+    word = max(s.rfind(c) for c in " \t\n\"'<>(,;=") + 1  # only the last word: a target decides how long the text is
+    i = s.find("eyJ", word)
+    m = CUT.match(s, i) if i >= 0 else CUT.search(s, word)
+    return s[:m.start()] + "[redacted]" if m else s
 
 
 def redact(o):
@@ -714,7 +743,7 @@ def redact(o):
     if isinstance(o, str):
         for rx, sub in SECRETS:
             o = rx.sub(sub, o)
-        return o
+        return _cut_end(o)
     if isinstance(o, (list, tuple)):
         if len(o) == 2 and isinstance(o[0], str) and SENSITIVE.fullmatch(o[0]):
             return [o[0], "[redacted]"]  # parsed header pairs

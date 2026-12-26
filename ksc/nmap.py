@@ -79,11 +79,22 @@ def build(target, opts: dict):
     return argv, ex, o
 
 
+def _each(path: Path, tag: str):
+    """One element after the other: the whole file as objects takes about ten times its size, and the hosts decide its size."""
+    root = None
+    for ev, e in ET.iterparse(path, ("start", "end")):
+        if root is None:
+            root = e
+        elif ev == "end" and e.tag in ("host", "scaninfo"):
+            if e.tag == tag:
+                yield e
+            root.clear()
+
+
 def parse_xml(path: Path) -> list[dict]:
     """Hosts that are up. `ports` holds at most PORTS of a host, open_total says how many were open and `also` which ones were left out."""
-    root = ET.parse(path).getroot()
     hosts, left = [], PORTS_ALL
-    for h in root.findall("host"):
+    for h in _each(path, "host"):
         st = h.find("status")
         if st is None or st.get("state") != "up":
             continue
@@ -127,7 +138,7 @@ def parse_xml(path: Path) -> list[dict]:
 def scanned_ports(path: Path) -> dict:
     """{proto: set(ports)} this scan probed, from <scaninfo services="1-5,22,...">."""
     out = {}
-    for si in ET.parse(path).getroot().findall("scaninfo"):
+    for si in _each(path, "scaninfo"):
         ports = out.setdefault(si.get("protocol", "tcp"), set())
         for part in filter(None, (si.get("services") or "").split(",")):
             a, _, b = part.partition("-")
