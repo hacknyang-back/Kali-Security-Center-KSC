@@ -584,3 +584,16 @@ def test_12_every_script_that_takes_a_picture_masks_the_page():
         s = f.read_text()
         if ".screenshot(" in s and f.name not in ("ui_check.py",):
             assert "shot_mask.mask(" in s, f.name
+
+
+# ---------------------------------------------------------------- 13: what is read before an approval or a command
+def test_13_a_growing_log_does_not_move_another_proposal_under_the_click():
+    js = (ROOT / "ksc/static/app.js").read_text("utf-8")
+    was, grows, look, draw = (js.index(s) for s in ("const was = box.getBoundingClientRect().top", "log.insertAdjacentHTML('beforeend'", ".top !== was) drawnAt = ", "actions(r.actions, live);"))
+    assert was < grows < look < draw  # the behaviour itself: VERIFICATION.md (browser)
+
+
+def test_13_the_right_for_nmap_is_not_offered_without_saying_who_gets_it():
+    for f, words in (("install.sh", "Every account"), ("docs/USER_ACTIONS.md", "모든 계정")):
+        s = (ROOT / f).read_text("utf-8")
+        assert words in s[s.index("sudo setcap"):][:400], f

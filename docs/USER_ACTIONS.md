@@ -17,6 +17,7 @@ sudo apt install -y pipx && pipx install checkov
 
 권한 설정은 필요 없음: Kali의 `/usr/lib/nmap/nmap`에 이미 `cap_net_raw`가 있어 SYN/OS 스캔이 일반 사용자로 동작합니다.
 없을 경우에만: `sudo setcap cap_net_raw,cap_net_admin,cap_net_bind_service+eip /usr/lib/nmap/nmap`
+이 명령은 나에게만이 아니라 이 컴퓨터에서 nmap을 실행할 수 있는 **모든 계정**에 권한을 줍니다. 여럿이 쓰는 컴퓨터라면 하지 말고 권한이 필요 없는 TCP 연결 스캔(`-sT`)을 그대로 쓰세요.
 
 선택: Playwright MCP 플러그인이 Google Chrome을 요구합니다. 필요하면 `npx playwright install chrome`(sudo 필요).
 KSC 자체 UI 검증은 시스템 Chromium으로 동작하므로 필수가 아닙니다.

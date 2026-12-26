@@ -467,13 +467,13 @@ $$('[data-grid]').forEach(dataGrid);
     const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
     const was = box.getBoundingClientRect().top;
     if (r.events.length) { log.insertAdjacentHTML('beforeend', r.events.map(entry).join('')); after = r.events.at(-1).id; if (stick) log.scrollTop = log.scrollHeight; }
-    if (box.getBoundingClientRect().top !== was) drawnAt = performance.now();  // on a narrow screen the log is above the proposals and pushes them down
     const st = $('[data-ai-f="state"]', root); st.className = `hn-badge badge ${{ connected: 'ok', connecting: 'st-running', error: 'sev-critical' }[s.state] || 'sev-info'}`; st.textContent = tr(`st.${s.state}`);
     set('activity', tr(`ac.${s.activity}`)); set('control', live ? tr(`own.${s.control}`) : tr('own.human')); set('model', s.model);
     const c = $('[data-ai-control]', root); if (c) { c.textContent = tr(s.control === 'agent' ? 'take' : 'give'); c.dataset.owner = s.control === 'agent' ? 'human' : 'agent'; }
     $('[data-ai-stop="stop-experiment"]', root).hidden = !live && !r.jobs_running.length;  // after Stop AI, approved jobs can still be cancelled here
     const endBox = $('[data-ai-end]', root); endBox.hidden = live;
     if (!live) $('span', endBox).textContent = `${reason(s.error)}${r.jobs_running.length ? ` · ${tr('jobs_left')} ${r.jobs_running.map(j => `#${j}`).join(', ')}` : ''}`;
+    if (box.getBoundingClientRect().top !== was) drawnAt = performance.now();  // on a narrow screen the log is above the proposals and pushes them down
     actions(r.actions, live);
     const sec = v => v === null ? '—' : `${v}s`, kv = rows => rows.map(([k, v]) => `<dt>${esc(tr(k))}</dt><dd>${esc(v)}</dd>`).join('');
     $('[data-ai-metrics]', root).innerHTML = kv([...['first_observation_s', 'first_answer_s', 'first_proposal_s', 'approval_wait_s', 'duration_s'].map(k => [`mx.${k}`, sec(m[k])]),
