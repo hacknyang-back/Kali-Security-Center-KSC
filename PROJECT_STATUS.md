@@ -1,6 +1,8 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` (1.7.0 · 앞의 정식 버전은 1.6.1) · Updated: 2026-12-25
+Version: see `VERSION` (1.7.1 발행 전 · 최신 정식 버전은 1.7.0) · Updated: 2026-12-26
+
+**발행 대기 (v1.7.1, 마스코트 교체만)**: 발행 문이 전체 시험 통과를 요구하는데 `test_cli_process_sees_only_its_own_program_state_and_folder`는 커널 6.12 이상에서만 통과한다(작업 컴퓨터는 6.8). 커널 6.12 이상(Kali)에서 이 브랜치를 받아: `git gate test .venv/bin/python -m pytest -q` → 점검 줄 확인 → `memory/LOG.md` 커밋 → main에 합치기 → 태그 push → Release. 합칠 때 README의 최신 버전 표시(1.7.0 → 1.7.1)를 고치고 `scripts/make_checksums.sh`를 시험보다 먼저 돌린다.
 
 ## 개발 진행도 (Roadmap)
 
@@ -26,6 +28,7 @@ Version: see `VERSION` (1.7.0 · 앞의 정식 버전은 1.6.1) · Updated: 2026
 | 14 | KSC v1.6.1 정식 릴리스 — 보안 점검과 약점 24개 수정 | Completed (2026-12-23) — Cloudflare 보안 점검 스킬로 전체 코드 점검, 중간 4 · 낮음 20과 기능 결함 1개 수정, 자동 테스트 812개 통과 · docs/security/2026-12-23-cloudflare-security-audit.md |
 | 15 | KSC v1.7.0 — 공통 틀(HSF 1.3.0)과 디자인 네 가지 | Completed (2026-12-25, 화면만 변경) — 자동 테스트 818개 통과, 1개는 커널 6.12가 필요해 시험 컴퓨터에서 실패(v1.6.1도 같음), 실제 Kali 확인은 docs/TO_VERIFY.md · docs/design/HSF.md |
 | 16 | 라이선스(Apache-2.0), 개발 기록과 발행 문 | Completed (2026-12-25, 실행 파일은 그대로) — 다음 버전에 함께 나감 · DEV_LOG |
+| 17 | KSC v1.7.1 — 마스코트 Scout 교체 | 발행 전 (2026-12-26) — 그림과 경로만 바꿈. 전체 시험 1개가 커널 6.12를 요구해 발행 문에 걸림 · VERIFICATION |
 
 AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.7.0이다(AI 탑승 포함).
 
@@ -131,7 +134,7 @@ v1.7.0은 2026-12-25에 발행했다. 다음은 예전 계획 그대로다. 실�
 - 화면을 바꾸면 `scripts/ui_audit.py <outdir>`로 모든 화면 × 30개 조합(디자인 네 가지)을 다시 확인하고, README 이미지는 `scripts/readme_shots.py docs/screenshots`로 다시 찍는다
 - 사람이 브라우저로 확인: Epieos의 무료·유료 범위와 운영자, whatsmyname.app의 운영자 표기·이용 조건(자동 확인이 차단됨) → docs/CONTENT_VERIFICATION.md §7
 - 향후 확장(데이터가 없어 만들지 않음): 작업 간 인과 연결, 실행별 자산·포트 이력, 검사 계획(미실행 표시)
-- 디자인: Scout는 고해상도 PNG(`scout-ksc-*`), 브랜드/안내자에만 사용(규칙: docs/brand/PROVENANCE.md). 최종 원본(SVG)이 따로 있으면 `scout-ksc-master.png` 교체. README·갤러리 스크린샷은 2026-12-15에 새 UI로 전부 다시 촬영함
+- 디자인: Scout는 홈페이지 카드 그림(`docs/brand/scout-card.webp` → `scripts/brand_crop.py`), 브랜드/안내자에만 사용(규칙: docs/brand/PROVENANCE.md). 화면 사진은 2026-12-26에 마스코트 자리만 바꿨고, 다음에 Kali에서 다시 찍는다
 - STEP 08: 실험 기록 형식(`hacknyang.experiment/1`)을 FAC Aegis와 합의, 실험 ID 공유·시계 동기화, Mission 01 네트워크(현재 Kali 트래픽은 Aegis를 거치지 않음), 정상 서비스 유지율 측정기
 - 남은 필수 확인: AI 제공사 약관 확인(배포 적합성 BLOCKED), 세션 중 로그인 토큰 갱신·실제 사용 한도·로그인 만료 확인
 - 릴리스 점검(2026-12-16): 개발 빌드(`-dev`)로 쓰던 이 폴더의 `VERSION`이 `1.5.0`이 되면서 `./run.sh`의 기본 포트·데이터 폴더가 8010·`~/.local/share/ksc-dev`에서 8000·`~/.local/share/ksc`로 바뀐다. 예전 개발 데이터를 계속 쓰려면 `KSC_DATA=~/.local/share/ksc-dev KSC_PORT=8010 ./run.sh`로 실행한다(데이터는 지워지지 않음)

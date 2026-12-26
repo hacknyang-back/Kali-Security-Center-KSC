@@ -2,6 +2,8 @@
 
 두 시기의 그림이 있습니다(모두 1440×900, `scripts/readme_shots.py`).
 
+> 2026-12-26: 마스코트가 바뀌어 `ksc-*`·`scout-*`·`design-*`의 **마스코트 자리만** 새 그림으로 바꿔 넣었습니다. 다시 찍은 것이 아니고 나머지는 아래 날짜에 찍은 그대로입니다. `v1.4.2-evidence/`는 손대지 않았습니다.
+
 - **`ksc-*` 24장은 v1.7.0**(공통 틀 HSF 1.3.0, 클래식 디자인)을 2026-12-24에 Ubuntu 24.04 시험 컴퓨터에서 찍었습니다. 프로젝트와 발견 사항은 화면을 보이려고 넣은 **예시 데이터**(문서용 주소)이고 어떤 대상도 점검하지 않았습니다. Kali가 아니라서 도구 설치 표시가 다릅니다.
 - **`scout-*`는 v1.5.0**(이전 틀)을 2026-12-15에 Kali Linux에서 찍은 것입니다. 실제 실행 결과가 필요한 화면이라 Kali에서 다시 찍을 때까지 그대로 둡니다. 아래 설명은 이 그림들의 것입니다.
 - 디자인 네 가지의 대시보드: [클래식](screenshots/design-classic.webp) · [엠버](screenshots/design-ember.webp) · [아레나](screenshots/design-arena.webp) · [한 화면](screenshots/design-dense.webp)
