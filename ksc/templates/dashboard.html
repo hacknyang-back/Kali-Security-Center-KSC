@@ -29,7 +29,7 @@
 {% set phases = [('scope', s.scope > 0), ('discovery', s.assets > 0), ('assessment', s.findings > 0), ('analysis', s.findings > 0), ('validation', (s.remed.get('confirmed',0) + s.remed.get('false_positive',0)) > 0), ('remediation', s.remed.get('resolved',0) > 0), ('verification', s.remed.get('reverified',0) > 0), ('reporting', false)] %}
 {% set sevd = dict(s.sev) %}{% set risk = sevd.critical + sevd.high %}{% set total = s.sev | map(attribute=1) | sum %}{% set shown = s.sev_all | map(attribute=1) | sum %}
 {# the shared verdict: one sentence and what it rests on. A check that never ran is "not confirmed", never "ok" #}
-{% set open_checks = coverage | selectattr('outcome', 'in', ['failed', 'partial']) | list | length %}
+{% set open_checks = coverage | selectattr('outcome', 'in', ['failed', 'partial', 'silent']) | list | length %}
 {% set checked = coverage | selectattr('last_success_job') | list %}{# a first check that is still running has shown nothing yet #}
 <div class="d-verdict" data-verdict><ul class="help">
   <li data-state="{{ 'ok' if s.scope else 'warn' }}" data-value="{{ s.scope }}" data-href="/projects/{{ project.id }}">{{ t('scope.title') }}</li>

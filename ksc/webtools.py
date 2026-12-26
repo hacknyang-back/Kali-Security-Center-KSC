@@ -116,6 +116,8 @@ class WebCheck:
              "cert_ok": cert and cert[0], "cert_error": cert and cert[1], "ip": meta.get("remote_ip"),
              "headers": headers["list"], "cookies": [{k: v for k, v in c.items() if k != "shown"} for c in headers["cookies"][:MAX_COOKIES]], "findings": len(seen)}
         s = _finish(self, {**job, "status": "success"} if got else job, ctx, seen, s, complete=job.get("exit_code") == 0 or job.get("exit_code") == 56 and _all_there(meta, hdr_raw, job))
+        if ctx["scheme"] == "https" and cert is None:
+            s["incomplete"] = True  # the request that judges the certificate got no answer
         return {**({"status_override": "success"} if got else {}), **s}
 
     def covers(self, f, new, old):
@@ -336,11 +338,11 @@ def _templates() -> tuple[Path, str]:
 # (written after the host, or in a tcp part, or in a script that opens connections itself).
 _HERE = r"\{\{(?:Hostname|Host|BaseURL|RootURL|FQDN|IP)\}\}(?![\w.-]*\w)"  # the target itself, and not the first part of a longer name
 _OUTSIDE = re.compile(rf"""@Host:\s*(?:https?://)?(?!{_HERE}|https?://)[\w{{\[]|\bpath:[ \t]*(?:\[[^\]\n]*?|(?:\n\s*[-#].*)*?\n\s*-\s*)["']?https?://(?!{_HERE})[\w{{\[]"""
-                      rf"""|^whois:|^(?:tcp|network):(?:.*\n)*?\s+host:[ \t]*(?:\n\s*-.*)*?\n\s*-\s*["']?(?!(?:tls://)?{_HERE})[\w{{\[]"""
+                      rf"""|^whois:|^(?:tcp|network):(?:.*\n)*?[\s-]+host:[ \t]*(?:\n\s*-.*)*?\n\s*-\s*["']?(?!(?:tls://)?{_HERE})[\w{{\[]"""
                       r"""|\brevoked\s*[=!]=""", re.I | re.M)  # Nuclei asks the addresses in the certificate whether it was revoked, and the server wrote those
 # A value that an earlier answer of the target gave, as the address or right behind {{RootURL}}: "http://other/" or "@other/" makes it another
 # server. Behind {{BaseURL}} (it ends with a path) and in a raw request it stays a path (measured with 3.11.1).
-_FROM_ANSWER = re.compile(r"""\{\{RootURL\}\}\{\{(\w+)\}\}|^\s*-\s*["']?\{\{(\w+)\}\}""", re.M)
+_FROM_ANSWER = re.compile(r"""^\s*-\s*["']?(?:\{\{RootURL\}\})?\{\{(\w+)\}\}|\{\{RootURL\}\}\{\{(\w+)\}\}""", re.M)
 
 
 def _steered(text: str) -> bool:

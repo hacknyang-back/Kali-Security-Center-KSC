@@ -21,8 +21,8 @@
 {% macro fstate(f) %}<span class="state-pair">{{ conf(f.confidence) }} {{ fstatus(f.status) }}</span>{% endmacro %}
 
 {# what a finished run does and does not prove (reports.outcome) #}
-{% macro outcome_badge(o) %}<span class="hn-badge badge {{ {'failed':'st-failed','partial':'warn','findings':'sev-high','none':'sev-low','running':'st-running'}.get(o, 'sev-info') }}">{{ t('cov.' ~ o) }}</span>{% endmacro %}
-{% macro outcome_note(o) %}{% if o in ('failed','partial','none') %}<div class="alert {{ {'failed':'error','partial':'warn'}.get(o, '') }}" data-outcome="{{ o }}">{{ icon('info' if o == 'none' else 'alert') }}<span>{{ t('cov.' ~ o ~ '.d') }}</span></div>{% endif %}{% endmacro %}
+{% macro outcome_badge(o) %}<span class="hn-badge badge {{ {'failed':'st-failed','partial':'warn','silent':'warn','findings':'sev-high','none':'sev-low','running':'st-running'}.get(o, 'sev-info') }}">{{ t('cov.' ~ o) }}</span>{% endmacro %}
+{% macro outcome_note(o) %}{% if o in ('failed','partial','silent','none') %}<div class="alert {{ {'failed':'error','partial':'warn','silent':'warn'}.get(o, '') }}" data-outcome="{{ o }}">{{ icon('info' if o == 'none' else 'alert') }}<span>{{ t('cov.' ~ o ~ '.d') }}</span></div>{% endif %}{% endmacro %}
 
 {# job error: the plain sentence for a known code, plus the raw text when it says more #}
 {% macro job_error(e) %}{% set k = 'evr.' ~ (e or '').split(':')[0] %}{% if t(k) != k %}{{ t(k) }}{% if ':' in e %} <span class="mono">{{ e }}</span>{% endif %}{% else %}{{ e or '' }}{% endif %}{% endmacro %}

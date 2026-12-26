@@ -14,7 +14,7 @@ import pytest
 from conftest import use_project
 from fastapi.testclient import TestClient
 
-from ksc import agent, app as web, auth, db, evidence, findings, imports, nmap, reports, runner, scope, webtools
+from ksc import agent, app as web, auth, db, evidence, findings, i18n, imports, nmap, reports, runner, scope, webtools
 
 ROOT = Path(__file__).parent.parent
 
@@ -163,6 +163,47 @@ def test_6_the_kernel_ends_a_tool_before_the_server(project, tmp_path):
         runner.cancel(jid)
 
 
+def test_6_many_reports_of_one_finding_read_its_job_once(project, monkeypatch):
+    jid = db.run("INSERT INTO jobs(project_id,tool,target,argv,options,summary,status,created) VALUES(?,'webcheck','http://10.0.0.1/','[]','{}',?,'success',0)", project, json.dumps({"x": "y" * 200_000}))
+    findings.upsert(project, jid, "webcheck", "http://10.0.0.1:80", "10.0.0.1", 80, "r", "t", "low")
+    f = rows(project)[0]
+    db.conn().executemany("INSERT INTO finding_events(finding_id,ts,kind,job_id,detail) VALUES(?,0,'seen',?,'webcheck')", [(f["id"], jid)] * 5000)
+    import tracemalloc
+    tracemalloc.start()
+    now = db.one("SELECT * FROM jobs WHERE id=?", jid)
+    assert findings._rechecked(f, "webcheck", now, lambda f, new, old: True)
+    peak = tracemalloc.get_traced_memory()[1]
+    tracemalloc.stop()
+    assert peak < 20 << 20
+
+
+def test_6_the_next_start_ends_a_tool_that_a_killed_server_left(monkeypatch, tmp_path):
+    import signal
+    monkeypatch.setattr(db, "DATA_DIR", tmp_path)
+    (tmp_path / "jobs").mkdir()
+    sleep = lambda: subprocess.Popen(["sleep", "60"], start_new_session=True)
+    left, other = sleep(), sleep()
+    try:
+        (tmp_path / "jobs" / "1.pid").write_text(runner._born(left.pid))
+        pid, start, boot = runner._born(other.pid).split()
+        (tmp_path / "jobs" / "2.pid").write_text(f"{pid} {int(start) - 1} {boot}")  # the number was given to another program meanwhile
+        (tmp_path / "jobs" / "3.pid").write_text("x")
+        monkeypatch.setattr(db, "run", lambda *a: None)
+        threading.Thread(target=left.wait, daemon=True).start()
+        runner.recover()
+        assert left.wait(5) == -signal.SIGTERM and other.poll() is None and not list((tmp_path / "jobs").glob("*.pid"))
+    finally:
+        other.kill(); other.wait(); left.kill()
+
+
+def test_6_a_tool_that_ended_leaves_no_note(project, tmp_path):
+    jid = runner.submit(project, "x", "run", "t", ["sh", "-c", f"sleep 0.4; ls {db.DATA_DIR}/jobs/*.pid"], out_dir=tmp_path / "o")
+    end = time.time() + 20
+    while db.one("SELECT status FROM jobs WHERE id=?", jid)["status"] in ("queued", "running") and time.time() < end:
+        time.sleep(0.1)
+    assert f"{jid}.pid" in (tmp_path / "o" / "output.txt").read_text() and not (db.DATA_DIR / "jobs" / f"{jid}.pid").exists()
+
+
 def test_6_an_ai_program_that_takes_too_much_memory_is_stopped(monkeypatch):
     monkeypatch.setattr(runner, "_too_much", lambda pgid: True)
     p, big = subprocess.Popen(["sleep", "30"], start_new_session=True), threading.Event()
@@ -268,6 +309,102 @@ def test_9_an_imported_lynis_report_never_proves_a_fix():
     assert not imports.LYNIS.covers(None, imp, imp) and not imports.LYNIS.covers(None, own, imp) and imports.LYNIS.covers(None, own, own)
 
 
+def scan(project, tmp_path, name, body, ports="22,8000-8001"):
+    d = tmp_path / name
+    d.mkdir()
+    (d / "nmap.xml").write_text(f'<nmaprun><scaninfo protocol="tcp" services="{ports}"/><host><status state="up"/><address addr="10.0.0.1" addrtype="ipv4"/><ports>{body}</ports></host></nmaprun>')
+    jid = db.run("INSERT INTO jobs(project_id,tool,target,argv,options,status,created) VALUES(?,'nmap','10.0.0.1','[]','{}','success',0)", project)
+    return nmap.parse_job({"project_id": project, "id": jid}, d)
+
+
+@pytest.mark.parametrize("quiet,want", [
+    # as Nmap 7.94 writes it for a port that a firewall drops
+    ('<extraports state="filtered" count="1"><extrareasons reason="no-response" count="1" proto="tcp" ports="8000"/></extraports>', {22: "open", 8000: "filtered", 8001: "closed"}),
+    ('<extraports state="filtered" count="2"/>', {22: "open", 8000: "filtered", 8001: "filtered"}),  # an older one names no ports
+    ('<extraports state="closed" count="2"><extrareasons reason="conn-refused" count="2" proto="tcp" ports="8000-8001"/></extraports>', {22: "open", 8000: "closed", 8001: "closed"})])
+def test_9_a_port_without_an_answer_is_not_closed(project, tmp_path, quiet, want):
+    port = '<port protocol="tcp" portid="{}"><state state="open"/><service name="x"/></port>'
+    scan(project, tmp_path, "a", port.format(22) + port.format(8000) + port.format(8001))
+    scan(project, tmp_path, "b", quiet + port.format(22))
+    assert {r["port"]: r["state"] for r in db.q("SELECT s.port, s.state FROM services s JOIN assets a ON a.id=s.asset_id WHERE a.project_id=?", project)} == want
+
+
+def test_9_a_scan_without_an_answer_is_not_completed(client, project):
+    use_project(client, project)
+    j = {"status": "success", "summary": {"hosts": [], "host_count": 0, "open_ports": 0}}
+    assert reports.outcome(j) == "silent" and reports.outcome({**j, "summary": {"host_count": 1}}) == "done"
+    db.run("INSERT INTO jobs(project_id,tool,target,argv,display_cmd,options,status,created,summary) VALUES(?,'nmap','10.0.0.1','[]','nmap','{}','success',0,?)", project, json.dumps(j["summary"]))
+    client.cookies.set("lang", "en")
+    assert "No host answered" in reports.to_md(reports.data(project, "en"), lambda k, **kw: i18n.t("en", k, **kw))
+    assert "No host answered" in client.get("/").text
+
+
+def test_9_files_that_checkov_could_not_read_are_said(project, tmp_path):
+    j = imported(project, tmp_path, "checkov", {"check_type": "terraform", "results": {"failed_checks": []}, "summary": {"passed": 3, "failed": 0, "parsing_errors": 1}})
+    assert reports.outcome(j) == "partial"
+    j = imported(project, tmp_path, "checkov", {"check_type": "terraform", "results": {"failed_checks": []}, "summary": {"passed": 3, "failed": 0, "parsing_errors": 0}})
+    assert reports.outcome(j) == "none"
+
+
+def test_9_a_network_cannot_hide_the_next_one_with_its_name(project, tmp_path):
+    head = "BSSID, First time seen, Last time seen, channel, Speed, Privacy, Cipher, Authentication, Power, # beacons, # IV, LAN IP, ID-length, ESSID, Key"
+    row = "00:11:22:33:44:0{}, 2026-12-01 10:00:00, 2026-12-01 10:05:00,  6,  54, {},,   , -40,  120,  0,   0.  0.  0.  0,   8, {}, "
+    text = "\n".join([head, row.format(1, "WPA2", 'a,"'), row.format(2, "OPN", "hidden"), row.format(3, "OPN", "one, two"), "", "Station MAC, x"])
+    j = imported(project, tmp_path, "airodump", text.encode())
+    s = json.loads(j["summary"])
+    assert s["count"] == 3 and [a["ESSID"] for a in s["aps"]] == ['a,"', "hidden", "one, two"] and {f["target"] for f in rows(project)} == {"hidden", "one, two"}
+
+
+def test_9_an_imported_report_does_not_change_the_own_audit(project, tmp_path):
+    import socket
+    here = socket.gethostname()
+    own = dict(target=here, host_key=here, port=None, rule_id="lynis-SSH-1:x", title="t [SSH-1]", severity="low", evidence="own")
+    jid = db.run("INSERT INTO jobs(project_id,tool,action,target,argv,options,status,created) VALUES(?,'lynis','audit',?,'[]','{}','success',0)", project, here)
+    imports.store(project, jid, "lynis", [own])
+    imported(project, tmp_path, "lynis", f"lynis_version=3.1.1\nhostname={here}\nwarning[]=SSH-1|t|x|\n".encode())
+    a, b = rows(project)
+    assert (a["evidence"], a["severity"], a["job_id"]) == ("own", "low", jid) and b["target"] == here + " (import)"
+    assert db.one("SELECT COUNT(*) n FROM finding_events WHERE finding_id=?", a["id"])["n"] == 1
+
+
+def test_9_a_fix_counts_when_every_tool_that_found_it_looked_again(project):
+    yes = lambda f, new, old: True
+
+    def run(tool, found):
+        jid = db.run("INSERT INTO jobs(project_id,tool,target,argv,options,summary,status,created) VALUES(?,?,'http://10.0.0.1/','[]','{}','{}','success',0)", project, tool)
+        seen = {findings.upsert(project, jid, tool, "http://10.0.0.1:80", "10.0.0.1", 80, "hdr-csp", "t", "low", kb_id="vuln-missing-headers")} if found else set()
+        findings.reconcile(project, jid, tool, "http://10.0.0.1:80", seen, yes, db.one("SELECT * FROM jobs WHERE id=?", jid))
+        return rows(project)[0]
+    run("webcheck", True)
+    findings.set_status(run("nikto", True)["id"], "resolved", "", "t")
+    assert run("webcheck", False)["status"] == "resolved"
+    assert db.one("SELECT detail FROM finding_events ORDER BY id DESC LIMIT 1")["detail"] == "other_tool"
+    assert run("nikto", False)["status"] == "reverified"
+
+
+def test_9_a_decision_during_a_check_is_kept(project):
+    jid = db.run("INSERT INTO jobs(project_id,tool,target,argv,options,summary,status,created) VALUES(?,'webcheck','http://10.0.0.1/','[]','{}','{}','success',0)", project)
+    findings.upsert(project, jid, "webcheck", "http://10.0.0.1:80", "10.0.0.1", 80, "r", "t", "low")
+    fid = rows(project)[0]["id"]
+    findings.set_status(fid, "resolved", "", "t")
+
+    def covers(f, new, old):
+        findings.set_status(fid, "confirmed", "", "t")  # in this moment a person opens it again
+        return True
+    findings.reconcile(project, jid, "webcheck", "http://10.0.0.1:80", set(), covers, db.one("SELECT * FROM jobs WHERE id=?", jid))
+    assert rows(project)[0]["status"] == "confirmed"
+
+
+def test_9_a_broken_connection_or_a_check_of_headers_proves_no_fix():
+    size = lambda n, **o: webtools._all_there({"size_download": n}, "HTTP/1.1 200 OK\r\nContent-Length: 100\r\n", {"options": json.dumps(o)})
+    assert size(100, method="GET") and not size(40, method="GET") and size(0, method="HEAD")
+    assert not webtools._all_there({"size_download": 40}, "HTTP/1.0 200 OK\r\n", {"options": "{}"})  # nobody says how long it should be
+    run = lambda m: {"summary": {"status_code": 200}, "options": {"method": m}}
+    covers = webtools.TOOLS["webcheck"].covers
+    f = {"rule_id": "hdr-csp"}
+    assert not covers(f, run("HEAD"), run("GET")) and covers(f, run("GET"), run("HEAD")) and covers(f, run("HEAD"), run("HEAD"))
+
+
 # ---------------------------------------------------------------- 10: what leaves KSC
 def test_10_a_cell_that_starts_inside_the_text_is_no_formula(project):
     for i, x in enumerate(("a1;=HYPERLINK(1)", "a\n=1", "a\t+1", "＝1", "\n@SUM(1)", "a - b = c; d")):
@@ -358,6 +495,56 @@ def test_10_one_check_of_the_ai_programs_at_a_time(monkeypatch):
     [t.start() for t in ts]
     [t.join() for t in ts]
     assert len(n) <= 2
+
+
+def test_10_what_nuclei_found_in_an_exposed_file_is_stored_without_its_end(project, tmp_path):
+    hit = {"template-id": "git-config", "info": {"name": "n", "severity": "medium", "tags": ["config", "git", "exposure"]}, "matched-at": "http://10.0.0.1/", "extracted-results": ["deploy:S3cretPw", "1.18.0"]}
+    seen = {**hit, "template-id": "tech", "info": {"name": "t", "severity": "info", "tags": ["tech"]}, "extracted-results": ["WordPress"]}
+    (tmp_path / "nuclei.jsonl").write_text(json.dumps(hit) + "\n" + json.dumps(seen) + "\n")
+    jid = db.run("INSERT INTO jobs(project_id,tool,target,argv,options,status,created) VALUES(?,'nuclei','http://10.0.0.1/','[]','{}','success',0)", project)
+    webtools.TOOLS["nuclei"].parse(db.one("SELECT * FROM jobs WHERE id=?", jid), tmp_path)
+    ev = " ".join(f["evidence"] for f in rows(project))
+    assert "extracted: depl…, 1.18.0" in ev and "S3cretPw" not in ev and "extracted: WordPress" in ev
+
+
+def test_10_a_report_does_not_name_the_folder_of_the_user(project):
+    db.run("INSERT INTO jobs(project_id,tool,target,argv,display_cmd,options,status,created) VALUES(?,'exiftool','x','[]',?,'{}','success',0)", project, f"exiftool -json {db.DATA_DIR}/evidence/1/a.jpg")
+    text = reports.to_json(reports.data(project, "en"))
+    assert str(db.DATA_DIR) not in text and "$KSC_DATA/evidence/1/a.jpg" in text
+
+
+def test_10_a_command_to_copy_holds_no_control_characters(client):
+    r = client.post("/api/crypto/file", files={"f": ("a\x1b]0;x\x07\x15b.txt", b"x")}).json()
+    assert r["cmd"].isprintable() and r["name"].isprintable()
+
+
+@pytest.mark.parametrize("value", ["9" * 20, "9" * 5000, "\u00b2"])
+def test_8_a_strange_project_cookie_breaks_no_page(client, value):
+    r = client.get("/projects", headers={"Cookie": f"ksc_session={client.cookies.get('ksc_session')}; project={value}".encode("latin-1")})
+    assert r.status_code == 200
+
+
+def template(tmp_path, name, text):
+    (tmp_path / "http").mkdir(exist_ok=True)
+    (tmp_path / "http" / f"{name}.yaml").write_text(f"id: {name}\ninfo: {{name: x}}\n" + text)
+
+
+def test_11_nuclei_leaves_out_what_the_target_could_send_elsewhere(tmp_path):
+    get = "http:\n  - method: GET\n    path:\n      - {}\n"
+    value = "    extractors:\n      - type: regex\n        name: u\n        internal: true\n        regex:\n          - '{}'\n"
+    out = {"revoked": "ssl:\n  - address: '{{Host}}:{{Port}}'\n    matchers:\n      - type: dsl\n        dsl: ['revoked == true']\n",
+           "bare": get.format('"{{BaseURL}}"') + value.format('href="([^"]+)"') + get.format('"{{u}}/x"')[6:],
+           "root": get.format('"{{BaseURL}}"') + value.format('src="([^"]+)"') + get.format('"{{RootURL}}{{u}}"')[6:],
+           "inline": 'http:\n  - method: GET\n    path: ["https://vendor.example/a"]\n', "sub": get.format('"https://{{Hostname}}.vendor.example/"'),
+           "var": get.format('"https://{{name}}.vendor.example/"'), "raw": "http:\n  - raw:\n      - |\n        @Host: https://{{redirect}}\n        GET / HTTP/1.1\n",
+           "tcp": 'tcp:\n  - host:\n      - "{{Hostname}}"\n      - "vendor.example:80"\n', "whois": 'whois:\n  - query: "{{Host}}"\n'}
+    stays = {"path": get.format('"{{BaseURL}}"') + value.format('src="(/assets/[^"]+)"') + get.format('"{{RootURL}}{{u}}"')[6:], "base": get.format('"{{BaseURL}}"') + value.format('src="([^"]+)"') + get.format('"{{BaseURL}}{{u}}"')[6:],
+             "list": get.format('"{{BaseURL}}{{paths}}"') + "    payloads:\n      paths:\n        - /a\n", "own": get.format('"http://{{Hostname}}/a"'), "at": "http:\n  - raw:\n      - |\n        @Host: {{Hostname}}\n        GET / HTTP/1.1\n",
+             "redis": 'tcp:\n  - host:\n      - "{{Hostname}}"\n      - "tls://{{Hostname}}"\n    port: 6379\n', "word": "# revoked keys\n" + get.format('"{{BaseURL}}"')}
+    for k, v in {**out, **stays}.items():
+        template(tmp_path, k, v)
+    outside, port = webtools._leaving(tmp_path, "full review", 0)
+    assert set(outside) == set(out) and not {"redis", "tcp"} & set(port)
 
 
 # ---------------------------------------------------------------- 11: an exclusion by name

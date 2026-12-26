@@ -4,6 +4,7 @@
 # Tools are not dependencies of KSC: point TOOLS at a folder with venv/bin/{bandit,pip-audit}, gitleaks, root/usr/bin/clamscan, clamdb/.
 # DAST (ZAP), strace and tshark runs need a scratch instance and are documented in docs/SECURITY_ASSURANCE_REPORT.md.
 set -u
+umask 077  # the secret scan writes what it finds in clear
 cd "$(dirname "$0")/.."
 TOOLS=${TOOLS:-$HOME/ksc-security-evidence/tools}
 OUT=${OUT:-$HOME/ksc-security-evidence/$(date +%F)/final}

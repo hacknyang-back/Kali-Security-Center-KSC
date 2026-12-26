@@ -91,6 +91,24 @@ def _each(path: Path, tag: str):
             root.clear()
 
 
+def _silent(h) -> dict:
+    """{proto: ports} that Nmap only counts and that gave no answer (filtered). None instead of ports: an older Nmap that does not name them."""
+    out = {}
+    for x in h.findall("ports/extraports"):
+        if "filtered" in (x.get("state") or ""):
+            for r in x.findall("extrareasons") or [x]:
+                out[r.get("proto") or ""] = _ports(r.get("ports")) if r.get("ports") else None
+    return out
+
+
+def _ports(spec) -> set:
+    out = set()
+    for part in filter(None, (spec or "").split(",")):
+        a, _, b = part.partition("-")
+        out.update(range(int(a), int(b or a) + 1))
+    return out
+
+
 def parse_xml(path: Path) -> list[dict]:
     """Hosts that are up. `ports` holds at most PORTS of a host, open_total says how many were open and `also` which ones were left out."""
     hosts, left = [], PORTS_ALL
@@ -127,7 +145,7 @@ def parse_xml(path: Path) -> list[dict]:
                 "scripts": [{"id": sc.get("id"), "output": (sc.get("output") or "")[:2000]} for sc in p.findall("script")],
             })
         left -= len(ports)
-        hosts.append({"ip": ip, "open_total": open_total, "also": also, "mac": mac, "vendor": vendor,
+        hosts.append({"ip": ip, "open_total": open_total, "also": also, "silent": _silent(h), "mac": mac, "vendor": vendor,
                       "hostname": hn.get("name") if hn is not None else "",
                       "os": f"{osm.get('name')} ({osm.get('accuracy')}%)" if osm is not None else "",
                       "device_type": osc.get("type", "") if osc is not None else "",
@@ -139,10 +157,7 @@ def scanned_ports(path: Path) -> dict:
     """{proto: set(ports)} this scan probed, from <scaninfo services="1-5,22,...">."""
     out = {}
     for si in _each(path, "scaninfo"):
-        ports = out.setdefault(si.get("protocol", "tcp"), set())
-        for part in filter(None, (si.get("services") or "").split(",")):
-            a, _, b = part.partition("-")
-            ports.update(range(int(a), int(b or a) + 1))
+        out.setdefault(si.get("protocol", "tcp"), set()).update(_ports(si.get("services")))
     return out
 
 
@@ -177,7 +192,10 @@ def store(project_id: int, job_id: int, hosts: list[dict], scanned: dict | None 
             reported = {(p["port"], p["proto"]) for p in h["ports"]} | set(h.get("also", ()))
             for s in db.q("SELECT id, port, proto FROM services WHERE asset_id=? AND state='open'", aid):
                 if s["port"] in (scanned or {}).get(s["proto"], ()) and (s["port"], s["proto"]) not in reported:
-                    db.run("UPDATE services SET state='closed', last_seen=?, last_job_id=? WHERE id=?", now, job_id, s["id"])
+                    quiet = h.get("silent") or {}
+                    named = quiet.get(s["proto"], quiet.get(""))
+                    state = "filtered" if quiet and (named is None or s["port"] in named) else "closed"  # no answer is not "nothing listens there"
+                    db.run("UPDATE services SET state=?, last_seen=?, last_job_id=? WHERE id=?", state, now, job_id, s["id"])
 
 
 def parse_job(job: dict, out: Path) -> dict:

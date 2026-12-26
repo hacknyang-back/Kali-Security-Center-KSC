@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -91,7 +92,7 @@ def prefs(req: Request):
 
 def current_project(req: Request):
     pid = req.cookies.get("project")
-    p = db.one("SELECT * FROM projects WHERE id=?", int(pid)) if pid and pid.isdigit() else None
+    p = db.one("SELECT * FROM projects WHERE id=?", int(pid)) if re.fullmatch(r"[0-9]{1,15}", pid or "") else None
     return p or db.one("SELECT * FROM projects ORDER BY id DESC LIMIT 1")
 
 
@@ -627,7 +628,8 @@ def finding_detail(req: Request, fid: int, verified: int = 0):
         if e["kind"] == "status":
             e["detail"] = findings.status_detail(e["detail"])
     a = db.one("SELECT * FROM assets WHERE id=?", f["asset_id"]) if f["asset_id"] else None
-    jobs = db.q("SELECT * FROM jobs WHERE id IN (SELECT job_id FROM finding_events WHERE finding_id=?) ORDER BY id", fid)
+    jobs = db.q("""SELECT id, status, created, display_cmd FROM jobs WHERE id IN (SELECT job_id FROM finding_events WHERE finding_id=?)
+                   ORDER BY id DESC LIMIT 5""", fid)[::-1]
     rerun, again = rerun_of(f["source_tool"].split(",")[0], f"{f['target']}/")
     trail = findings.trail(f)
     checked = next((e for e in trail["evidence"] if e["id"] == verified), None)
@@ -1094,7 +1096,7 @@ async def crypto_file(req: Request, f: UploadFile):
             return err(req, "file.too_large")
         head = head or chunk[:65536]
         h.update(chunk)
-    name = os.path.basename(f.filename or "file")
+    name = "".join(c if c.isprintable() else "_" for c in os.path.basename(f.filename or "file"))  # quotes do not stop a terminal from acting on a control character
     return {"name": name, "size": size, "sha256": h.hexdigest(), "magic": _local_tool(["file", "-b", "-"], head),
             "mime": _local_tool(["file", "-b", "--mime-type", "-"], head), "first": head[:16].hex(" "),
             "cmd": f"sha256sum {shlex.quote(name)} && file {shlex.quote(name)}"}

@@ -22,6 +22,8 @@
 "cov.none": ["이 검사 범위에서 미탐지", "Not detected in this scope"],
 "cov.done": ["완료", "Completed"],
 "cov.failed.d": ["이 검사는 결과를 만들지 못했습니다. 발견 사항이 없다는 뜻이 아닙니다.", "This check produced no result. It does not mean there are no findings."],
+"cov.silent": ["응답한 장비 없음", "No host answered"],
+"cov.silent.d": ["응답한 장비가 없어 아무것도 확인하지 못했습니다. 열린 포트가 없다는 뜻이 아닙니다. 장비가 켜져 있는데도 이렇게 나오면 -Pn 옵션으로 다시 점검해 보세요.", "No host answered, so nothing was checked. It does not mean that no port is open. If the host is on, scan again with the -Pn option."],
 "cov.partial.d": ["검사가 끝까지 진행되지 않아 일부만 확인했습니다. 표시되지 않은 문제가 없다는 뜻이 아닙니다.", "The check did not run to the end, so only part was checked. Issues that are not listed may still exist."],
 "cov.none.d": ["이 검사 범위에서 탐지되지 않았습니다. 다른 도구나 옵션의 검사는 별개입니다.", "Nothing was detected within the scope of this check. Other tools and options are separate checks."],
 "legend.title": ["상태와 신뢰도 읽는 법", "How to read status and confidence"],

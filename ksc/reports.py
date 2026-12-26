@@ -14,7 +14,7 @@ CONFIDENCE = ("confirmed", "firm", "tentative")
 
 
 def outcome(j) -> str:
-    """What one recorded run says: running | failed | partial | findings | none | done (a tool that reports no findings)."""
+    """What one recorded run says: running | failed | partial | silent | findings | none | done (a tool that reports no findings)."""
     s = j.get("summary") or {}
     s = json.loads(s) if isinstance(s, str) else s
     n = s.get("findings") or s.get("alerts", s.get("findings"))  # Suricata alerts are events, not findings, but still a detection
@@ -24,6 +24,8 @@ def outcome(j) -> str:
         return "partial" if n else "failed"
     if s.get("incomplete") or s.get("truncated"):  # truncated: only the first packets of a capture were read
         return "partial"
+    if s.get("host_count") == 0 or s.get("note"):  # Nmap: nobody answered, or it left no readable result
+        return "silent"
     return "done" if n is None else "findings" if n else "none"
 
 

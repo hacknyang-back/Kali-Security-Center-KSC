@@ -85,7 +85,7 @@
       <p class="help">{{ t('finding.learn.verify') }}</p>
     {% endcall %}
     {% if jobs %}<section class="hn-panel card" style="margin-top:1rem"><div class="hn-panel-head card-head"><h3>{{ t('finding.jobs') }}</h3></div>
-      {% for j in jobs[-5:] %}<p style="margin:.3rem 0"><a href="/jobs/{{ j.id }}">#{{ j.id }}</a> {{ m.status(j.status) }} <span class="help">{{ fmt_ts(j.created) }}</span></p><div class="cmd" style="margin-bottom:.5rem"><code>{{ j.display_cmd }}</code></div>{% endfor %}
+      {% for j in jobs %}<p style="margin:.3rem 0"><a href="/jobs/{{ j.id }}">#{{ j.id }}</a> {{ m.status(j.status) }} <span class="help">{{ fmt_ts(j.created) }}</span></p><div class="cmd" style="margin-bottom:.5rem"><code>{{ j.display_cmd }}</code></div>{% endfor %}
     </section>{% endif %}
   </div>
 </div>

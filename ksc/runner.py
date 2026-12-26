@@ -119,8 +119,24 @@ def display(argv: list[str]) -> str:
     return shlex.join(argv)
 
 
+def _born(pid: int) -> str:
+    """What tells this process from a later one with the same number: when it started, and in which run of the machine."""
+    start = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+    return f"{pid} {start} {Path('/proc/sys/kernel/random/boot_id').read_text().strip()}"
+
+
 def recover():
-    """Jobs left running by a previous process cannot be resumed."""
+    """Jobs left running by a previous process cannot be resumed. Their tools would go on scanning: a server that was killed
+    could not end them, so the next one does."""
+    for note in (db.DATA_DIR / "jobs").glob("*.pid"):
+        try:
+            was = note.read_text()
+            pid = int(was.split()[0])
+            if _born(pid) == was and os.getpgid(pid) == pid:
+                _end_group(pid)
+        except (OSError, ValueError, IndexError):
+            pass  # it ended by itself, or the machine was off
+        note.unlink(missing_ok=True)
     db.run("UPDATE jobs SET status='interrupted', finished=? WHERE status IN ('queued','running')", time.time())
 
 
@@ -182,7 +198,7 @@ def _run_slot(jid, argv, out: Path, pre):
         return
     log = out / "output.txt"
     start = time.time()
-    status, code, err, job, p = "failed", None, None, None, None
+    status, code, err, job, p, note = "failed", None, None, None, None, None
     try:
         lim = limits()
         db.run("UPDATE jobs SET status='running', started=? WHERE id=?", start, jid)
@@ -196,6 +212,12 @@ def _run_slot(jid, argv, out: Path, pre):
                 p = subprocess.Popen(argv, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                      cwd=out, start_new_session=True, env=_env())
                 first_to_go(p.pid)
+                note = db.DATA_DIR / "jobs" / f"{jid}.pid"
+                try:
+                    note.parent.mkdir(parents=True, exist_ok=True)
+                    note.write_text(_born(p.pid))
+                except (OSError, IndexError):
+                    pass  # it has ended already, or the disk is full: only recover() needs it
                 with _lock:  # registration and the shutdown flag share the lock: no process can slip past shutdown() or cancel()
                     _procs[jid] = p
                     stop = _stopping or jid in _cancelled
@@ -225,6 +247,8 @@ def _run_slot(jid, argv, out: Path, pre):
     finally:
         if p and p.poll() is None:
             _kill(p)
+        if note:
+            note.unlink(missing_ok=True)
         with _lock:
             _procs.pop(jid, None)
     summary = None
@@ -271,14 +295,18 @@ def _env():
 
 
 def _kill(p: subprocess.Popen, now=False):
+    _end_group(p.pid, now, p.poll)  # poll collects the tool itself, so that only running children keep the group alive
+
+
+def _end_group(pgid: int, now=False, poll=lambda: None):
     """Ends the whole group: a child may outlive the tool that started it and keep scanning. now: without time to finish."""
     try:
-        os.killpg(p.pid, signal.SIGTERM)
+        os.killpg(pgid, signal.SIGTERM)
         for _ in range(0 if now else 10):
-            p.poll()  # collects the tool itself, so that only running children keep the group alive
-            os.killpg(p.pid, 0)
+            poll()
+            os.killpg(pgid, 0)
             time.sleep(0.3)
-        os.killpg(p.pid, signal.SIGKILL)
+        os.killpg(pgid, signal.SIGKILL)
     except ProcessLookupError:
         pass
 

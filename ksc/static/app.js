@@ -127,6 +127,7 @@ $$('.quiz').forEach(q => $$('.choice', q).forEach((c, i) => c.addEventListener('
 })));
 
 // --- live job viewer: any element with data-job polls /api/jobs/<id> ---
+const LOG_MAX = 1 << 20;  // characters on the page: a target can make a tool print tens of megabytes
 function watchJob(root) {
   const id = root.dataset.job; let offset = 0; const out = $('.term', root);
   const status = $('[data-job-status]', root), elapsed = $('[data-job-elapsed]', root), cancel = $('[data-job-cancel]', root);
@@ -134,7 +135,7 @@ function watchJob(root) {
   async function tick() {
     const j = await api(`/api/jobs/${id}?offset=${offset}`);
     if (!j.status) { setTimeout(tick, 3000); return; }  // connection lost: keep the last output and try again (j.error alone can be the job's own failure reason)
-    if (j.output) { const stick = out.scrollTop + out.clientHeight >= out.scrollHeight - 30; out.textContent += j.output; if (stick) out.scrollTop = out.scrollHeight; }
+    if (j.output) { const stick = out.scrollTop + out.clientHeight >= out.scrollHeight - 30; let t = out.textContent + j.output; if (t.length > LOG_MAX) t = '[KSC] …\n' + t.slice(-LOG_MAX / 2); out.textContent = t; if (stick) out.scrollTop = out.scrollHeight; }
     offset = j.offset;
     if (status) { status.className = `hn-badge badge st-${j.status}`; status.textContent = root.dataset['l' + j.status[0].toUpperCase() + j.status.slice(1)] || j.status; }
     if (elapsed) elapsed.textContent = j.elapsed;
