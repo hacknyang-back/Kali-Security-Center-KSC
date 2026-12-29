@@ -9,7 +9,7 @@
   'as.pending','as.running','as.done','as.failed','as.cancelled','as.rejected','as.expired','who.agent','who.system','who.human','own.agent','own.human','approve','reject','moved','reason','expected','job','none_pending',
   'installed','missing','signed_in','signed_out','untested_version','tested_version','check_failed','default_model','not_measured','unchanged','changed','data','cut','jobs_left','take','give',
   'mx.first_observation_s','mx.first_proposal_s','mx.first_answer_s','mx.approval_wait_s','mx.rounds','mx.tool_calls','mx.tokens','mx.duration_s','mx.errors','mx.service_availability',
-  'bl.scope','bl.limits','bl.added','end.operator','end.experiment_stopped','end.time_limit','end.turn_limit','end.low_memory','end.turn_timeout','end.server_restart','end.server_stopped','end.auth','end.limit','end.network','end.provider','end.isolation','end.internal'] %}
+  'bl.scope','bl.limits','bl.added','end.operator','end.experiment_stopped','end.time_limit','end.turn_limit','end.low_memory','end.memory_limit','end.turn_timeout','end.server_restart','end.server_stopped','end.auth','end.limit','end.network','end.provider','end.isolation','end.internal'] %}
 {% set _ = labels.d.update({k: t('ai.' ~ k)}) %}{% endfor %}
 {% block content %}
 <div class="page-head"><div class="grow"><div class="crumb">{{ m.icon('bot','sm') }} {{ t('navg.' ~ nav_group) }}</div><h1>{{ t('nav.ai') }}</h1><p>{{ t('ai.desc') }}</p></div></div>

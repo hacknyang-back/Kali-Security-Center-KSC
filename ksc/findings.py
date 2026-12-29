@@ -95,6 +95,9 @@ def upsert(project_id, job_id, tool, target, host_key, port, rule_id, title, sev
         if f["status"] in ("resolved", "reverified"):
             new_status = "needs_review"
             event(f["id"], "regressed", job_id, f"{tool} reported it again")
+        elif f["status"] == "false_positive" and _elsewhere(f["id"], job_id):  # nobody looked at this page when it was judged
+            new_status = "needs_review"
+            event(f["id"], "elsewhere", job_id)
         db.run("""UPDATE findings SET last_seen=?, job_id=?, evidence=?, source_tool=?, status=?,
                   severity=CASE WHEN ? < (CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END) THEN ? ELSE severity END
                   WHERE id=?""", now, job_id, evidence, ",".join(tools), new_status,
@@ -118,21 +121,39 @@ def reconcile(project_id, job_id, tool, target, seen: set, covers=None, now: dic
                   project_id, text(target, TARGET), f"%,{tool},%"):
         if f["dedup_key"] in seen:
             continue
-        if f["status"] == "resolved" and not (covers and _rechecked(f, tool, now, covers)):
-            event(f["id"], "not_detected", job_id, "scope_differs" if covers else "scope_unknown")
-        elif f["status"] == "resolved":
-            db.run("UPDATE findings SET status='reverified', resolved_at=COALESCE(resolved_at, ?) WHERE id=?", time.time(), f["id"])
-            event(f["id"], "reverified", job_id, f"{tool} no longer reports it")
+        if f["status"] == "resolved":
+            missing = _missing(f, tool, now, covers) if covers else "scope_unknown"
+            if missing:
+                event(f["id"], "not_detected", job_id, missing)
+            # a person may have opened it again since it was read above
+            elif db.conn().execute("UPDATE findings SET status='reverified', resolved_at=COALESCE(resolved_at, ?) WHERE id=? AND status='resolved'", (time.time(), f["id"])).rowcount:
+                event(f["id"], "reverified", job_id, f"{tool} no longer reports it")
         elif f["status"] not in ("reverified", "false_positive"):
             event(f["id"], "not_detected", job_id, f"{tool} did not report it in this run")
+
+
+def _missing(f, tool, now, covers) -> str:
+    """What is still missing before this finding counts as fixed: "scope_differs", "other_tool", or "" for nothing."""
+    if not _rechecked(f, tool, now, covers):
+        return "scope_differs"
+    # another tool may have found it on another page: that tool has to look again too. "other_tool" = its own check was complete
+    last = {r["tool"]: r["kind"] for r in db.q("""SELECT j.tool, e.kind FROM finding_events e JOIN jobs j ON j.id=e.job_id WHERE e.finding_id=? AND j.tool!=?
+                                                  AND (e.kind IN ('created','seen') OR e.kind='not_detected' AND e.detail='other_tool') ORDER BY e.id""", f["id"], tool)}
+    return "" if all(k == "not_detected" for k in last.values()) else "other_tool"
 
 
 def _rechecked(f, tool, now, covers) -> bool:
     """True when every URL and server where `tool` reported this finding was checked again, with enough scope, after its last report
     there. The run `now` answers for its own; the others need their own earlier clean run. A missing job row = unknown = False."""
-    rows = db.q("""SELECT e.kind, e.job_id, j.id, j.tool, j.action, j.target, j.argv, j.options, j.summary, j.status FROM finding_events e
+    rows = db.q("""SELECT e.kind, e.job_id, MAX(e.id) last, j.id, j.tool, j.action, j.target, j.options, j.status FROM finding_events e
                    LEFT JOIN jobs j ON j.id=e.job_id WHERE e.finding_id=?
-                   AND (e.kind IN ('created','seen') AND e.detail=? OR e.kind='not_detected' AND j.tool=?) ORDER BY e.id""", f["id"], tool, tool)
+                   AND (e.kind IN ('created','seen') AND e.detail=? OR e.kind='not_detected' AND j.tool=?) GROUP BY e.kind, e.job_id ORDER BY last""", f["id"], tool, tool)
+    big = {}  # one report can name a finding thousands of times: its job is read once
+
+    def _load(j):
+        if "summary" not in j and j["id"] not in big:
+            big[j["id"]] = _loaded({**j, **db.one("SELECT argv, summary FROM jobs WHERE id=?", j["id"])})
+        return _loaded(j) if "summary" in j else big[j["id"]]
     hits, clean = {}, {}
     for r in rows:
         if r["id"] is None:
@@ -148,13 +169,21 @@ def _rechecked(f, tool, now, covers) -> bool:
     return bool(hits) and all(any(covers(f, new, old) for new in map(_load, clean.get(u, [])) for old in map(_load, olds)) for u, olds in hits.items())
 
 
+def _elsewhere(fid, job_id) -> bool:
+    """Is this job the first one on its URL to report the finding? One finding holds a rule for a whole server, but a person judges a page."""
+    job = db.one("SELECT target FROM jobs WHERE id=?", job_id)
+    now = _url(job["target"]) if job else None
+    old = db.q("SELECT DISTINCT j.target FROM finding_events e JOIN jobs j ON j.id=e.job_id WHERE e.finding_id=? AND e.kind IN ('created','seen')", fid)
+    return isinstance(now, tuple) and bool(old) and now not in [_url(r["target"]) for r in old]
+
+
 def _where(j) -> tuple:
     """The URL a run looked at, and the server: one name can have several addresses, and each run checks one of them."""
-    return _url(j["target"]), _load(j)["options"].get("_ip")
+    return _url(j["target"]), _loaded(j)["options"].get("_ip")
 
 
-def _load(j) -> dict:
-    return {**j, **{k: json.loads(j[k] or "{}") if not isinstance(j[k], dict) else j[k] for k in ("options", "summary")}}
+def _loaded(j) -> dict:
+    return {**j, **{k: json.loads(j[k] or "{}") for k in ("options", "summary") if k in j and not isinstance(j[k], dict)}}
 
 
 def _url(target):

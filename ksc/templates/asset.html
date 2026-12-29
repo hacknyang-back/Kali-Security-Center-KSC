@@ -20,15 +20,17 @@
     <section class="hn-panel card">
       <div class="hn-panel-head card-head">{{ m.icon('layers') }}<h2>{{ t('asset.services') }}</h2></div>
       {% if unseen and svcs %}<div class="alert warn" data-unseen>{{ m.icon('alert') }}<span>{{ t('asset.unseen', when=fmt_ts(a.last_seen)) }} <a href="/jobs/{{ unseen.id }}">#{{ unseen.id }}</a></span></div>{% endif %}
+      {% if svcs|length >= PORTS %}<div class="alert warn" data-many-ports>{{ m.icon('alert') }}<span>{{ t('ports.kept', n=PORTS) }}</span></div>{% endif %}
       {% if svcs %}<div class="hn-table-wrap table-wrap" data-grid><table class="hn-table"><thead><tr><th>{{ t('svc.port') }}</th><th>{{ t('svc.state') }}</th><th>{{ t('svc.service') }}</th><th>{{ t('svc.version') }}</th><th>{{ t('asset.last_seen') }}</th><th class="learn-only">{{ t('svc.learn') }}</th></tr></thead><tbody>
-      {% for s in svcs %}{% set c = port_card(s.port) %}<tr><td>{{ m.port_chip(s.port, s.proto) }}</td><td><span class="hn-badge badge {{ 'ok' if s.state == 'open' else 'sev-info' }}">{{ s.state }}</span></td><td>{{ s.name }}</td><td>{{ s.product }} {{ s.version }}</td><td style="white-space:nowrap">{{ fmt_ts(s.last_seen) }} <a href="/jobs/{{ s.last_job_id }}">#{{ s.last_job_id }}</a></td>
+      {% for s in svcs[:ROWS] %}{% set c = port_card(s.port) %}<tr><td>{{ m.port_chip(s.port, s.proto) }}</td><td><span class="hn-badge badge {{ 'ok' if s.state == 'open' else 'sev-info' }}">{{ s.state }}</span></td><td>{{ s.name }}</td><td>{{ s.product }} {{ s.version }}</td><td style="white-space:nowrap">{{ fmt_ts(s.last_seen) }} <a href="/jobs/{{ s.last_job_id }}">#{{ s.last_job_id }}</a></td>
       <td class="learn-only">{% if c %}<a href="/learn/{{ c.id }}">{{ L(c.title) }}</a>{% endif %}</td></tr>{% endfor %}
       </tbody></table></div>{% else %}<p class="help">{{ t('job.no_ports') }}</p>{% endif %}
     </section>
     <section class="hn-panel card">
       <div class="hn-panel-head card-head">{{ m.icon('bug') }}<h2>{{ t('asset.findings') }}</h2></div>
       {% if findings %}<div class="hn-table-wrap table-wrap" data-grid><table class="hn-table"><thead><tr><th>{{ t('sev') }}</th><th>{{ t('finding.title') }}</th><th>{{ t('finding.status') }}</th><th>{{ t('finding.tool') }}</th></tr></thead><tbody>
-      {% for f in findings %}<tr><td>{{ m.sev(f.severity) }}</td><td>{{ f.title }}</td><td>{{ m.fstate(f) }}</td><td>{{ f.source_tool }}</td></tr>{% endfor %}</tbody></table></div>
+      {% for f in findings[:ROWS] %}<tr><td>{{ m.sev(f.severity) }}</td><td>{{ f.title }}</td><td>{{ m.fstate(f) }}</td><td>{{ f.source_tool }}</td></tr>{% endfor %}</tbody></table></div>
+      {% if findings|length > ROWS %}<p class="help">{{ t('findings.shown', n=ROWS, total=findings|length) }}</p>{% endif %}
       {% else %}<p class="help">{{ t('asset.findings.none') }}</p>{% endif %}
     </section>
   </div>

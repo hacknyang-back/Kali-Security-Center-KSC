@@ -791,8 +791,8 @@
     "en": "Running scans kept sending traffic to the target after the server stopped."
    },
    "limits": {
-    "ko": "강제 종료(SIGKILL·전원 차단) 때는 정리할 수 없습니다.",
-    "en": "Not possible after a hard kill (SIGKILL, power loss)."
+    "ko": "서버가 강제 종료(SIGKILL)되면 그 순간에는 정리할 수 없고, 다음 시작 때 정리합니다(1.7.2부터).",
+    "en": "Not possible at the moment of a hard kill (SIGKILL): the next start ends it (since 1.7.2)."
    }
   },
   {
@@ -1105,8 +1105,8 @@
    "en": "All measurements ran on one Kali VM with 1.9 GB memory, against lab targets on the same computer. Sub-checks not completed for lack of memory: the last rules of the signed-in ZAP scan and the ZAP DOM XSS rule."
   },
   {
-   "ko": "서버가 강제 종료(SIGKILL·전원 차단)되면 실행 중이던 진단 도구 프로세스가 남을 수 있습니다(AI CLI는 함께 종료됨). 다음 시작 때 해당 작업은 '중단됨'으로 표시됩니다.",
-   "en": "If the server is killed hard (SIGKILL, power loss), a running diagnostic tool may be left behind (the AI CLI ends with the server). Those jobs show as interrupted at the next start."
+   "ko": "서버가 강제 종료(SIGKILL)되면 실행 중이던 진단 도구는 KSC를 다시 시작할 때까지 계속 돌 수 있습니다(AI CLI는 함께 종료됨). 다시 시작하면 남은 도구를 끝내고 해당 작업을 '중단됨'으로 표시합니다.",
+   "en": "If the server is killed hard (SIGKILL), a running diagnostic tool may go on until KSC is started again (the AI CLI ends with the server). The next start ends the tools that were left and shows their jobs as interrupted."
   },
   {
    "ko": "KSC에서 로그아웃해도 열려 있던 AI 세션은 끝나지 않습니다. 최대 60분 뒤 만료되며, 그동안에도 실행 승인은 로그인한 사람만 할 수 있습니다.",

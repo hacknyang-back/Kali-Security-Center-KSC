@@ -21,15 +21,13 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
+import shot_mask
+
 LAB, LAB_PW = os.environ.get("KSC_URL", "http://127.0.0.1:8000"), os.environ["KSC_PASS"]
 EMPTY, EMPTY_PW = os.environ.get("KSC_EMPTY_URL", ""), os.environ.get("KSC_EMPTY_PASS", "")
 OUT = Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 ONLY = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else ""
-HIDE = [h for h in os.environ.get("KSC_SHOT_HIDE", "").split(",") if h]
 CERT = os.environ.get("KSC_SHOT_CERT", "")
-MASK = r"""(hide) => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
-  while ((n = w.nextNode())) { for (const h of hide) n.nodeValue = n.nodeValue.split(h).join('…'); n.nodeValue = n.nodeValue.replace(/\b(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}\b/g,
-    (m, a, b) => (a === '127' || a === '0' || (a === '192' && b === '0') ? m : a + '.' + b + '.•••.•••')); } }"""
 # name: (instance, path, lang, theme, scroll-to selector or None). Paths starting with "job:" / "finding:" are resolved at run time.
 SHOTS = {
     # latest product screens
@@ -184,7 +182,7 @@ def main():
                     pg.wait_for_timeout(250)
                 else:
                     print("  note: scroll target not found for", name, target)
-            pg.evaluate(MASK, HIDE)
+            shot_mask.mask(pg)
             Image.open(io.BytesIO(pg.screenshot())).convert("RGB").save(OUT / f"{name}.webp", "WEBP", quality=84, method=6)
             print("shot", name, flush=True)
         if not ONLY or ONLY in "scout-banner":

@@ -44,7 +44,7 @@
     .d-remed { order: 9; grid-column: span 4; } .d-ports { order: 9; grid-column: span 4; } .d-risk { order: 10; grid-column: span 4; }
     .d-flow { order: 11; } .d-cov { order: 12; }
     [data-sysmon] > .section-title { order: 13; margin-top: 14px !important; } .metric { order: 14; grid-column: span 3; }
-    .d-info { order: 15; grid-column: span 4; } .d-cores { order: 16; grid-column: span 3; } .d-if { order: 17; grid-column: span 5; } .d-tools { order: 18; }
+    .d-info { order: 15; grid-column: span 4; } .d-cores { order: 16; grid-column: span 3; } .d-if { order: 17; grid-column: span 5; } .d-tools { order: 18; grid-column: 1 / -1; }
     &:has(> .start) :is(.d-tools, .d-run) { order: 18; grid-column: span 6; }
     > .card.start { grid-column: 1 / -1; order: 2; }
   }

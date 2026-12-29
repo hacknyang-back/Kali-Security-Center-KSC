@@ -127,6 +127,7 @@ $$('.quiz').forEach(q => $$('.choice', q).forEach((c, i) => c.addEventListener('
 })));
 
 // --- live job viewer: any element with data-job polls /api/jobs/<id> ---
+const LOG_MAX = 1 << 20;  // characters on the page: a target can make a tool print tens of megabytes
 function watchJob(root) {
   const id = root.dataset.job; let offset = 0; const out = $('.term', root);
   const status = $('[data-job-status]', root), elapsed = $('[data-job-elapsed]', root), cancel = $('[data-job-cancel]', root);
@@ -134,7 +135,7 @@ function watchJob(root) {
   async function tick() {
     const j = await api(`/api/jobs/${id}?offset=${offset}`);
     if (!j.status) { setTimeout(tick, 3000); return; }  // connection lost: keep the last output and try again (j.error alone can be the job's own failure reason)
-    if (j.output) { const stick = out.scrollTop + out.clientHeight >= out.scrollHeight - 30; out.textContent += j.output; if (stick) out.scrollTop = out.scrollHeight; }
+    if (j.output) { const stick = out.scrollTop + out.clientHeight >= out.scrollHeight - 30; let t = out.textContent + j.output; if (t.length > LOG_MAX) t = '[KSC] …\n' + t.slice(-LOG_MAX / 2); out.textContent = t; if (stick) out.scrollTop = out.scrollHeight; }
     offset = j.offset;
     if (status) { status.className = `hn-badge badge st-${j.status}`; status.textContent = root.dataset['l' + j.status[0].toUpperCase() + j.status.slice(1)] || j.status; }
     if (elapsed) elapsed.textContent = j.elapsed;
@@ -444,7 +445,7 @@ $$('[data-grid]').forEach(dataGrid);
     return `<li class="${esc(e.kind.replace('.', '-'))}"><div class="meta"><span class="mono">${esc(e.time)}</span><span>${esc(who)}</span><b>${esc(tr(`ev.${e.kind}`))}</b><span class="mono">${esc(sub)}</span></div>${txt ? `<p class="txt">${esc(txt).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')}</p>` : ''}${more ? `<details><summary>${esc(tr('data'))}</summary><pre>${esc(more)}</pre></details>` : ''}</li>`;
   }
   // Approving runs a tool, so the button under the pointer must stay the one that was read: nothing is redrawn while a
-  // pointer is down, and a click that comes too soon after a redraw to have been meant for the new place does nothing.
+  // pointer is down, and a click that comes too soon after a redraw or a shift to have been meant for the new place does nothing.
   const box = $('[data-ai-actions]', root);
   let drawn = '', drawnAt = -1e9, held = false, waiting = null;
   const release = () => setTimeout(() => { held = false; if (waiting) { const w = waiting; waiting = null; actions(...w); } });  // after the click event
@@ -464,6 +465,7 @@ $$('[data-grid]').forEach(dataGrid);
     if (r.error) { timer = setTimeout(tick, 3000); return; }
     const s = r.session, live = openState(s.state), m = r.metrics, b = r.baseline;
     const stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
+    const was = box.getBoundingClientRect().top;
     if (r.events.length) { log.insertAdjacentHTML('beforeend', r.events.map(entry).join('')); after = r.events.at(-1).id; if (stick) log.scrollTop = log.scrollHeight; }
     const st = $('[data-ai-f="state"]', root); st.className = `hn-badge badge ${{ connected: 'ok', connecting: 'st-running', error: 'sev-critical' }[s.state] || 'sev-info'}`; st.textContent = tr(`st.${s.state}`);
     set('activity', tr(`ac.${s.activity}`)); set('control', live ? tr(`own.${s.control}`) : tr('own.human')); set('model', s.model);
@@ -471,6 +473,7 @@ $$('[data-grid]').forEach(dataGrid);
     $('[data-ai-stop="stop-experiment"]', root).hidden = !live && !r.jobs_running.length;  // after Stop AI, approved jobs can still be cancelled here
     const endBox = $('[data-ai-end]', root); endBox.hidden = live;
     if (!live) $('span', endBox).textContent = `${reason(s.error)}${r.jobs_running.length ? ` · ${tr('jobs_left')} ${r.jobs_running.map(j => `#${j}`).join(', ')}` : ''}`;
+    if (box.getBoundingClientRect().top !== was) drawnAt = performance.now();  // on a narrow screen the log is above the proposals and pushes them down
     actions(r.actions, live);
     const sec = v => v === null ? '—' : `${v}s`, kv = rows => rows.map(([k, v]) => `<dt>${esc(tr(k))}</dt><dd>${esc(v)}</dd>`).join('');
     $('[data-ai-metrics]', root).innerHTML = kv([...['first_observation_s', 'first_answer_s', 'first_proposal_s', 'approval_wait_s', 'duration_s'].map(k => [`mx.${k}`, sec(m[k])]),

@@ -25,9 +25,9 @@
     <section class="hn-panel card">
       <div class="hn-panel-head card-head">{{ m.icon('bug') }}<h2>{{ t('kb.tool_ids') }}</h2><span class="spacer"></span><span class="hn-badge badge ok plain">{{ t('real_data') }}</span></div>
       {% if tool_ids %}<div class="hn-table-wrap table-wrap"><table class="hn-table"><thead><tr><th>CVE</th><th>CWE</th><th>CVSS</th><th>{{ t('finding.title') }}</th><th>{{ t('finding.tool') }}</th><th>{{ t('finding.status') }}</th></tr></thead><tbody>
-      {% for f in tool_ids %}<tr><td class="mono nowrap">{% if f.cve %}{% for cv in f.cve.split(',') %}<a href="https://www.cve.org/CVERecord?id={{ cv.strip() }}" target="_blank" rel="noopener noreferrer">{{ cv.strip() }}</a> {% endfor %}{% else %}-{% endif %}</td>
+      {% for f in tool_ids %}<tr><td class="mono nowrap">{% if f.cve %}{% set cves = f.cve.split(',') %}{% for cv in cves[:10] %}<a href="https://www.cve.org/CVERecord?id={{ cv.strip() }}" target="_blank" rel="noopener noreferrer">{{ cv.strip() }}</a> {% endfor %}{% if cves|length > 10 %}<a href="/findings/{{ f.id }}">+{{ cves|length - 10 }}</a>{% endif %}{% else %}-{% endif %}</td>
         <td class="mono nowrap">{{ f.cwe or '-' }}</td><td class="mono">{{ f.cvss or '-' }}</td><td><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a></td><td>{{ f.source_tool }}</td><td>{{ m.fstate(f) }}</td></tr>{% endfor %}
-      </tbody></table></div><p class="help">{{ t('kb.tool_ids.note') }}</p>
+      </tbody></table></div>{% if ids_total > tool_ids|length %}<p class="help">{{ t('findings.shown', n=tool_ids|length, total=ids_total) }}</p>{% endif %}<p class="help">{{ t('kb.tool_ids.note') }}</p>
       {% else %}<p class="help">{{ t('kb.tool_ids.none') }}</p>{% endif %}
     </section>
 

@@ -41,8 +41,9 @@ def main():
     if db.DATA_DIR.is_dir():
         try:
             db.DATA_DIR.chmod(0o700)  # made by run.sh or an earlier version with the default mode
-        except PermissionError:  # another owner's folder that we may still use
-            pass
+        except PermissionError:  # who owns the folder can replace the database, whatever its files allow
+            sys.exit(f"The data folder {db.DATA_DIR} belongs to another user. Choose another one with KSC_DATA, or take it over with chown."
+                     f"\n데이터 폴더 {db.DATA_DIR}의 주인이 다른 사용자입니다. KSC_DATA로 다른 폴더를 고르거나 chown으로 주인을 바꾸세요.")
     if "--reset-password" in sys.argv:
         db.init()
         db.run("DELETE FROM users")
@@ -54,6 +55,7 @@ def main():
     port = free_port(host, wanted)
     os.environ["KSC_PORT"] = str(port)
     db.init()
+    auth.end_all()
     runner.recover()
     agent.recover()
     pw = auth.ensure_admin()

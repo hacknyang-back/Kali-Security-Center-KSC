@@ -121,8 +121,8 @@ def test_moved_exclusion_covers_the_old_and_the_new_address(lab, names):
     for target, want in (("192.168.56.5", "host"), ("192.168.56.6", "host"), ("http://192.168.56.6/", "url")):
         with pytest.raises(ScopeError, match="excluded"):
             scope.check(lab, target, want=want)
-    del names["db.lab.test"]  # no answer now: the stored address still applies
-    assert scope.check(lab, "192.168.56.0/28").excludes == ["192.168.56.5/32"]
+    del names["db.lab.test"]  # no answer now: both addresses still apply
+    assert scope.check(lab, "192.168.56.0/28").excludes == ["192.168.56.5/32", "192.168.56.6/32"]
 
 
 def test_a_slow_lookup_falls_back_to_the_stored_address(lab, names, monkeypatch):

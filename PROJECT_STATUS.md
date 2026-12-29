@@ -1,6 +1,8 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` (1.7.1 · 최신 정식 버전) · Updated: 2026-12-26
+Version: see `VERSION` (1.7.2) · Updated: 2026-12-27
+
+**v1.7.2 (저장소 전체 보안 점검, 2026-12-27)**: 약점 43개를 고치고 시험을 붙였다. 컨테이너에서 시험과 화면 감사를 끝냈다. Kali에서 돌린 전체 시험의 결과는 GitHub Release와 `memory/LOG.md`의 시험 줄에 있다. 기록은 docs/security/2026-12-26-full-review.md와 `memory/LOG.md`.
 
 **v1.7.1 발행함 (마스코트 교체만, 2026-12-26)**: Kali에서 전체 시험 819개 통과. 처음에 시험 1개가 Python 3.14에서 실패했고(시험이 가짜 오류를 심는 방식이 3.13부터 듣지 않음) 제품 코드는 두고 시험을 고쳤다. 기록은 VERIFICATION의 "1.7.1 발행 (Kali)"과 `memory/LOG.md`.
 
@@ -29,8 +31,9 @@ Version: see `VERSION` (1.7.1 · 최신 정식 버전) · Updated: 2026-12-26
 | 15 | KSC v1.7.0 — 공통 틀(HSF 1.3.0)과 디자인 네 가지 | Completed (2026-12-25, 화면만 변경) — 자동 테스트 818개 통과, 1개는 커널 6.12가 필요해 시험 컴퓨터에서 실패(v1.6.1도 같음), 실제 Kali 확인은 docs/TO_VERIFY.md · docs/design/HSF.md |
 | 16 | 라이선스(Apache-2.0), 개발 기록과 발행 문 | Completed (2026-12-25, 실행 파일은 그대로) — 다음 버전에 함께 나감 · DEV_LOG |
 | 17 | KSC v1.7.1 — 마스코트 Scout 교체 | Completed (2026-12-26) — 그림과 경로만 바꿈. 첫 컴퓨터(커널 6.8, nmap 없음)에서는 시험 6개가 실패해 발행 문에 걸렸고, Kali에서 819개 통과 후 발행 · VERIFICATION |
+| 18 | KSC v1.7.2 — 저장소 전체 보안 점검과 약점 43개 수정 | Completed (2026-12-27) — 결과가 확인한 만큼만 말하게 함(11), 밖으로 나가는 글(7), 점검 범위(4), 큰 결과와 나쁜 파일(14), 로그인과 AI 탑승(7) · docs/security/2026-12-26-full-review.md |
 
-AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.7.1이다(AI 탑승 포함).
+AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록된 진단 범위에서만 수행한다. 공식 저장소는 `hacknyang-back/Kali-Security-Center-KSC`이고 최신 정식 버전은 v1.7.2이다(AI 탑승 포함).
 
 | Milestone | State |
 |---|---|
@@ -119,11 +122,11 @@ AI 진단·통합 실증(STEP 07~10)은 허가된 격리 실습 환경과 등록
 - BloodHound·Kismet·MobSF 가져오기: 미구현(PingCastle·airodump로 대표), Netdiscover: ARP raw 권한 필요 → nmap ARP 탐색으로 대체
 
 ## 다음 작업
-v1.7.0은 2026-12-25에, v1.7.1은 2026-12-26에 발행했다. 다음은 예전 계획 그대로다. 실사용 확인은 2027년 2~3월에 한꺼번에 한다.
+v1.7.0은 2026-12-25에, v1.7.1은 2026-12-26에 발행했고, v1.7.2는 보안 점검 결과를 담은 버전이다. 다음은 예전 계획 그대로다. 실사용 확인은 2027년 2~3월에 한꺼번에 한다.
 1. docs/TO_VERIFY.md의 표를 위에서부터 확인한다(실제 Kali, 실제 AI 세션, 다른 브라우저). 특히 Nuclei 실패율 기준 10%를 정상 실행 값으로 확정한다
-2. 결과에 따라 고칠 것은 다음 버전(1.7.1 또는 1.8.0)으로 낸다
+2. 결과에 따라 고칠 것은 다음 버전(1.7.3 또는 1.8.0)으로 낸다
 3. 다음 개선 묶음은 그 뒤에 정한다
-4. 다음 버전부터 태그를 올리기 전에 `git gate`가 세 줄 기록, 시험, 보안 점검을 확인한다(CLAUDE.md "끝날 때"). 첫 번에는 저장소 전체를 점검하라고 나온다
+4. 태그를 올리기 전에 `git gate`가 세 줄 기록, 시험, 보안 점검을 확인한다(CLAUDE.md "끝날 때"). 저장소 전체 점검은 v1.7.2에서 했으므로 다음부터는 바뀐 곳만 점검한다
 
 **개발 종료(2026-12-11):** 로컬 연구 버전으로 보존하고 단독 사용 기간에 들어간다. 사용 경험과 개선 후보는 `docs/USER_FEEDBACK.md`에 모은다. Python 보안 업데이트는 별도 작업이다.
 
@@ -152,4 +155,4 @@ v1.4.2 기준선 이후 후보:
 8. 보안 검증 BLOCKED 항목을 메모리 4GB 이상 환경에서 재실행: 수정 후 로그인 전 ZAP 전체 재스캔, ZAP DOM XSS 규칙, 전체 `scripts/ui_check.py`(/trust 포함)
 9. 재검사 후 `ksc/content/trust.json` 갱신 → `scripts/trust_md.py` → 지문은 `python -c "from ksc import trust; print(trust.fingerprint())"`
 10. 감사 미수정 Low(AUD-13): 조작된 요청(숫자 아닌 설정 값 등)에 FastAPI 기본 422 JSON — docs/verification/REMEDIATION_REPORT.md
-- 알려진 한계: Nuclei quick 프로필도 로컬 대상에 약 5~8분; SIGKILL·전원 차단 시 실행 중 도구는 정리 불가(다음 시작 시 interrupted); 시스템 모니터는 이 호스트만 표시; 프로젝트 없이 Easy Center 진행 상태는 저장하지 않음
+- 알려진 한계: Nuclei quick 프로필도 로컬 대상에 약 5~8분; SIGKILL로 죽으면 실행 중 도구는 다음 시작 때 정리(1.7.2부터); 시스템 모니터는 이 호스트만 표시; 프로젝트 없이 Easy Center 진행 상태는 저장하지 않음

@@ -12,6 +12,9 @@ DEFAULTS = {"scan": "sT", "ports": "top1000", "sV": True, "sC": False, "O": Fals
 CHOICES = {"scan": ("sT", "sS", "sn"), "ports": ("top100", "top1000", "common", "all"), "timing": ("T2", "T3")}
 
 
+PORTS, PORTS_ALL = 1000, 20_000  # ports kept of one host and of one scan. A host can answer on all 65,535: nobody reads those rows, and every screen would show them
+
+
 class OptionError(ValueError):
     pass
 
@@ -76,10 +79,40 @@ def build(target, opts: dict):
     return argv, ex, o
 
 
+def _each(path: Path, tag: str):
+    """One element after the other: the whole file as objects takes about ten times its size, and the hosts decide its size."""
+    root = None
+    for ev, e in ET.iterparse(path, ("start", "end")):
+        if root is None:
+            root = e
+        elif ev == "end" and e.tag in ("host", "scaninfo"):
+            if e.tag == tag:
+                yield e
+            root.clear()
+
+
+def _silent(h) -> dict:
+    """{proto: ports} that Nmap only counts and that gave no answer (filtered). None instead of ports: an older Nmap that does not name them."""
+    out = {}
+    for x in h.findall("ports/extraports"):
+        if "filtered" in (x.get("state") or ""):
+            for r in x.findall("extrareasons") or [x]:
+                out[r.get("proto") or ""] = _ports(r.get("ports")) if r.get("ports") else None
+    return out
+
+
+def _ports(spec) -> set:
+    out = set()
+    for part in filter(None, (spec or "").split(",")):
+        a, _, b = part.partition("-")
+        out.update(range(int(a), int(b or a) + 1))
+    return out
+
+
 def parse_xml(path: Path) -> list[dict]:
-    root = ET.parse(path).getroot()
-    hosts = []
-    for h in root.findall("host"):
+    """Hosts that are up. `ports` holds at most PORTS of a host, open_total says how many were open and `also` which ones were left out."""
+    hosts, left = [], PORTS_ALL
+    for h in _each(path, "host"):
         st = h.find("status")
         if st is None or st.get("state") != "up":
             continue
@@ -93,8 +126,13 @@ def parse_xml(path: Path) -> list[dict]:
         osm = h.find("os/osmatch")
         osc = osm.find("osclass") if osm is not None else None
         ports = []
+        also, open_total = [], 0
         for p in h.findall("ports/port"):
             s = p.find("state")
+            open_total += s is not None and s.get("state") == "open"
+            if len(ports) >= min(PORTS, left):
+                also.append((int(p.get("portid")), p.get("protocol")))
+                continue
             svc = p.find("service")
             ports.append({
                 "port": int(p.get("portid")), "proto": p.get("protocol"),
@@ -106,7 +144,8 @@ def parse_xml(path: Path) -> list[dict]:
                 "method": svc.get("method", "") if svc is not None else "",
                 "scripts": [{"id": sc.get("id"), "output": (sc.get("output") or "")[:2000]} for sc in p.findall("script")],
             })
-        hosts.append({"ip": ip, "mac": mac, "vendor": vendor,
+        left -= len(ports)
+        hosts.append({"ip": ip, "open_total": open_total, "also": also, "silent": _silent(h), "mac": mac, "vendor": vendor,
                       "hostname": hn.get("name") if hn is not None else "",
                       "os": f"{osm.get('name')} ({osm.get('accuracy')}%)" if osm is not None else "",
                       "device_type": osc.get("type", "") if osc is not None else "",
@@ -117,45 +156,46 @@ def parse_xml(path: Path) -> list[dict]:
 def scanned_ports(path: Path) -> dict:
     """{proto: set(ports)} this scan probed, from <scaninfo services="1-5,22,...">."""
     out = {}
-    for si in ET.parse(path).getroot().findall("scaninfo"):
-        ports = out.setdefault(si.get("protocol", "tcp"), set())
-        for part in filter(None, (si.get("services") or "").split(",")):
-            a, _, b = part.partition("-")
-            ports.update(range(int(a), int(b or a) + 1))
+    for si in _each(path, "scaninfo"):
+        out.setdefault(si.get("protocol", "tcp"), set()).update(_ports(si.get("services")))
     return out
 
 
 def store(project_id: int, job_id: int, hosts: list[dict], scanned: dict | None = None):
     now = time.time()
     for h in hosts:
-        a = db.one("SELECT id FROM assets WHERE project_id=? AND ip=?", project_id, h["ip"])
-        if a:
-            aid = a["id"]
-            db.run("""UPDATE assets SET mac=COALESCE(NULLIF(?,''),mac), vendor=COALESCE(NULLIF(?,''),vendor),
-                      hostname=COALESCE(NULLIF(?,''),hostname), os=COALESCE(NULLIF(?,''),os),
-                      device_type=COALESCE(NULLIF(?,''),device_type), last_seen=?, last_job_id=? WHERE id=?""",
-                   h["mac"], h["vendor"], h["hostname"], h["os"], h["device_type"], now, job_id, aid)
-        else:
-            aid = db.run("""INSERT INTO assets(project_id,ip,mac,vendor,hostname,os,device_type,first_seen,last_seen,last_job_id)
-                            VALUES(?,?,?,?,?,?,?,?,?,?)""", project_id, h["ip"], h["mac"], h["vendor"],
-                         h["hostname"], h["os"], h["device_type"], now, now, job_id)
-        for p in h["ports"]:
-            if p["state"] == "closed":  # only record a closure for a service we already knew (verification)
-                db.run("UPDATE services SET state='closed', last_seen=?, last_job_id=? WHERE asset_id=? AND port=? AND proto=?",
-                       now, job_id, aid, p["port"], p["proto"])
-                continue
-            db.run("""INSERT INTO services(asset_id,port,proto,state,name,product,version,first_seen,last_seen,last_job_id)
-                      VALUES(?,?,?,?,?,?,?,?,?,?)
-                      ON CONFLICT(asset_id,port,proto) DO UPDATE SET state=excluded.state,
-                      name=COALESCE(NULLIF(excluded.name,''),name), product=COALESCE(NULLIF(excluded.product,''),product),
-                      version=COALESCE(NULLIF(excluded.version,''),version), last_seen=excluded.last_seen,
-                      last_job_id=excluded.last_job_id""",
-                   aid, p["port"], p["proto"], p["state"], p["name"], p["product"], p["version"], now, now, job_id)
-        # ports this scan probed but summarized as <extraports> (closed/filtered) are no longer open
-        reported = {(p["port"], p["proto"]) for p in h["ports"]}
-        for s in db.q("SELECT id, port, proto FROM services WHERE asset_id=? AND state='open'", aid):
-            if s["port"] in (scanned or {}).get(s["proto"], ()) and (s["port"], s["proto"]) not in reported:
-                db.run("UPDATE services SET state='closed', last_seen=?, last_job_id=? WHERE id=?", now, job_id, s["id"])
+        with db.tx():
+            a = db.one("SELECT id FROM assets WHERE project_id=? AND ip=?", project_id, h["ip"])
+            if a:
+                aid = a["id"]
+                db.run("""UPDATE assets SET mac=COALESCE(NULLIF(?,''),mac), vendor=COALESCE(NULLIF(?,''),vendor),
+                          hostname=COALESCE(NULLIF(?,''),hostname), os=COALESCE(NULLIF(?,''),os),
+                          device_type=COALESCE(NULLIF(?,''),device_type), last_seen=?, last_job_id=? WHERE id=?""",
+                       h["mac"], h["vendor"], h["hostname"], h["os"], h["device_type"], now, job_id, aid)
+            else:
+                aid = db.run("""INSERT INTO assets(project_id,ip,mac,vendor,hostname,os,device_type,first_seen,last_seen,last_job_id)
+                                VALUES(?,?,?,?,?,?,?,?,?,?)""", project_id, h["ip"], h["mac"], h["vendor"],
+                             h["hostname"], h["os"], h["device_type"], now, now, job_id)
+            for p in h["ports"]:
+                if p["state"] == "closed":  # only record a closure for a service we already knew (verification)
+                    db.run("UPDATE services SET state='closed', last_seen=?, last_job_id=? WHERE asset_id=? AND port=? AND proto=?",
+                           now, job_id, aid, p["port"], p["proto"])
+                    continue
+                db.run("""INSERT INTO services(asset_id,port,proto,state,name,product,version,first_seen,last_seen,last_job_id)
+                          VALUES(?,?,?,?,?,?,?,?,?,?)
+                          ON CONFLICT(asset_id,port,proto) DO UPDATE SET state=excluded.state,
+                          name=COALESCE(NULLIF(excluded.name,''),name), product=COALESCE(NULLIF(excluded.product,''),product),
+                          version=COALESCE(NULLIF(excluded.version,''),version), last_seen=excluded.last_seen,
+                          last_job_id=excluded.last_job_id""",
+                       aid, p["port"], p["proto"], p["state"], p["name"], p["product"], p["version"], now, now, job_id)
+            # ports this scan probed but summarized as <extraports> (closed/filtered) are no longer open
+            reported = {(p["port"], p["proto"]) for p in h["ports"]} | set(h.get("also", ()))
+            for s in db.q("SELECT id, port, proto FROM services WHERE asset_id=? AND state='open'", aid):
+                if s["port"] in (scanned or {}).get(s["proto"], ()) and (s["port"], s["proto"]) not in reported:
+                    quiet = h.get("silent") or {}
+                    named = quiet.get(s["proto"], quiet.get(""))
+                    state = "filtered" if quiet and (named is None or s["port"] in named) else "closed"  # no answer is not "nothing listens there"
+                    db.run("UPDATE services SET state=?, last_seen=?, last_job_id=? WHERE id=?", state, now, job_id, s["id"])
 
 
 def parse_job(job: dict, out: Path) -> dict:
@@ -170,7 +210,7 @@ def parse_job(job: dict, out: Path) -> dict:
     return {"hosts": [{"ip": h["ip"], "hostname": h["hostname"],
                        "ports": [f"{p['port']}/{p['proto']}" for p in h["ports"] if p["state"] == "open"]} for h in hosts],
             "host_count": len(hosts),
-            "open_ports": sum(1 for h in hosts for p in h["ports"] if p["state"] == "open")}
+            "open_ports": sum(h["open_total"] for h in hosts)}
 
 
 def unseen(a: dict):

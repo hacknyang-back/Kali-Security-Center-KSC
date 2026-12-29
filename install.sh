@@ -19,4 +19,5 @@ else
   echo "nmap has no raw-socket capability. KSC will use TCP connect scans (-sT)."
   echo "To allow SYN/OS scans for nmap only (not a root shell), you may run:"
   echo "  sudo setcap cap_net_raw,cap_net_admin,cap_net_bind_service+eip /usr/lib/nmap/nmap"
+  echo "Every account that can start nmap on this computer gets these rights, not only yours. On a shared computer keep -sT."
 fi

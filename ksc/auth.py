@@ -1,6 +1,7 @@
 """Single admin account, scrypt hashes, DB-backed sessions with per-session CSRF token."""
 import hashlib
 import hmac
+import ipaddress
 import secrets
 import threading
 import time
@@ -37,10 +38,23 @@ def ensure_admin() -> str | None:
     return pw
 
 
+def _client(ip: str) -> str:
+    """Whom an address stands for: a program on this computer can use any 127.x.x.x, and one IPv6 host any address of its /64."""
+    try:
+        a = ipaddress.ip_address(ip.split("%")[0])
+    except ValueError:
+        return ip
+    a = getattr(a, "ipv4_mapped", None) or a
+    return "loopback" if a.is_loopback else str(a) if a.version == 4 else str(ipaddress.ip_network((a, 64), strict=False))
+
+
 def attempt(ip: str) -> bool:
     """Take one of the attempts of this minute. Call it before a password is checked: attempts at the same time count too."""
-    now = time.time()
+    now, ip = time.time(), _client(ip)
     with _lock:
+        if len(_fails) > 1000:  # addresses that did not come back
+            for k in [k for k, v in _fails.items() if not v or now - v[-1] >= 60]:
+                del _fails[k]
         recent = _fails[ip] = [t for t in _fails.get(ip, []) if now - t < 60]
         if len(recent) >= PER_MINUTE:
             return False
@@ -50,6 +64,7 @@ def attempt(ip: str) -> bool:
 
 def give_back(ip: str):
     """The password was right: this attempt does not count, earlier wrong ones still do."""
+    ip = _client(ip)
     with _lock:
         if _fails.get(ip):
             _fails[ip].pop()
@@ -61,30 +76,41 @@ def login(username: str, pw: str, ip: str) -> str | None:
     # the session is made only if the password is still the one that was checked
     if not u or not verify_pw(pw, u["pw_hash"]) or not db.conn().execute(
             "INSERT INTO sessions(token,user_id,csrf,expires) SELECT ?,id,?,? FROM users WHERE id=? AND pw_hash=?",
-            (token, secrets.token_urlsafe(24), time.time() + SESSION_TTL, u["id"], u["pw_hash"])).rowcount:
+            (_hash(token), secrets.token_urlsafe(24), time.time() + SESSION_TTL, u["id"], u["pw_hash"])).rowcount:
         db.audit(username[:40], "login_failed", ip)
         return None
     db.audit(username, "login", ip)
     return token
 
 
+def _hash(token: str) -> str:
+    """What the database keeps of a session: a copy of the file (a backup) lets nobody in."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def end_all():
+    """At every start of the server: while KSC was off, another program on its port could collect the cookie that a browser still had."""
+    db.run("DELETE FROM sessions")
+
+
 def rotate(token: str) -> str:
     """A new cookie value for the same session. Forms in other tabs keep working, a copied cookie does not."""
     new = secrets.token_urlsafe(32)
-    db.run("UPDATE sessions SET token=? WHERE token=?", new, token)
+    db.run("UPDATE sessions SET token=? WHERE token=?", _hash(new), _hash(token))
     return new
 
 
 def session(token: str | None):
     if not token:
         return None
-    return db.one("""SELECT s.token, s.csrf, u.id AS user_id, u.username, u.must_change
-                     FROM sessions s JOIN users u ON u.id=s.user_id
-                     WHERE s.token=? AND s.expires>?""", token, time.time())
+    s = db.one("""SELECT s.csrf, u.id AS user_id, u.username, u.must_change
+                  FROM sessions s JOIN users u ON u.id=s.user_id
+                  WHERE s.token=? AND s.expires>?""", _hash(token), time.time())
+    return s and {**s, "token": token}
 
 
 def logout(token: str):
-    db.run("DELETE FROM sessions WHERE token=?", token)
+    db.run("DELETE FROM sessions WHERE token=?", _hash(token))
 
 
 def change_password(user_id: int, new: str, keep: str | None = None, old: str | None = None) -> bool:
@@ -94,5 +120,5 @@ def change_password(user_id: int, new: str, keep: str | None = None, old: str | 
     with db.tx():
         if not db.conn().execute("UPDATE users SET pw_hash=?, must_change=0 WHERE id=? AND pw_hash=IFNULL(?,pw_hash)", (h, user_id, old)).rowcount:
             return False
-        db.run("DELETE FROM sessions WHERE user_id=? AND token IS NOT ?", user_id, keep)
+        db.run("DELETE FROM sessions WHERE user_id=? AND token IS NOT ?", user_id, keep and _hash(keep))
     return True

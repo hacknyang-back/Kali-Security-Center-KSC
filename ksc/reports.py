@@ -14,7 +14,7 @@ CONFIDENCE = ("confirmed", "firm", "tentative")
 
 
 def outcome(j) -> str:
-    """What one recorded run says: running | failed | partial | findings | none | done (a tool that reports no findings)."""
+    """What one recorded run says: running | failed | partial | silent | findings | none | done (a tool that reports no findings)."""
     s = j.get("summary") or {}
     s = json.loads(s) if isinstance(s, str) else s
     n = s.get("findings") or s.get("alerts", s.get("findings"))  # Suricata alerts are events, not findings, but still a detection
@@ -22,8 +22,10 @@ def outcome(j) -> str:
         return "running"
     if j["status"] != "success":
         return "partial" if n else "failed"
-    if s.get("incomplete"):
+    if s.get("incomplete") or s.get("truncated"):  # truncated: only the first packets of a capture were read
         return "partial"
+    if s.get("host_count") == 0 or s.get("note"):  # Nmap: nobody answered, or it left no readable result
+        return "silent"
     return "done" if n is None else "findings" if n else "none"
 
 
@@ -52,8 +54,11 @@ def data(project_id: int, lang: str) -> dict:
         card = content.get(f["kb_id"]) if f["kb_id"] else None
         steps = (card or {}).get("steps", {})
         f["analysis"] = {k: i18n.L(steps.get(k), lang) for k in ("understanding", "risk", "remediation", "verification") if steps.get(k)}
-        f["events"] = db.q("SELECT ts, kind, job_id, detail FROM finding_events WHERE finding_id=? ORDER BY id", f["id"])
+        # without the status changes: they hold the login name and notes that were replaced since, and no report shows them
+        f["events"] = db.q("SELECT ts, kind, job_id, detail FROM finding_events WHERE finding_id=? AND kind!='status' ORDER BY id", f["id"])
     jobs = db.q("SELECT id, tool, target, display_cmd, status, exit_code, started, finished FROM jobs WHERE project_id=? ORDER BY id", project_id)
+    for j in jobs:  # the full path of an evidence file names the user of this computer
+        j["display_cmd"] = (j["display_cmd"] or "").replace(str(db.DATA_DIR), "$KSC_DATA")
     sev, sev_open = ({k: sum(1 for f in fs if f["severity"] == k and f["status"] not in closed) for k in findings.SEV_ORDER}
                      for closed in (("false_positive",), findings.CLOSED))
     st = {k: sum(1 for f in fs if f["status"] == k) for k in findings.STATUSES}
@@ -89,8 +94,12 @@ def to_json(d) -> str:
 
 
 def _formula(v):
-    """Titles and evidence come from the scanned server: a spreadsheet must not run them as a formula."""
-    return "'" + v if isinstance(v, str) and v.startswith(("=", "+", "-", "@", "\t", "\r")) else v
+    """Titles and evidence come from the scanned server: a spreadsheet must not run them as a formula. A cell can also start inside
+    the text: some spreadsheets split a CSV file at ';' or a tab, and then the quotes around a line break no longer hold either."""
+    if not isinstance(v, str):
+        return v
+    s = re.sub(r"(^|[;\t\r\n])(?=\s*[=+\-@＝＋－＠])", r"\1'", v)
+    return "'" + s if s.startswith(("\t", "\r")) else s
 
 
 def _fence(s) -> str:

@@ -48,14 +48,14 @@
     {% if c.type == 'port' %}
     <section class="hn-panel card">
       <div class="hn-panel-head card-head">{{ m.icon('server') }}<h3>{{ t('card.seen') }}</h3><span class="spacer"></span><span class="hn-badge badge ok plain">{{ t('real_data') }}</span></div>
-      {% if seen %}<ul style="padding-left:1.1rem;margin:0">{% for s in seen %}<li><a class="mono" href="/assets/{{ s.id }}">{{ s.ip }}</a> {{ s.port }}/{{ s.proto }} <span class="help">{{ s.product }} {{ s.version }}</span></li>{% endfor %}</ul>
+      {% if seen %}<ul style="padding-left:1.1rem;margin:0">{% for s in seen[:ROWS] %}<li><a class="mono" href="/assets/{{ s.id }}">{{ s.ip }}</a> {{ s.port }}/{{ s.proto }} <span class="help">{{ s.product }} {{ s.version }}</span></li>{% endfor %}{% if seen|length > ROWS %}<li class="help">{{ t('findings.shown', n=ROWS, total=seen|length) }}</li>{% endif %}</ul>
       {% else %}<p class="help">{{ t('card.seen.none') }}</p>{% endif %}
     </section>
     {% endif %}
     {% if c.type == 'vuln' %}
     <section class="hn-panel card">
       <div class="hn-panel-head card-head">{{ m.icon('bug') }}<h3>{{ t('card.seen') }}</h3><span class="spacer"></span><span class="hn-badge badge ok plain">{{ t('real_data') }}</span></div>
-      {% if seen %}<ul style="padding-left:1.1rem;margin:0">{% for f in seen %}<li><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a> <span class="mono help">{{ f.target }}</span> {{ m.fstate(f) }}</li>{% endfor %}</ul>
+      {% if seen %}<ul style="padding-left:1.1rem;margin:0">{% for f in seen[:ROWS] %}<li><a href="/findings/{{ f.id }}">{{ ftitle(f) }}</a> <span class="mono help">{{ f.target }}</span> {{ m.fstate(f) }}</li>{% endfor %}{% if seen|length > ROWS %}<li class="help">{{ t('findings.shown', n=ROWS, total=seen|length) }}</li>{% endif %}</ul>
       {% else %}<p class="help">{{ t('card.seen.none_vuln') }}</p>{% endif %}
     </section>
     {% endif %}

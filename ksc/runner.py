@@ -1,6 +1,7 @@
 """Job engine: argv-only execution (no shell), process-group kill on cancel/timeout,
 output size cap, concurrency limit, full history in the jobs table."""
 import json
+import math
 import os
 import shlex
 import signal
@@ -45,22 +46,36 @@ def memory_limit() -> int:
 
 
 def _memory(pgid: int) -> int:
-    """Memory in use by a tool and every process it started (they share the process group)."""
+    """Memory in use by a tool and every process it started (they share the process group), with what was moved out to swap."""
     total = 0
     for d in os.scandir("/proc"):
         if d.name.isdigit():
             try:
                 f = Path(d.path, "stat").read_text().rsplit(")", 1)[1].split()  # the name before it may hold spaces and brackets
+                if int(f[2]) == pgid:
+                    total += 1024 * sum(int(ln.split()[1]) for ln in Path(d.path, "status").read_text().splitlines() if ln.startswith(("VmRSS:", "VmSwap:")))
             except (OSError, IndexError):
                 continue  # ended meanwhile
-            if int(f[2]) == pgid:
-                total += int(f[21]) * os.sysconf("SC_PAGE_SIZE")
     return total
+
+
+def _too_much(pgid: int) -> bool:
+    """Has it passed the limit of one job, or is it a big part of a computer that has almost nothing left? Several jobs run at once."""
+    used, m = _memory(pgid), sysinfo.memory()
+    return used > memory_limit() or used > m["MemTotal"] // 8 and m["MemAvailable"] < m["MemTotal"] // 16
+
+
+def first_to_go(pid: int):
+    """When memory runs out faster than KSC looks, the kernel ends this process and its children, never the server."""
+    try:
+        Path(f"/proc/{pid}/oom_score_adj").write_text("900")
+    except OSError:  # ended already, or a program with rights of its own (nmap): then only _too_much() watches it
+        pass
 
 
 def _over(pgid: int, out: Path, max_mb: int) -> str | None:
     """The limit a running tool has passed, if any."""
-    if _memory(pgid) > memory_limit():
+    if _too_much(pgid):
         return "memory_limit"
     size = 0
     for f in out.rglob("*"):
@@ -73,23 +88,25 @@ def _over(pgid: int, out: Path, max_mb: int) -> str | None:
 
 def trim(summary, total=TOTAL, text=TEXT):
     """What a tool or an imported file reported, in a size that a page can show and without half characters. Lists lose their end;
-    a row and the fields of a summary stay complete. trimmed=True says so on the screen."""
+    a row and the fields of a summary stay complete, because a page takes them apart. trimmed=True says so on the screen."""
     left, cut = total, False
 
-    def walk(v):
+    def walk(v, row=False):
         nonlocal left, cut
         if isinstance(v, str):
             most = min(text, max(left, 200))
             cut = cut or len(v) > most
             v = v[:most].encode("utf-8", "replace").decode()
             left -= len(v)
+        elif isinstance(v, float) and not math.isfinite(v):  # a file may hold 1e999 or NaN. JSON has no such number, and no page could load the result again
+            v = str(v)
         elif isinstance(v, (list, tuple, dict)):
             pairs, out = isinstance(v, dict), []
             for x in v.items() if pairs else v:
-                if len(out) >= ITEMS or left <= 0 and (not pairs or len(out) >= 50):  # up to 50 fields is a row
+                if len(out) >= ITEMS or left <= 0 and (not (pairs or row) or len(out) >= 50):  # up to 50 fields is a row
                     cut = True
                     break
-                out.append((walk(x[0]), walk(x[1])) if pairs else walk(x))
+                out.append((walk(x[0]), walk(x[1])) if pairs else walk(x, not row))
                 left -= 4
             return dict(out) if pairs else out
         return v
@@ -102,8 +119,24 @@ def display(argv: list[str]) -> str:
     return shlex.join(argv)
 
 
+def _born(pid: int) -> str:
+    """What tells this process from a later one with the same number: when it started, and in which run of the machine."""
+    start = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
+    return f"{pid} {start} {Path('/proc/sys/kernel/random/boot_id').read_text().strip()}"
+
+
 def recover():
-    """Jobs left running by a previous process cannot be resumed."""
+    """Jobs left running by a previous process cannot be resumed. Their tools would go on scanning: a server that was killed
+    could not end them, so the next one does."""
+    for note in (db.DATA_DIR / "jobs").glob("*.pid"):
+        try:
+            was = note.read_text()
+            pid = int(was.split()[0])
+            if _born(pid) == was and os.getpgid(pid) == pid:
+                _end_group(pid)
+        except (OSError, ValueError, IndexError):
+            pass  # it ended by itself, or the machine was off
+        note.unlink(missing_ok=True)
     db.run("UPDATE jobs SET status='interrupted', finished=? WHERE status IN ('queued','running')", time.time())
 
 
@@ -165,7 +198,7 @@ def _run_slot(jid, argv, out: Path, pre):
         return
     log = out / "output.txt"
     start = time.time()
-    status, code, err, job, p = "failed", None, None, None, None
+    status, code, err, job, p, note = "failed", None, None, None, None, None
     try:
         lim = limits()
         db.run("UPDATE jobs SET status='running', started=? WHERE id=?", start, jid)
@@ -178,6 +211,13 @@ def _run_slot(jid, argv, out: Path, pre):
             with open(log, "wb") as fh:
                 p = subprocess.Popen(argv, stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                      cwd=out, start_new_session=True, env=_env())
+                first_to_go(p.pid)
+                note = db.DATA_DIR / "jobs" / f"{jid}.pid"
+                try:
+                    note.parent.mkdir(parents=True, exist_ok=True)
+                    note.write_text(_born(p.pid))
+                except (OSError, IndexError):
+                    pass  # it has ended already, or the disk is full: only recover() needs it
                 with _lock:  # registration and the shutdown flag share the lock: no process can slip past shutdown() or cancel()
                     _procs[jid] = p
                     stop = _stopping or jid in _cancelled
@@ -207,6 +247,8 @@ def _run_slot(jid, argv, out: Path, pre):
     finally:
         if p and p.poll() is None:
             _kill(p)
+        if note:
+            note.unlink(missing_ok=True)
         with _lock:
             _procs.pop(jid, None)
     summary = None
@@ -253,14 +295,18 @@ def _env():
 
 
 def _kill(p: subprocess.Popen, now=False):
+    _end_group(p.pid, now, p.poll)  # poll collects the tool itself, so that only running children keep the group alive
+
+
+def _end_group(pgid: int, now=False, poll=lambda: None):
     """Ends the whole group: a child may outlive the tool that started it and keep scanning. now: without time to finish."""
     try:
-        os.killpg(p.pid, signal.SIGTERM)
+        os.killpg(pgid, signal.SIGTERM)
         for _ in range(0 if now else 10):
-            p.poll()  # collects the tool itself, so that only running children keep the group alive
-            os.killpg(p.pid, 0)
+            poll()
+            os.killpg(pgid, 0)
             time.sleep(0.3)
-        os.killpg(p.pid, signal.SIGKILL)
+        os.killpg(pgid, signal.SIGKILL)
     except ProcessLookupError:
         pass
 

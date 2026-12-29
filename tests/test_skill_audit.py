@@ -518,6 +518,7 @@ def started(monkeypatch, tmp_path, capsys, **env):
     monkeypatch.setattr(sys, "argv", ["ksc"])
     monkeypatch.setattr(main.os, "geteuid", lambda: 1000)
     monkeypatch.setattr(main, "single_instance", lambda: None)
+    monkeypatch.setattr(main.auth, "end_all", lambda: seen.update(sessions_ended=True))
     monkeypatch.setattr(main.signal, "signal", lambda *a: None)
     monkeypatch.setattr(main.runner, "shutdown", lambda: None)
     monkeypatch.setattr(main.agent, "shutdown", lambda: None)

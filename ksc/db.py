@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS agent_events (id INTEGER PRIMARY KEY, session_id TEXT
 CREATE TABLE IF NOT EXISTS agent_actions (id INTEGER PRIMARY KEY, session_id TEXT, diag TEXT, tool TEXT, target TEXT, options TEXT, display TEXT,
   reason TEXT, expected TEXT, status TEXT, created REAL, decided REAL, decided_by TEXT, note TEXT, job_id INTEGER);
 CREATE INDEX IF NOT EXISTS findings_target ON findings(project_id, target);
+CREATE INDEX IF NOT EXISTS findings_asset ON findings(asset_id);
 CREATE INDEX IF NOT EXISTS events_finding ON finding_events(finding_id);
 CREATE INDEX IF NOT EXISTS events_job ON finding_events(job_id);
 """

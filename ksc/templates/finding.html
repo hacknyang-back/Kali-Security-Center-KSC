@@ -52,7 +52,8 @@
     <section class="hn-panel card">
       <div class="hn-panel-head card-head">{{ m.icon('layers') }}<h2>{{ L(kb.title) }}</h2><span class="spacer"></span><span class="edu-label">{{ t('rep.analysis') }}</span></div>
       <div class="steps92">
-        {% for k in ['discovery','evidence','understanding','risk','remediation','verification'] if kb.steps[k] %}
+        {% if not kb.steps %}<p>{{ L(kb.summary) }}</p>{% endif %}
+        {% for k in ['discovery','evidence','understanding','risk','remediation','verification'] if kb.steps and kb.steps[k] %}
         <section><h3><small>{{ loop.index }} · {{ k | upper }}</small> {{ t('steps92.' ~ k) }}</h3><p>{{ L(kb.steps[k]) }}</p>
           {% if kb.cmds and kb.cmds[k] %}{% for x in kb.cmds[k] %}{{ m.cmd(x) }}{% endfor %}{% endif %}</section>
         {% endfor %}
@@ -64,10 +65,11 @@
     <section class="hn-panel card">
       <div class="hn-panel-head card-head">{{ m.icon('history') }}<h2>{{ t('finding.timeline') }}</h2></div>
       <div class="hn-table-wrap table-wrap"><table class="hn-table"><thead><tr><th>{{ t('job.time') }}</th><th>{{ t('finding.event') }}</th><th>{{ t('job.tool') }}</th><th>{{ t('audit.detail') }}</th></tr></thead><tbody>
-      {% for e in events %}<tr><td style="white-space:nowrap">{{ fmt_ts(e.ts) }}</td><td>{{ m.event(e.kind) }}</td>
+      {% for e in events[-ROWS:] %}<tr><td style="white-space:nowrap">{{ fmt_ts(e.ts) }}</td><td>{{ m.event(e.kind) }}</td>
         <td>{% if e.job_id %}<a href="/jobs/{{ e.job_id }}">#{{ e.job_id }}</a> {{ e.tool }}{% endif %}</td>
         <td>{% if e.kind == 'status' %}{% if e.detail %}{{ t('fs.' ~ e.detail.from) }} → <b>{{ t('fs.' ~ e.detail.to) }}</b> ({{ e.detail.by }}){% if e.detail.note %}: {{ e.detail.note }}{% endif %}{% else %}{{ t('trail.unreadable') }}{% endif %}{% else %}{{ m.event_why(e.detail) }}{% endif %}</td></tr>{% endfor %}
       </tbody></table></div>
+      {% if events|length > ROWS %}<p class="help">{{ t('events.shown', n=ROWS, total=events|length) }}</p>{% endif %}
     </section>
   </div>
   <div>
@@ -83,7 +85,7 @@
       <p class="help">{{ t('finding.learn.verify') }}</p>
     {% endcall %}
     {% if jobs %}<section class="hn-panel card" style="margin-top:1rem"><div class="hn-panel-head card-head"><h3>{{ t('finding.jobs') }}</h3></div>
-      {% for j in jobs[-5:] %}<p style="margin:.3rem 0"><a href="/jobs/{{ j.id }}">#{{ j.id }}</a> {{ m.status(j.status) }} <span class="help">{{ fmt_ts(j.created) }}</span></p><div class="cmd" style="margin-bottom:.5rem"><code>{{ j.display_cmd }}</code></div>{% endfor %}
+      {% for j in jobs %}<p style="margin:.3rem 0"><a href="/jobs/{{ j.id }}">#{{ j.id }}</a> {{ m.status(j.status) }} <span class="help">{{ fmt_ts(j.created) }}</span></p><div class="cmd" style="margin-bottom:.5rem"><code>{{ j.display_cmd }}</code></div>{% endfor %}
     </section>{% endif %}
   </div>
 </div>
