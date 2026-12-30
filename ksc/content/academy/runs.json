@@ -1,0 +1,378 @@
+[
+ {
+  "id": "11-ksc",
+  "ch": 11,
+  "cmd": "",
+  "kind": "ok",
+  "out": "",
+  "exit": 0,
+  "tool": [
+   "nmap 7.991+dfsg-1kali1",
+   "curl 8.23.0-2",
+   "sslscan 2.1.5-1",
+   "nikto 1:2.6.1-0kali1"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "steps": {
+   "few_ports": {
+    "cmd": "nmap -sT -T3 -p 21,22,23,25,53,80,110,135,139,143,443,445,1433,3306,3389,5432,5900,6379,8080,8443 --reason --stats-every 10s -oX nmap.xml 127.0.0.1",
+    "exit": 0,
+    "keys": {
+     "job": "job.success",
+     "outcome": "cov.done"
+    },
+    "findings": 0,
+    "tool_found": null,
+    "saw_port": false
+   },
+   "open_port": {
+    "cmd": "nmap -sT -T3 -p- --reason --stats-every 10s -oX nmap.xml 127.0.0.1",
+    "exit": 0,
+    "keys": {
+     "job": "job.success",
+     "outcome": "cov.done"
+    },
+    "findings": 0,
+    "tool_found": null,
+    "saw_port": true
+   },
+   "found": {
+    "cmd": "curl -q -sS -k --max-time 15 --max-filesize 2097152 -A 'KSC/1.7.2 (authorized assessment)' -D headers.txt -o body.bin -w '%{json}\\n' http://127.0.0.1:8098/",
+    "exit": 0,
+    "keys": {
+     "job": "job.success",
+     "outcome": "cov.findings",
+     "status": "fs.discovered",
+     "confidence": "conf.confirmed",
+     "event": "ev.created"
+    },
+    "findings": 6,
+    "tool_found": 6
+   },
+   "server_off": {
+    "cmd": "curl -q -sS -k --max-time 15 --max-filesize 2097152 -A 'KSC/1.7.2 (authorized assessment)' -D headers.txt -o body.bin -w '%{json}\\n' http://127.0.0.1:8098/",
+    "exit": 7,
+    "keys": {
+     "job": "job.failed",
+     "outcome": "cov.failed",
+     "error": "evr.no_response",
+     "status": "fs.resolved",
+     "confidence": "conf.confirmed",
+     "event": "ev.not_verified",
+     "why": "evr.no_response"
+    },
+    "findings": 6,
+    "tool_found": null
+   },
+   "other_scope": {
+    "cmd": "curl -q -sS -k --max-time 15 --max-filesize 2097152 -A 'KSC/1.7.2 (authorized assessment)' -D headers.txt -o body.bin -w '%{json}\\n' http://127.0.0.1:8098/help",
+    "exit": 0,
+    "keys": {
+     "job": "job.success",
+     "outcome": "cov.findings",
+     "status": "fs.resolved",
+     "confidence": "conf.confirmed",
+     "event": "ev.not_detected",
+     "why": "evr.scope_differs"
+    },
+    "findings": 6,
+    "tool_found": 5
+   },
+   "service_broken": {
+    "cmd": "curl -q -sS -k --max-time 15 --max-filesize 2097152 -A 'KSC/1.7.2 (authorized assessment)' -D headers.txt -o body.bin -w '%{json}\\n' http://127.0.0.1:8098/",
+    "exit": 0,
+    "keys": {
+     "job": "job.success",
+     "outcome": "cov.findings",
+     "status": "fs.resolved",
+     "confidence": "conf.confirmed",
+     "event": "ev.not_detected",
+     "why": "evr.scope_differs"
+    },
+    "findings": 6,
+    "tool_found": 4
+   },
+   "retested": {
+    "cmd": "curl -q -sS -k --max-time 15 --max-filesize 2097152 -A 'KSC/1.7.2 (authorized assessment)' -D headers.txt -o body.bin -w '%{json}\\n' http://127.0.0.1:8098/",
+    "exit": 0,
+    "keys": {
+     "job": "job.success",
+     "outcome": "cov.findings",
+     "status": "fs.reverified",
+     "confidence": "conf.confirmed",
+     "event": "ev.reverified"
+    },
+    "findings": 6,
+    "tool_found": 5
+   },
+   "came_back": {
+    "cmd": "curl -q -sS -k --max-time 15 --max-filesize 2097152 -A 'KSC/1.7.2 (authorized assessment)' -D headers.txt -o body.bin -w '%{json}\\n' http://127.0.0.1:8098/",
+    "exit": 0,
+    "keys": {
+     "job": "job.success",
+     "outcome": "cov.findings",
+     "status": "fs.needs_review",
+     "confidence": "conf.confirmed",
+     "event": "ev.seen"
+    },
+    "findings": 6,
+    "tool_found": 6
+   },
+   "tool_failed": {
+    "cmd": "sslscan --no-colour --xml=sslscan.xml --sni-name=127.0.0.1 127.0.0.1:8098",
+    "exit": 0,
+    "keys": {
+     "job": "job.failed",
+     "outcome": "cov.failed",
+     "error": "evr.no_tls"
+    },
+    "findings": 6,
+    "tool_found": null
+   },
+   "old_banner": {
+    "cmd": "nikto -h http://127.0.0.1:8098/ -Format json -o nikto.json -Tuning 123be -maxtime 5m -nointeractive -ask no -nocheck -useragent 'KSC/1.7.2 (authorized assessment)'",
+    "exit": 0,
+    "keys": {
+     "job": "job.success",
+     "outcome": "cov.findings"
+    },
+    "findings": 18,
+    "tool_found": 14,
+    "finding": {
+     "rule_id": "nikto-600050:/",
+     "title": "Apache/2.4.49 appears to be outdated (current is at least 2.4.68).",
+     "status": "suspected",
+     "confidence": "tentative",
+     "evidence": "HEAD /\nApache/2.4.49 appears to be outdated (current is at least 2.4.68)."
+    }
+   }
+  },
+  "varies": true
+ },
+ {
+  "id": "11-banner",
+  "ch": 11,
+  "cmd": "nmap -sT -sV -n -p 8098 127.0.0.1",
+  "kind": "ok",
+  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:02 +0000\nNmap scan report for 127.0.0.1\nHost is up (0.000010s latency).\n\nPORT     STATE SERVICE VERSION\n8098/tcp open  http    Apache httpd 2.4.49 ((Unix))\n\nService detection performed. Please report any incorrect results at https://nmap.org/submit/ .\nNmap done: 1 IP address (1 host up) scanned in 6.17 seconds",
+  "exit": 0,
+  "tool": [
+   "nmap 7.991+dfsg-1kali1"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "11-off-curl",
+  "ch": 11,
+  "cmd": "curl -sS http://127.0.0.1:8098/",
+  "kind": "fail",
+  "out": "curl: (7) Failed to connect to 127.0.0.1:8098 after 0 ms: Could not connect to server",
+  "exit": 7,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-sqli-weak",
+  "ch": 12,
+  "cmd": "curl -s -G --data-urlencode \"name=x' OR '1'='1\" 'http://127.0.0.1:8099/weak/search'",
+  "kind": "ok",
+  "out": "1 apple\n2 pear\n3 unreleased-item",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-sqli-fixed",
+  "ch": 12,
+  "cmd": "curl -s -G --data-urlencode \"name=x' OR '1'='1\" 'http://127.0.0.1:8099/fixed/search'",
+  "kind": "ok",
+  "out": "0 rows",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-xss-weak",
+  "ch": 12,
+  "cmd": "curl -s -G --data-urlencode 'name=<script>alert(1)</script>' 'http://127.0.0.1:8099/weak/hello'",
+  "kind": "ok",
+  "out": "<p>Hello, <script>alert(1)</script></p>",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-xss-fixed",
+  "ch": 12,
+  "cmd": "curl -s -G --data-urlencode 'name=<script>alert(1)</script>' 'http://127.0.0.1:8099/fixed/hello'",
+  "kind": "ok",
+  "out": "<p>Hello, &lt;script&gt;alert(1)&lt;/script&gt;</p>",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-idor-weak",
+  "ch": 12,
+  "cmd": "curl -s -b sid=alice-session 'http://127.0.0.1:8099/weak/order?id=2'",
+  "kind": "ok",
+  "out": "order 2 owner=bob item=medicine",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-idor-fixed",
+  "ch": 12,
+  "cmd": "curl -s -b sid=alice-session 'http://127.0.0.1:8099/fixed/order?id=2'",
+  "kind": "ok",
+  "out": "no such order",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-path-weak",
+  "ch": 12,
+  "cmd": "curl -s 'http://127.0.0.1:8099/weak/file?name=../secret.txt'",
+  "kind": "ok",
+  "out": "db_password = made-up-value",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-path-fixed",
+  "ch": 12,
+  "cmd": "curl -s 'http://127.0.0.1:8099/fixed/file?name=../secret.txt'",
+  "kind": "ok",
+  "out": "not allowed",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-csrf-weak",
+  "ch": 12,
+  "cmd": "curl -s -b sid=alice-session -d email=other@example.com 'http://127.0.0.1:8099/weak/email'",
+  "kind": "ok",
+  "out": "email is now other@example.com",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-csrf-fixed",
+  "ch": 12,
+  "cmd": "curl -s -b sid=alice-session -d email=other@example.com 'http://127.0.0.1:8099/fixed/email'",
+  "kind": "ok",
+  "out": "missing or wrong CSRF token",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-cookie-weak",
+  "ch": 12,
+  "cmd": "curl -s -D - -o /dev/null 'http://127.0.0.1:8099/weak/login'",
+  "kind": "ok",
+  "out": "HTTP/1.0 200 OK\nServer: AcademyLab/1\nDate: Wed, 30 Dec 2026 23:02:27 GMT\nContent-Type: text/plain; charset=utf-8\nContent-Length: 10\nSet-Cookie: sid=84l-2Q2Z7lHgGAbo38SPIQ; Path=/",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "12-cookie-fixed",
+  "ch": 12,
+  "cmd": "curl -s -D - -o /dev/null 'http://127.0.0.1:8099/fixed/login'",
+  "kind": "ok",
+  "out": "HTTP/1.0 200 OK\nServer: AcademyLab/1\nDate: Wed, 30 Dec 2026 23:02:27 GMT\nContent-Type: text/plain; charset=utf-8\nContent-Length: 10\nSet-Cookie: sid=rh9LrBASPmJly5W0tmL7fA; Path=/; HttpOnly; Secure; SameSite=Strict",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "12-error-weak",
+  "ch": 12,
+  "cmd": "curl -s 'http://127.0.0.1:8099/weak/divide?by=0'",
+  "kind": "ok",
+  "out": "ZeroDivisionError: division by zero\n  in academy_lab.py, database=:memory:, user=lab",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-error-fixed",
+  "ch": 12,
+  "cmd": "curl -s 'http://127.0.0.1:8099/fixed/divide?by=0'",
+  "kind": "ok",
+  "out": "Something went wrong. Reference: E-1001",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "12-headers",
+  "ch": 12,
+  "cmd": "curl -s -D - -o /dev/null http://127.0.0.1:8098/",
+  "kind": "ok",
+  "out": "HTTP/1.0 200 OK\nServer: Apache/2.4.49 (Unix)\nDate: Wed, 30 Dec 2026 23:02:29 GMT\nContent-Type: text/html\nContent-Length: 92",
+  "exit": 0,
+  "tool": [
+   "curl 8.23.0-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ }
+]
