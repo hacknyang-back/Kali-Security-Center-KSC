@@ -1,0 +1,769 @@
+{
+ "why": {
+  "ko": "점검에서 나온 것을 모두 '취약점'이라고 부르면 무엇부터 고칠지 정할 수 없습니다. 열린 포트는 사실이고, 취약점은 약한 곳이고, 위험은 그것이 우리에게 끼칠 일입니다. 만들기 전에 위험을 찾으면 더 싸게 고칩니다.",
+  "en": "If everything found is called a vulnerability, nothing can be put in order. An open port is a fact, a vulnerability is a weak spot, and a risk is what it could do to us. Looking for risk before building costs less than fixing later."
+ },
+ "viz": [
+  "risk",
+  "dfd"
+ ],
+ "blocks": [
+  {
+   "t": "table",
+   "h": {
+    "ko": "고객 DB 하나로 보는 말들",
+    "en": "The words, with one customer database"
+   },
+   "head": [
+    {
+     "ko": "말",
+     "en": "Word"
+    },
+    {
+     "ko": "뜻",
+     "en": "Meaning"
+    },
+    {
+     "ko": "예",
+     "en": "Example"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "자산 (Asset)",
+      "en": "Asset"
+     },
+     {
+      "ko": "지킬 것",
+      "en": "What we protect"
+     },
+     {
+      "ko": "고객 DB",
+      "en": "The customer DB"
+     }
+    ],
+    [
+     {
+      "ko": "위협 (Threat)",
+      "en": "Threat"
+     },
+     {
+      "ko": "해를 끼칠 수 있는 일",
+      "en": "Something that could cause harm"
+     },
+     {
+      "ko": "계정 탈취",
+      "en": "Account takeover"
+     }
+    ],
+    [
+     {
+      "ko": "위협 행위자 (Threat Actor)",
+      "en": "Threat actor"
+     },
+     {
+      "ko": "그 일을 하는 쪽",
+      "en": "Who does it"
+     },
+     {
+      "ko": "돈을 노리는 범죄 집단, 화난 내부자",
+      "en": "A criminal group, an angry insider"
+     }
+    ],
+    [
+     {
+      "ko": "취약점 (Vulnerability)",
+      "en": "Vulnerability"
+     },
+     {
+      "ko": "위협이 이용할 수 있는 약한 곳",
+      "en": "A weak spot a threat can use"
+     },
+     {
+      "ko": "약한 인증 정책",
+      "en": "A weak sign-in policy"
+     }
+    ],
+    [
+     {
+      "ko": "약점의 종류 (Weakness)",
+      "en": "Weakness"
+     },
+     {
+      "ko": "취약점을 만드는 실수의 종류. CWE가 분류한다",
+      "en": "The kind of mistake behind it, listed in CWE"
+     },
+     {
+      "ko": "CWE-307 로그인 시도 제한 없음",
+      "en": "CWE-307, no limit on login attempts"
+     }
+    ],
+    [
+     {
+      "ko": "노출 (Exposure)",
+      "en": "Exposure"
+     },
+     {
+      "ko": "닿을 수 있게 드러나 있음",
+      "en": "It can be reached"
+     },
+     {
+      "ko": "인터넷에 공개된 DB 포트",
+      "en": "A database port open to the internet"
+     }
+    ],
+    [
+     {
+      "ko": "공격 표면 (Attack Surface)",
+      "en": "Attack surface"
+     },
+     {
+      "ko": "닿을 수 있는 곳을 모두 합친 것",
+      "en": "All points that can be reached"
+     },
+     {
+      "ko": "열린 포트, 웹 주소, API, 계정",
+      "en": "Open ports, web addresses, APIs, accounts"
+     }
+    ],
+    [
+     {
+      "ko": "발생 가능성 (Likelihood)",
+      "en": "Likelihood"
+     },
+     {
+      "ko": "얼마나 일어날 만한가",
+      "en": "How likely it is"
+     },
+     {
+      "ko": "공개된 포트에 로그인 시도가 매일 온다",
+      "en": "Login attempts arrive every day"
+     }
+    ],
+    [
+     {
+      "ko": "영향 (Impact)",
+      "en": "Impact"
+     },
+     {
+      "ko": "일어나면 얼마나 큰가",
+      "en": "How bad it would be"
+     },
+     {
+      "ko": "개인정보 유출",
+      "en": "A leak of personal data"
+     }
+    ],
+    [
+     {
+      "ko": "위험 (Risk)",
+      "en": "Risk"
+     },
+     {
+      "ko": "가능성과 영향을 함께 본 판단",
+      "en": "A judgement from both"
+     },
+     {
+      "ko": "높음: 지금 고친다",
+      "en": "High: fix now"
+     }
+    ],
+    [
+     {
+      "ko": "보호 조치 (Security Control)",
+      "en": "Security control"
+     },
+     {
+      "ko": "위험을 줄이는 일",
+      "en": "What lowers the risk"
+     },
+     {
+      "ko": "MFA, 방화벽, 최소 권한",
+      "en": "MFA, firewall, least privilege"
+     }
+    ],
+    [
+     {
+      "ko": "잔여 위험 (Residual Risk)",
+      "en": "Residual risk"
+     },
+     {
+      "ko": "조치한 뒤에도 남는 위험",
+      "en": "What remains afterwards"
+     },
+     {
+      "ko": "MFA를 쓰는 관리자가 속아 넘어감",
+      "en": "An admin with MFA is still tricked"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "같은 DB, 다른 노출. 같은 SSH, 다른 정책",
+    "en": "Same database, different exposure. Same SSH, different policy"
+   },
+   "items": [
+    {
+     "run": "03-listen-local",
+     "does": {
+      "ko": "접속을 기다리는 프로그램의 주소와 포트를 봅니다.",
+      "en": "Lists the addresses and ports that accept connections."
+     },
+     "says": {
+      "ko": "`127.0.0.1:3306`은 다른 컴퓨터에서 닿지 않습니다.",
+      "en": "`127.0.0.1:3306` cannot be reached from other computers."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "이 컴퓨터에서만 받는 DB",
+      "en": "A database that only listens locally"
+     },
+     "opts": [
+      [
+       "-l",
+       {
+        "ko": "기다리는 것만",
+        "en": "listening only"
+       }
+      ],
+      [
+       "-t",
+       {
+        "ko": "TCP만",
+        "en": "TCP only"
+       }
+      ],
+      [
+       "-n",
+       {
+        "ko": "숫자로",
+        "en": "numbers, no names"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "03-listen-all",
+     "does": {
+      "ko": "설정을 바꾼 뒤 같은 명령을 돌립니다.",
+      "en": "The same command after a settings change."
+     },
+     "says": {
+      "ko": "`0.0.0.0:3306`은 방화벽이 막지 않으면 누구나 닿습니다. 노출이 커졌습니다. 뚫렸다는 뜻은 아닙니다.",
+      "en": "`0.0.0.0:3306` can be reached by anyone unless a firewall stops it. The exposure grew; nothing is broken into yet."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "모든 주소에서 받는 DB",
+      "en": "A database that listens everywhere"
+     }
+    },
+    {
+     "run": "03-sshd-weak",
+     "does": {
+      "ko": "SSH 서버가 실제로 쓸 설정을 풀어서 보여 줍니다.",
+      "en": "Shows the settings the SSH server would really use."
+     },
+     "says": {
+      "ko": "비밀번호를 계속 시도할 수 있습니다. 약한 인증 정책입니다.",
+      "en": "Passwords can be guessed again and again: a weak sign-in policy."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "비밀번호로 로그인되는 SSH",
+      "en": "SSH that accepts passwords"
+     },
+     "opts": [
+      [
+       "-T",
+       {
+        "ko": "설정을 시험하고 최종 값을 보인다",
+        "en": "test and print the final values"
+       }
+      ],
+      [
+       "-f",
+       {
+        "ko": "이 설정 파일을 쓴다",
+        "en": "use this file"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "03-sshd-fixed",
+     "does": {
+      "ko": "설정 한 줄을 바꾼 뒤 같은 명령을 돌립니다.",
+      "en": "The same command after one line changed."
+     },
+     "says": {
+      "ko": "포트는 그대로 열려 있지만 비밀번호로는 못 들어옵니다. 노출이 같아도 위험은 줄었습니다.",
+      "en": "The port is still open, but passwords no longer work. Same exposure, less risk."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "키로만 로그인되는 SSH",
+      "en": "SSH that accepts keys only"
+     }
+    }
+   ],
+   "intro": {
+    "ko": "다른 컴퓨터와 이어지지 않은 따로 만든 네트워크 공간에서 했습니다.",
+    "en": "Done in a separate network space that is not connected to any other computer."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "다섯 서버, 다섯 판단",
+    "en": "Five servers, five judgements"
+   },
+   "head": [
+    {
+     "ko": "본 것",
+     "en": "What was seen"
+    },
+    {
+     "ko": "무엇인가",
+     "en": "What it is"
+    },
+    {
+     "ko": "할 일",
+     "en": "What to do"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "SSH 포트가 열려 있다",
+      "en": "The SSH port is open"
+     },
+     {
+      "ko": "사실. 아직 판단할 수 없다",
+      "en": "A fact; no judgement yet"
+     },
+     {
+      "ko": "왜 열었는지, 누가 닿는지 확인",
+      "en": "Ask why, and who can reach it"
+     }
+    ],
+    [
+     {
+      "ko": "관리자 PC에서만 닿는 SSH",
+      "en": "SSH reachable only from the admin PC"
+     },
+     {
+      "ko": "이유가 있는 노출",
+      "en": "Exposure with a reason"
+     },
+     {
+      "ko": "그대로 둔다. 이유와 담당자를 적는다",
+      "en": "Keep it; note the reason and owner"
+     }
+    ],
+    [
+     {
+      "ko": "인터넷에서 닿는 관리 화면",
+      "en": "An admin page reachable from the internet"
+     },
+     {
+      "ko": "이유 없는 노출",
+      "en": "Exposure without a reason"
+     },
+     {
+      "ko": "안쪽에서만 닿게 줄인다",
+      "en": "Limit it to the inside"
+     }
+    ],
+    [
+     {
+      "ko": "비밀번호 4자, 시도 제한 없음",
+      "en": "4-character passwords, no attempt limit"
+     },
+     {
+      "ko": "취약점(인증 정책)",
+      "en": "A vulnerability (sign-in policy)"
+     },
+     {
+      "ko": "길이와 제한을 정하고 MFA",
+      "en": "Set length and limits, add MFA"
+     }
+    ],
+    [
+     {
+      "ko": "결함이 확인된 버전이고 패치 없음",
+      "en": "A version with a confirmed flaw, no patch"
+     },
+     {
+      "ko": "취약점. 노출과 자산에 따라 위험이 달라진다",
+      "en": "A vulnerability; the risk depends on exposure and asset"
+     },
+     {
+      "ko": "패치하고 같은 조건으로 다시 확인",
+      "en": "Patch, then check again the same way"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "list",
+   "fold": true,
+   "h": {
+    "ko": "위험을 숫자 하나로 정할 수 없는 까닭",
+    "en": "Why one number cannot give the risk"
+   },
+   "intro": {
+    "ko": "'위험 = 가능성 × 영향'은 생각하는 순서로 씁니다. 계산기로 쓰면 틀립니다.",
+    "en": "'Risk = likelihood x impact' is a way to think, not a calculator."
+   },
+   "items": [
+    {
+     "ko": "가능성 3과 영향 4는 자로 잰 값이 아니라 사람이 매긴 등급입니다. 곱한 12에 정확한 뜻은 없습니다.",
+     "en": "Likelihood 3 and impact 4 are ranks given by people, not measurements. The product 12 has no exact meaning."
+    },
+    {
+     "ko": "같은 취약점도 병원과 블로그에서 영향이 다릅니다.",
+     "en": "The same flaw means different things for a hospital and a blog."
+    },
+    {
+     "ko": "그래서 등급과 함께 까닭을 한 줄 적습니다: \"인터넷에서 닿고, 고객 정보가 있고, 패치가 있다. 높음.\"",
+     "en": "So write one line of reasons with the rank: \"Reachable from the internet, holds customer data, a patch exists. High.\""
+    }
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "위협 모델링: 만들기 전에 묻는 네 가지",
+    "en": "Threat modelling: four questions before building"
+   },
+   "head": [
+    {
+     "ko": "질문",
+     "en": "Question"
+    },
+    {
+     "ko": "작은 웹 서비스에서",
+     "en": "For a small web service"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "무엇을 만드나?",
+      "en": "What are we working on?"
+     },
+     {
+      "ko": "브라우저 → 웹 → DB. 로그인과 주문이 있다. 신뢰 경계는 브라우저와 웹 사이, 웹과 DB 사이",
+      "en": "Browser, web server, database, with sign-in and orders. Trust boundaries: browser/web and web/database"
+     }
+    ],
+    [
+     {
+      "ko": "무엇이 잘못될 수 있나?",
+      "en": "What can go wrong?"
+     },
+     {
+      "ko": "남의 주문 보기, 입력으로 SQL 바꾸기, DB에 바로 접속하기",
+      "en": "Reading others' orders, changing SQL through input, connecting straight to the database"
+     }
+    ],
+    [
+     {
+      "ko": "무엇을 할 것인가?",
+      "en": "What are we going to do about it?"
+     },
+     {
+      "ko": "주문마다 주인 확인, 매개변수 쿼리, DB는 웹에서만 접속",
+      "en": "Check the owner of each order, use parameterised queries, let only the web server reach the database"
+     }
+    ],
+    [
+     {
+      "ko": "잘했나?",
+      "en": "Did we do a good enough job?"
+     },
+     {
+      "ko": "정한 것마다 시험을 하나씩 만든다. 구조가 바뀌면 다시 그린다",
+      "en": "Write one test for each decision; redraw when the design changes"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "검사는 만든 뒤에 찾고, 위협 모델링은 만들기 전에 찾습니다. 둘 다 필요합니다.",
+    "en": "Scanning looks after building; threat modelling looks before. You need both."
+   }
+  }
+ ],
+ "more": [
+  {
+   "t": "table",
+   "h": {
+    "ko": "STRIDE: '무엇이 잘못될 수 있나'를 빠뜨리지 않는 목록",
+    "en": "STRIDE: a list so that nothing is missed"
+   },
+   "head": [
+    {
+     "ko": "글자",
+     "en": "Letter"
+    },
+    {
+     "ko": "뜻",
+     "en": "Meaning"
+    },
+    {
+     "ko": "깨지는 것",
+     "en": "What it breaks"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "S Spoofing",
+      "en": "S Spoofing"
+     },
+     {
+      "ko": "다른 사람인 척",
+      "en": "Pretending to be someone else"
+     },
+     {
+      "ko": "인증",
+      "en": "Authentication"
+     }
+    ],
+    [
+     {
+      "ko": "T Tampering",
+      "en": "T Tampering"
+     },
+     {
+      "ko": "값을 바꿈",
+      "en": "Changing data"
+     },
+     {
+      "ko": "무결성",
+      "en": "Integrity"
+     }
+    ],
+    [
+     {
+      "ko": "R Repudiation",
+      "en": "R Repudiation"
+     },
+     {
+      "ko": "안 했다고 함",
+      "en": "Denying an action"
+     },
+     {
+      "ko": "부인 방지",
+      "en": "Non-repudiation"
+     }
+    ],
+    [
+     {
+      "ko": "I Information disclosure",
+      "en": "I Information disclosure"
+     },
+     {
+      "ko": "정보가 샘",
+      "en": "Leaking information"
+     },
+     {
+      "ko": "기밀성",
+      "en": "Confidentiality"
+     }
+    ],
+    [
+     {
+      "ko": "D Denial of service",
+      "en": "D Denial of service"
+     },
+     {
+      "ko": "못 쓰게 함",
+      "en": "Making it unusable"
+     },
+     {
+      "ko": "가용성",
+      "en": "Availability"
+     }
+    ],
+    [
+     {
+      "ko": "E Elevation of privilege",
+      "en": "E Elevation of privilege"
+     },
+     {
+      "ko": "없는 권한을 얻음",
+      "en": "Gaining rights"
+     },
+     {
+      "ko": "인가",
+      "en": "Authorization"
+     }
+    ]
+   ]
+  }
+ ],
+ "mistake": {
+  "ko": "Nmap에서 `open`이 나온 포트를 그대로 취약점 목록에 넣는 것입니다. 웹서버의 443은 열려 있어야 합니다. '열려 있다, 그런데 열려 있을 까닭이 없다'까지 확인해야 문제가 됩니다.",
+  "en": "Copying every `open` port from Nmap into the list of vulnerabilities. A web server's 443 must be open. It becomes a problem only when it is open without a reason."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "서버 A는 CVSS 9.8인 취약점이 있지만 인터넷과 끊긴 시험용입니다. 서버 B는 7.5이고 인터넷에서 닿으며 고객 DB가 있습니다. 무엇부터 고칩니까?",
+    "en": "Server A has a CVSS 9.8 flaw but is an isolated test machine. Server B has a 7.5, faces the internet and holds the customer DB. Which first?"
+   },
+   "choices": [
+    {
+     "ko": "A. 점수가 높다",
+     "en": "A, the score is higher"
+    },
+    {
+     "ko": "B. 닿을 수 있고 걸린 것이 크다",
+     "en": "B, it can be reached and more is at stake"
+    },
+    {
+     "ko": "둘 다 그대로 둔다",
+     "en": "Leave both"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "CVSS는 기술적 심각도입니다. 노출과 자산을 더하면 B의 위험이 큽니다. A도 까닭과 날짜를 적고 이어서 고칩니다.",
+    "en": "CVSS is technical severity. With exposure and asset added, B is the greater risk. A follows, with a reason and a date."
+   }
+  },
+  {
+   "q": {
+    "ko": "`ss -ltn`에 `127.0.0.1:3306`이 있습니다. 보고서에 무엇이라고 씁니까?",
+    "en": "`ss -ltn` shows `127.0.0.1:3306`. What do you report?"
+   },
+   "choices": [
+    {
+     "ko": "DB가 인터넷에 노출됨",
+     "en": "The database is exposed to the internet"
+    },
+    {
+     "ko": "DB가 이 컴퓨터 안에서만 접속을 받음",
+     "en": "The database accepts connections from this computer only"
+    },
+    {
+     "ko": "DB가 해킹됨",
+     "en": "The database was hacked"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "`127.0.0.1`은 자기 자신입니다. `0.0.0.0`이면 모든 주소에서 받습니다.",
+    "en": "`127.0.0.1` is the computer itself. `0.0.0.0` means every address."
+   },
+   "proof": "03-listen-local"
+  },
+  {
+   "q": {
+    "ko": "새 기능을 설계하는 회의입니다. 스캐너를 돌릴 서버가 아직 없습니다. 보안에서 할 수 있는 일은?",
+    "en": "A new feature is being designed and there is no server to scan yet. What can security do?"
+   },
+   "choices": [
+    {
+     "ko": "만들 때까지 기다린다",
+     "en": "Wait until it is built"
+    },
+    {
+     "ko": "흐름을 그리고 신뢰 경계마다 무엇이 잘못될 수 있는지 묻는다",
+     "en": "Draw the data flow and ask at each trust boundary what can go wrong"
+    },
+    {
+     "ko": "보안 제품을 먼저 산다",
+     "en": "Buy a product first"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "위협 모델링입니다. 그림 한 장과 네 가지 질문이면 시작할 수 있습니다.",
+    "en": "That is threat modelling: one drawing and four questions are enough to start."
+   }
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"취약점과 위험은 어떻게 다릅니까?\"",
+    "en": "\"What is the difference between a vulnerability and a risk?\""
+   },
+   "a": {
+    "ko": "취약점은 약한 곳이고, 위험은 그것이 우리에게 끼칠 일에 대한 판단입니다. 같은 취약점이라도 인터넷에서 닿고 고객 정보가 있으면 위험이 높고, 격리된 시험 서버면 낮습니다. 그래서 점수만 보지 않고 노출, 자산, 이미 있는 보호 조치를 함께 봅니다.",
+    "en": "A vulnerability is a weak spot; a risk is a judgement of what it could do to us. The same flaw is high risk on an internet-facing server with customer data and low risk on an isolated test machine. So I look at exposure, asset and existing controls, not only the score."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/assets",
+   "label": {
+    "ko": "자산",
+    "en": "Assets"
+   },
+   "what": {
+    "ko": "찾은 서버와 서비스를 자산으로 봅니다.",
+    "en": "See discovered servers and services as assets."
+   }
+  },
+  {
+   "href": "/vulns",
+   "label": {
+    "ko": "취약점 분석",
+    "en": "Vulnerabilities"
+   },
+   "what": {
+    "ko": "발견의 심각도와 신뢰도를 나눠 봅니다.",
+    "en": "See severity and confidence separately."
+   }
+  }
+ ],
+ "cards": [
+  "concept-open-port",
+  "port-ssh",
+  "vuln-db-exposed",
+  "vuln-default-creds"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "NIST 용어집: 위험, 위협, 취약점",
+    "en": "NIST glossary: risk, threat, vulnerability"
+   },
+   "url": "https://csrc.nist.gov/glossary/term/risk",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "위협 모델링 선언: 네 가지 질문",
+    "en": "Threat Modeling Manifesto: the four questions"
+   },
+   "url": "https://www.threatmodelingmanifesto.org/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: 위협 모델링",
+    "en": "OWASP: threat modeling"
+   },
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Microsoft: STRIDE",
+    "en": "Microsoft: STRIDE"
+   },
+   "url": "https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats",
+   "read": "2026-12-31"
+  }
+ ]
+}
