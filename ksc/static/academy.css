@@ -78,6 +78,7 @@ a.ac-item:hover { border-color: var(--primary); }
 .ac-talk summary .ac-mark, .ac-talk summary .help { display: block; margin: 0 0 .2rem; }
 .ac-talk p { margin-top: .6rem; }
 .ac-nav { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: space-between; margin: 1.2rem 0; }
+.ac-nav .btn { max-width: 100%; height: auto; white-space: normal; text-align: start; padding-block: .55rem; line-height: 1.4; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .ac-dialog { width: min(96vw, 1500px); max-height: 96vh; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: inherit; padding: 1.2rem; }

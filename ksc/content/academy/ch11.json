@@ -532,6 +532,34 @@
    "rows": [
     [
      {
+      "ko": "오탐(False Positive)",
+      "en": "False positive"
+     },
+     {
+      "ko": "미탐(False Negative)",
+      "en": "False negative"
+     },
+     {
+      "ko": "없는 문제를 있다고 한 것과, 있는 문제를 놓친 것. 미탐은 화면에 나오지 않아 더 위험하다.",
+      "en": "Reporting a problem that is not there, and missing one that is. A miss never shows on the screen, so it is the more dangerous one."
+     }
+    ],
+    [
+     {
+      "ko": "정탐(True Positive)",
+      "en": "True positive"
+     },
+     {
+      "ko": "정상 판정(True Negative)",
+      "en": "True negative"
+     },
+     {
+      "ko": "진짜 문제를 찾은 것과, 문제가 없는데 조용한 것. '조용함'은 미탐일 수도 있어 범위를 함께 본다.",
+      "en": "Finding a real problem, and staying silent when there is none. Silence can also be a miss, so check the scope."
+     }
+    ],
+    [
+     {
       "ko": "위험도(Severity)",
       "en": "Severity"
      },

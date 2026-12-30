@@ -39,16 +39,17 @@ STATIC = ["/", "/projects", "/assets", "/discovery", "/jobs", "/vulns", "/web", 
           "/tools/rockyou", "/tools/pingcastle", "/tools/volatility3", "/tools/metasploit", "/tools/urlscan", "/tools/whatsmyname",
           "/tools/compare/nmap-netdiscover", "/tools/compare/burp-zap",
           "/learn", "/learn/port-ssh", "/learn/tool-nmap", "/learn/concept-hash", "/learn/concept-tls", "/learn/concept-dns", "/learn/concept-ip",
-          "/learn/vuln-cookie-flags", "/learn/tool-urlscan", "/learn/tool-whatsmyname", "/learn/tool-forensically"]
+          "/learn/vuln-cookie-flags", "/learn/tool-urlscan", "/learn/tool-whatsmyname", "/learn/tool-forensically",
+          "/academy", *(f"/academy/ch{n:02}" for n in range(1, 20))]
 MAIN = ["/", "/discovery", "/vulns", "/web", "/assets", "/jobs", "/remediation", "/reports", "/easy", "/tools", "/tools?q=osint",
-        "/tools/urlscan", "/learn", "/learn/port-ssh", "/projects", "/ai", "/trust", "/about", "/settings"]
+        "/tools/urlscan", "/learn", "/learn/port-ssh", "/academy", "/academy/ch11", "/academy/ch12", "/projects", "/ai", "/trust", "/about", "/settings"]
 COMBOS = [("classic", w, theme, lang) for w in (1440, 768, 390) for theme in ("light", "dark") for lang in ("ko", "en")]
 COMBOS += [(d, w, theme, lang) for d in ("ember", "arena", "dense") for w in (1440, 768, 390) for theme, lang in (("light", "ko"), ("dark", "en"))]
 if "--design" in sys.argv:
     COMBOS = [c for c in COMBOS if c[0] == sys.argv[sys.argv.index("--design") + 1]]
 HEIGHT = {1440: 900, 768: 1024, 390: 844}
 
-OPEN_JS = "document.querySelectorAll('details.rt-more').forEach(d => d.open = true)"
+OPEN_JS = "document.querySelectorAll('details.rt-more, details.ac-fold').forEach(d => d.open = true)"
 LAYOUT_JS = """() => {
   const bad = [];
   const skip = el => el.closest('.table-wrap, pre, .cmd, svg, .stepper, details:not([open]), .rt-featured, .term');
