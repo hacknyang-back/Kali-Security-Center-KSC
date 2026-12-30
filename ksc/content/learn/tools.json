@@ -1420,8 +1420,8 @@
   ],
   "nyang": "learn",
   "title": {
-   "ko": "Forensically — 사진 속 흔적을 돋보기로 보기",
-   "en": "Forensically — a magnifying glass for photos"
+   "ko": "Forensically — 사진을 고친 흔적 찾기",
+   "en": "Forensically — looking for traces of editing in photos"
   },
   "summary": {
    "ko": "사진을 서버로 보내지 않고 브라우저에서 분석합니다. 도구는 '이상한 부분'을 보여 줄 뿐, 조작 여부를 판정하지 않습니다.",

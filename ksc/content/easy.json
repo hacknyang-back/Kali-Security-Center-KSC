@@ -11,8 +11,8 @@
    "en": "Network exploration"
   },
   "tagline": {
-   "ko": "실습망에 어떤 장비가 살고 있고, 어떤 문이 열려 있는지 찾아봐요.",
-   "en": "Find out which devices live on your lab network and which doors are open."
+   "ko": "실습망에서 어떤 장비가 켜져 있고, 어떤 서비스가 열려 있는지 찾아봐요.",
+   "en": "Find out which devices are on in your lab network and which services are open."
   },
   "learn": [
    "concept-tcp-udp",
@@ -587,8 +587,8 @@
     "id": "intro",
     "kind": "learn",
     "title": {
-     "ko": "패킷은 봉투 속 봉투",
-     "en": "A packet is envelopes in envelopes"
+     "ko": "패킷은 헤더를 겹쳐 붙인 것",
+     "en": "A packet is data with headers added layer by layer"
     },
     "goal": {
      "ko": "Ethernet·IP·TCP·HTTP 헤더가 겹겹이 감싸고 있어요. 각 층이 '누구에게·어느 프로그램에·무엇을'을 담당합니다.",

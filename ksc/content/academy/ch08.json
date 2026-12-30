@@ -519,6 +519,12 @@
   "network"
  ],
  "cards": [
+  "port-ftp",
+  "port-httpalt",
+  "port-mssql",
+  "port-postgresql",
+  "port-redis",
+  "port-mongodb",
   "tool-nmap",
   "tool-netdiscover",
   "concept-open-port",

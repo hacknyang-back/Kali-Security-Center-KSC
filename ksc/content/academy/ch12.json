@@ -1615,6 +1615,8 @@
   "web"
  ],
  "cards": [
+  "vuln-plain-http",
+  "tool-whatweb",
   "vuln-sqli",
   "concept-http",
   "vuln-missing-headers",

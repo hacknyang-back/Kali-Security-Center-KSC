@@ -52,16 +52,16 @@
 "④ Passing only live hosts to the next step makes scanning much faster."
 ],
 "viz.encap.title": [
-"패킷 캡슐화(봉투 속 봉투)",
-"Packet encapsulation (envelopes in envelopes)"
+"패킷 캡슐화: 헤더가 차례로 붙는다",
+"Packet encapsulation: headers added one by one"
 ],
 "viz.enc.app": [
 "애플리케이션 데이터",
 "Application data"
 ],
 "viz.enc.unwrap": [
-"받는 쪽은 바깥 봉투부터 하나씩 엽니다",
-"The receiver opens the envelopes from the outside in"
+"받는 쪽은 바깥 헤더부터 하나씩 떼어 읽습니다",
+"The receiver removes the headers from the outside in"
 ],
 "viz.encap.s0": [
 "브라우저가 보낼 내용(HTTP 요청)이 있습니다.",

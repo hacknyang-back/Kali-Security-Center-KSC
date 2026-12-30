@@ -7,6 +7,9 @@
   "encap",
   "tcp"
  ],
+ "viz_more": [
+  "dns"
+ ],
  "blocks": [
   {
    "t": "runs",
@@ -573,6 +576,9 @@
   "packet"
  ],
  "cards": [
+  "port-dns",
+  "port-https",
+  "tool-dig",
   "concept-tcp-udp",
   "concept-ip",
   "concept-packet",

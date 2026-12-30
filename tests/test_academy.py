@@ -48,7 +48,7 @@ def test_a_lesson_has_every_part_and_every_reference_works(cid):
     d = raw(cid)
     for k in ("why", "viz", "blocks", "mistake", "quiz", "interview", "go", "refs"):
         assert d.get(k), k
-    for v in d["viz"]:
+    for v in d["viz"] + d.get("viz_more", []):
         assert academy.drawing(v) or (TEMPLATES / f"_viz_{v}.html").is_file(), v
     assert all(content.get(c) for c in d.get("cards", [])) and all(e in easy.BY_ID for e in d.get("easy", []))
     assert len(d["quiz"]) >= 2 and all(0 <= q["answer"] < len(q["choices"]) >= 2 and q["explain"] for q in d["quiz"])
@@ -56,6 +56,16 @@ def test_a_lesson_has_every_part_and_every_reference_works(cid):
     assert used_runs(d) <= set(academy.runs())
     ids = [i["id"] for p, b in walk(d) if isinstance(b, dict) and b.get("t") == "pick" for i in b["items"]]
     assert len(ids) == len(set(ids))
+
+
+def test_nothing_that_ksc_already_teaches_is_left_out():
+    """All 19 lessons are written, and every card, Easy scenario and diagram has a place in one of them."""
+    assert len(READY) == 19
+    lessons = [raw(c) for c in READY]
+    assert {c for d in lessons for c in d.get("cards", [])} == set(content.cards())
+    assert {e for d in lessons for e in d.get("easy", [])} == set(easy.BY_ID)
+    drawn = {f.stem.removeprefix("_viz_") for f in TEMPLATES.glob("_viz_*.html")} - {"draw"} | set(json.loads((academy.DIR / "viz.json").read_text("utf-8")))
+    assert {v for d in lessons for v in d["viz"] + d.get("viz_more", [])} == drawn
 
 
 @pytest.mark.parametrize("name", [*READY, "viz", "outline"])

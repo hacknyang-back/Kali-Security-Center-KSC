@@ -21,7 +21,9 @@
 </div>
 
 {% for x in c.blocks if not x.fold %}{{ b.block(x) }}{% endfor %}
-<div class="ac-folds">{% for x in c.blocks if x.fold %}{{ b.block(x) }}{% endfor %}</div>
+<div class="ac-folds">{% for x in c.blocks if x.fold %}{{ b.block(x) }}{% endfor %}
+  {% for vz in c.viz_more or [] %}<details class="hn-panel card ac-fold ac-viz" data-viz="{{ vz }}"><summary><b>{{ t('ac.viz') }}: {{ t('viz.' ~ vz ~ '.title') }}</b></summary>
+    <button type="button" class="hn-btn btn sm ac-big" data-big hidden>{{ m.icon('external','sm') }} {{ t('ac.big') }}</button>{% include '_viz_' ~ vz ~ '.html' %}</details>{% endfor %}</div>
 
 <div class="ac-two">
   <section class="hn-panel card ac-mistake"><div class="hn-panel-head card-head">{{ m.icon('alert') }}<h2>{{ t('ac.mistake') }}</h2></div><p class="ac-text">{{ b.tx(c.mistake) }}</p></section>

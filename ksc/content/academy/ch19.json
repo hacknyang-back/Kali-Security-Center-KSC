@@ -158,8 +158,8 @@
       "en": "Purpose, targets, exclusions, allowed methods, approval"
      },
      {
-      "ko": "승인 문서",
-      "en": "The approval"
+      "ko": "점검 계획서와 승인",
+      "en": "Assessment plan and approval"
      },
      {
       "ko": "프로젝트·범위",
@@ -176,8 +176,8 @@
       "en": "Servers, services, network map, exposure"
      },
      {
-      "ko": "서비스 목록과 이유",
-      "en": "List of services and why"
+      "ko": "서버 목록, 네트워크 구성도",
+      "en": "Server list, network map"
      },
      {
       "ko": "네트워크 탐색, 자산",
@@ -212,8 +212,8 @@
       "en": "Run inside the scope; import outside results"
      },
      {
-      "ko": "명령, 시각, 원본 출력",
-      "en": "Commands, times, raw output"
+      "ko": "실행 기록: 명령, 시각, 원본 출력",
+      "en": "Run record: commands, times, raw output"
      },
      {
       "ko": "진단 화면, 가져오기",
@@ -230,8 +230,8 @@
       "en": "Sort into six kinds (table below)"
      },
      {
-      "ko": "판단과 근거",
-      "en": "Decision and evidence"
+      "ko": "취약점과 오탐의 구분, 근거",
+      "en": "Real or false, with evidence"
      },
      {
       "ko": "취약점 분석",
@@ -248,8 +248,8 @@
       "en": "Severity, importance, damage, existing protection"
      },
      {
-      "ko": "우선순위와 이유",
-      "en": "Priorities and reasons"
+      "ko": "위험 평가표",
+      "en": "Risk table"
      },
      {
       "ko": "취약점 분석",
@@ -266,8 +266,8 @@
       "en": "The administrator fixes it with operations tools. KSC changes nothing"
      },
      {
-      "ko": "바꾼 것, 되돌리는 법",
-      "en": "The change and how to undo it"
+      "ko": "변경 전후 설정, 되돌리는 법",
+      "en": "Settings before and after, how to undo"
      },
      {
       "ko": "조치 및 재검증",
@@ -284,8 +284,8 @@
       "en": "Same conditions, tool finished, problem gone, service works"
      },
      {
-      "ko": "전과 후",
-      "en": "Before and after"
+      "ko": "진단 전후 비교, 기능 검증 결과",
+      "en": "Before and after, function test"
      },
      {
       "ko": "조치 및 재검증",
@@ -302,8 +302,8 @@
       "en": "All nine parts below"
      },
      {
-      "ko": "보고서 파일",
-      "en": "The report"
+      "ko": "최종 보고서",
+      "en": "The final report"
      },
      {
       "ko": "보고서",

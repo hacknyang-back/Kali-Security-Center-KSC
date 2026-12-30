@@ -12,6 +12,9 @@
   "ir",
   "ids"
  ],
+ "viz_more": [
+  "plaintls"
+ ],
  "blocks": [
   {
    "t": "runs",
@@ -644,6 +647,9 @@
   "threat"
  ],
  "cards": [
+  "port-smtp",
+  "port-pop3",
+  "port-imap",
   "concept-packet",
   "concept-ids",
   "tool-tshark",

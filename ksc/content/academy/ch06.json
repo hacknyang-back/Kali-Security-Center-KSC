@@ -7,6 +7,10 @@
   "four",
   "chain"
  ],
+ "viz_more": [
+  "tls",
+  "hash"
+ ],
  "blocks": [
   {
    "t": "runs",
