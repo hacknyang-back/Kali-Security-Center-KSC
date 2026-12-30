@@ -1,0 +1,622 @@
+{
+ "unverified": {
+  "ko": "PingCastle과 BloodHound의 진짜 결과로 확인하지 않았습니다. 이 단원의 AD 자료는 지어낸 예시이고, KSC의 가져오기도 시험용 예시 파일로 확인했습니다.",
+  "en": "Not checked with real PingCastle or BloodHound output. The AD data here is made up, and KSC's import was tested with a sample file."
+ },
+ "why": {
+  "ko": "회사의 Windows 컴퓨터와 계정은 대개 Active Directory(AD) 하나로 관리합니다. 편한 만큼 위험도 모입니다. 도메인 관리자 계정 하나를 잃으면 거의 전부를 잃습니다. 그래서 취약점 하나보다 '누가 누구를 바꿀 수 있나'가 이어지는 길을 봅니다.",
+  "en": "Most companies manage Windows computers and accounts in one Active Directory (AD). That is handy, and it concentrates the risk: lose one domain administrator account and you lose almost everything. So look at how rights connect, not only at single flaws."
+ },
+ "viz": [
+  "ad"
+ ],
+ "blocks": [
+  {
+   "t": "runs",
+   "h": {
+    "ko": "권한은 이어진다",
+    "en": "Rights connect"
+   },
+   "items": [
+    {
+     "run": "14-path",
+     "does": {
+      "ko": "이 표에서 '~가 ~에게 할 수 있다'를 따라가 끝이 DC01인 길을 찾습니다.",
+      "en": "Follows 'who can do what to whom' and finds the way that ends at DC01."
+     },
+     "says": {
+      "ko": "`lee`는 관리자가 아닌데 네 걸음이면 `DC01`에 닿습니다. 걸음 하나하나는 흔한 설정이고 취약점 번호도 없습니다.",
+      "en": "`lee` is no administrator, yet four steps lead to `DC01`. Each step is a common setting with no CVE."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "헬프데스크 직원에서 도메인 컨트롤러까지",
+      "en": "From a help desk user to the domain controller"
+     },
+     "opts": [
+      [
+       "MemberOf",
+       {
+        "ko": "그룹에 들어 있다",
+        "en": "is in the group"
+       }
+      ],
+      [
+       "GenericAll",
+       {
+        "ko": "그 대상을 마음대로 바꿀 수 있다",
+        "en": "may change everything about it"
+       }
+      ],
+      [
+       "AdminTo",
+       {
+        "ko": "그 컴퓨터의 관리자다",
+        "en": "is administrator of that computer"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "14-path-cut",
+     "does": {
+      "ko": "`Helpdesk`의 `GenericAll`을 없앤 뒤 길의 수를 셉니다.",
+      "en": "Removes `GenericAll` from `Helpdesk` and counts the ways."
+     },
+     "says": {
+      "ko": "길이 0개입니다. 모두 고칠 필요 없이 여러 길이 지나는 한 곳을 끊습니다.",
+      "en": "No way is left. You need not fix everything: cut where many ways pass."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "한 곳을 끊으면",
+      "en": "Cut one link"
+     }
+    },
+    {
+     "run": "14-ntlm",
+     "does": {
+      "ko": "두 사람이 같은 비밀번호를 쓸 때의 NT 해시를 계산합니다.",
+      "en": "Computes the NT hash for two people with the same password."
+     },
+     "says": {
+      "ko": "솔트가 없어 값이 같습니다. 게다가 비밀번호 대신 이 값만으로 로그인할 수 있어, 훔치면 비밀번호를 훔친 것과 같습니다(Pass-the-Hash).",
+      "en": "No salt, so the values are equal. The value itself can be used to sign in, so stealing it is like stealing the password (pass-the-hash)."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "NTLM이 저장하는 값",
+      "en": "What NTLM stores"
+     }
+    },
+    {
+     "run": "14-pingcastle",
+     "does": {
+      "ko": "PingCastle의 XML을 KSC의 가져오기로 읽습니다.",
+      "en": "Reads PingCastle's XML with KSC's import."
+     },
+     "says": {
+      "ko": "관리자 계정에 서비스 이름(SPN)이 있다는 것이 가장 위에 옵니다. 그런 계정은 비밀번호를 밖에서 맞혀 볼 수 있습니다.",
+      "en": "Administrator accounts with a service name (SPN) come first: their password can be guessed offline."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "PingCastle 보고서를 KSC로",
+      "en": "A PingCastle report in KSC"
+     },
+     "state": "synthetic"
+    }
+   ],
+   "intro": {
+    "ko": "관계 자료와 보고서는 지어낸 것입니다. 명령과 KSC의 가져오기는 실제로 돌렸습니다.",
+    "en": "The relations and the report are made up. The commands and KSC's import were really run."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "AD를 이루는 것",
+    "en": "What AD is made of"
+   },
+   "head": [
+    {
+     "ko": "말",
+     "en": "Term"
+    },
+    {
+     "ko": "무엇",
+     "en": "What it is"
+    },
+    {
+     "ko": "보안에서 볼 것",
+     "en": "What to look at"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "도메인 (Domain)",
+      "en": "Domain"
+     },
+     {
+      "ko": "계정과 컴퓨터를 함께 관리하는 단위. 포리스트의 한 부분이다",
+      "en": "A unit managing accounts and computers; a partition of a forest"
+     },
+     {
+      "ko": "도메인 관리자가 몇 명인가",
+      "en": "How many domain administrators?"
+     }
+    ],
+    [
+     {
+      "ko": "포리스트 (Forest)",
+      "en": "Forest"
+     },
+     {
+      "ko": "같은 스키마와 구성을 쓰는 도메인들의 모음. 서로 자동으로 믿는다",
+      "en": "Domains sharing one schema and configuration; they trust each other automatically"
+     },
+     {
+      "ko": "한 도메인이 뚫리면 다른 도메인도 위험하다. 보안의 경계는 도메인이 아니라 포리스트다",
+      "en": "One lost domain endangers the others; the forest, not the domain, is the security boundary"
+     }
+    ],
+    [
+     {
+      "ko": "OU",
+      "en": "OU"
+     },
+     {
+      "ko": "도메인 안에서 대상을 묶는 그릇. 정책과 위임을 여기에 건다",
+      "en": "A container inside a domain, for policies and delegation"
+     },
+     {
+      "ko": "누가 이 OU를 바꿀 수 있나",
+      "en": "Who may change this OU?"
+     }
+    ],
+    [
+     {
+      "ko": "도메인 컨트롤러 (DC)",
+      "en": "Domain controller"
+     },
+     {
+      "ko": "모든 계정의 비밀번호 정보를 가진 서버",
+      "en": "The server holding every account's password data"
+     },
+     {
+      "ko": "다른 일을 시키지 않고, 관리자만 들어간다",
+      "en": "Nothing else runs on it; only administrators sign in"
+     }
+    ],
+    [
+     {
+      "ko": "그룹 정책 (GPO)",
+      "en": "Group Policy"
+     },
+     {
+      "ko": "여러 컴퓨터에 설정을 한 번에 넣는다",
+      "en": "Pushes settings to many computers"
+     },
+     {
+      "ko": "GPO를 바꿀 수 있는 사람은 그 컴퓨터들의 관리자나 같다",
+      "en": "Whoever edits a GPO controls those computers"
+     }
+    ],
+    [
+     {
+      "ko": "LDAP",
+      "en": "LDAP"
+     },
+     {
+      "ko": "디렉터리를 찾고 바꾸는 말. 389, 암호화하면 636",
+      "en": "The language to search and change the directory; 389, or 636 encrypted"
+     },
+     {
+      "ko": "서명을 요구하고 익명 조회를 막는다",
+      "en": "Require signing, no anonymous queries"
+     }
+    ],
+    [
+     {
+      "ko": "서비스 계정",
+      "en": "Service account"
+     },
+     {
+      "ko": "사람이 아니라 프로그램이 쓰는 계정",
+      "en": "An account used by a program"
+     },
+     {
+      "ko": "비밀번호가 오래되고 권한이 크기 쉽다. gMSA로 바꾼다",
+      "en": "Often old passwords and too many rights; move to gMSA"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "Kerberos와 NTLM",
+    "en": "Kerberos and NTLM"
+   },
+   "head": [
+    {
+     "ko": "나눔",
+     "en": "Topic"
+    },
+    {
+     "ko": "Kerberos",
+     "en": "Kerberos"
+    },
+    {
+     "ko": "NTLM",
+     "en": "NTLM"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "방법",
+      "en": "How"
+     },
+     {
+      "ko": "한 번 로그인해 표(TGT)를 받고, 서비스마다 표를 바꿔 낸다",
+      "en": "Sign in once for a ticket (TGT), then get one per service"
+     },
+     {
+      "ko": "서버가 낸 문제에 비밀번호 해시로 답한다",
+      "en": "Answers the server's challenge with the password hash"
+     }
+    ],
+    [
+     {
+      "ko": "장점",
+      "en": "Good"
+     },
+     {
+      "ko": "서로를 확인한다. 비밀번호가 오가지 않는다",
+      "en": "Both sides are verified; no password travels"
+     },
+     {
+      "ko": "DC를 못 찾거나 IP로 접속해도 된다",
+      "en": "Works without finding a DC, or by IP address"
+     }
+    ],
+    [
+     {
+      "ko": "한계",
+      "en": "Limits"
+     },
+     {
+      "ko": "컴퓨터 시각이 많이 다르면 실패한다. 서비스 계정의 비밀번호가 약하면 표에서 맞혀진다",
+      "en": "Fails when clocks differ; weak service passwords can be guessed from tickets"
+     },
+     {
+      "ko": "해시만 있으면 로그인된다. 가로채 다른 서버에 넘길 수 있다(Relay)",
+      "en": "The hash is enough to sign in, and it can be relayed"
+     }
+    ],
+    [
+     {
+      "ko": "지금",
+      "en": "Today"
+     },
+     {
+      "ko": "기본",
+      "en": "The default"
+     },
+     {
+      "ko": "Microsoft가 더 개발하지 않는다고 했다(2024). NTLMv1은 Windows 11 24H2에서 없어졌다",
+      "en": "Deprecated by Microsoft (2024); NTLMv1 was removed in Windows 11 24H2"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "AD를 튼튼하게 하는 순서",
+    "en": "Improving AD, in order"
+   },
+   "head": [
+    {
+     "ko": "할 일",
+     "en": "Do"
+    },
+    {
+     "ko": "왜",
+     "en": "Why"
+    },
+    {
+     "ko": "확인",
+     "en": "Check"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "도메인 관리자를 줄인다",
+      "en": "Fewer domain administrators"
+     },
+     {
+      "ko": "길의 끝이 줄어든다",
+      "en": "Fewer targets at the end of the way"
+     },
+     {
+      "ko": "이름과 이유를 댈 수 있나",
+      "en": "Can you name each one and why?"
+     }
+    ],
+    [
+     {
+      "ko": "관리 계정을 따로 쓴다",
+      "en": "Separate admin accounts"
+     },
+     {
+      "ko": "메일 읽는 계정과 관리 계정을 나누면 악성 메일로 관리 권한을 잃지 않는다",
+      "en": "The account that reads mail is not the one that administers"
+     },
+     {
+      "ko": "관리자가 일반 PC에 관리 계정으로 로그인하나",
+      "en": "Do admins sign in to normal PCs with it?"
+     }
+    ],
+    [
+     {
+      "ko": "LAPS를 쓴다",
+      "en": "Use LAPS"
+     },
+     {
+      "ko": "PC마다 로컬 관리자 비밀번호를 다르게, 저절로 바꾼다",
+      "en": "A different, rotating local admin password per PC"
+     },
+     {
+      "ko": "같은 비밀번호로 여러 PC에 들어가지나",
+      "en": "Does one password open several PCs?"
+     }
+    ],
+    [
+     {
+      "ko": "gMSA를 쓴다",
+      "en": "Use gMSA"
+     },
+     {
+      "ko": "서비스 계정의 비밀번호를 Windows가 길게 만들고 바꾼다",
+      "en": "Windows creates and rotates long service passwords"
+     },
+     {
+      "ko": "사람이 비밀번호를 아는 서비스 계정이 있나",
+      "en": "Any service password known to a person?"
+     }
+    ],
+    [
+     {
+      "ko": "위임과 상속을 정리한다",
+      "en": "Clean up delegation and inheritance"
+     },
+     {
+      "ko": "위 OU에서 준 권한이 아래로 내려온다. 예전 담당자의 권한이 남는다",
+      "en": "Rights flow down from upper OUs; old ones remain"
+     },
+     {
+      "ko": "길 찾기를 다시 돌려 0인가",
+      "en": "Does the path search now give 0?"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "두 도구의 역할",
+    "en": "What the two tools do"
+   },
+   "head": [
+    {
+     "ko": "도구",
+     "en": "Tool"
+    },
+    {
+     "ko": "답하는 질문",
+     "en": "Question"
+    },
+    {
+     "ko": "KSC에서",
+     "en": "In KSC"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "PingCastle",
+      "en": "PingCastle"
+     },
+     {
+      "ko": "우리 AD의 설정에 어떤 위험이 있나? 항목마다 점수",
+      "en": "Which risks are in our AD settings? Points per rule"
+     },
+     {
+      "ko": "XML 보고서를 가져온다",
+      "en": "Imports its XML report"
+     }
+    ],
+    [
+     {
+      "ko": "BloodHound",
+      "en": "BloodHound"
+     },
+     {
+      "ko": "누구에게서 누구까지 길이 있나?",
+      "en": "Is there a way from A to B?"
+     },
+     {
+      "ko": "권한 관계 자료를 가져와 그림으로 본다",
+      "en": "Imports the relations and draws them"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "둘 다 AD의 전체 정보를 모읍니다. 결과 파일이 새면 공격 지도가 됩니다. 허락을 받고, 결과를 암호화해 두고, 끝나면 지웁니다.",
+    "en": "Both collect information on the whole AD. A leaked result is a map for attackers. Get approval, encrypt it, delete it afterwards."
+   }
+  }
+ ],
+ "mistake": {
+  "ko": "사용자 PC의 로컬 관리자 비밀번호를 모두 같게 두는 것입니다. PC 하나에서 얻은 값으로 나머지에 다 들어갑니다. 취약점 스캐너는 이것을 거의 알려 주지 않습니다.",
+  "en": "Using the same local administrator password on every PC. One stolen value opens them all, and vulnerability scanners rarely report it."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "길 찾기에서 도메인 관리자까지 가는 길이 40개 나왔고, 모두 `Helpdesk` 그룹의 `GenericAll` 하나를 지납니다. 무엇부터 합니까?",
+    "en": "A path search finds 40 ways to domain admin, all through one `GenericAll` of `Helpdesk`. What first?"
+   },
+   "choices": [
+    {
+     "ko": "40개를 하나씩 고친다",
+     "en": "Fix the 40 one by one"
+    },
+    {
+     "ko": "그 `GenericAll`을 필요한 권한(비밀번호 초기화)만 남기고 줄인 뒤 다시 찾는다",
+     "en": "Reduce that `GenericAll` to what is needed (password reset) and search again"
+    },
+    {
+     "ko": "헬프데스크를 없앤다",
+     "en": "Close the help desk"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "한 곳을 끊으니 길이 0이 됩니다. 헬프데스크의 일은 계속되어야 하므로 필요한 권한은 남깁니다.",
+    "en": "Cutting one place leaves no way. Keep what the help desk needs for its work."
+   },
+   "proof": "14-path-cut"
+  },
+  {
+   "q": {
+    "ko": "서버 다섯 대의 서비스 계정이 도메인 관리자이고 비밀번호는 5년 전 것입니다. 가장 나은 방향은?",
+    "en": "A service account on five servers is a domain admin with a five-year-old password. Best direction?"
+   },
+   "choices": [
+    {
+     "ko": "비밀번호만 더 길게 바꾼다",
+     "en": "Only set a longer password"
+    },
+    {
+     "ko": "필요한 권한만 주고 gMSA로 바꾼다",
+     "en": "Give only the needed rights and move to gMSA"
+    },
+    {
+     "ko": "서비스를 끈다",
+     "en": "Stop the services"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "서버 한 대만 뚫려도 도메인 전체를 잃습니다. 비밀번호보다 권한을 줄이는 것이 먼저입니다.",
+    "en": "One lost server means the whole domain is lost. Cutting the rights matters more than the password."
+   }
+  },
+  {
+   "q": {
+    "ko": "NTLM을 당장 모두 끄자는 제안이 왔습니다. 무엇이라고 답합니까?",
+    "en": "Someone suggests switching NTLM off everywhere today. Your answer?"
+   },
+   "choices": [
+    {
+     "ko": "바로 끈다",
+     "en": "Do it now"
+    },
+    {
+     "ko": "먼저 어디에서 쓰는지 기록으로 확인하고, 바꾼 뒤 끈다",
+     "en": "First log where it is used, move those, then switch it off"
+    },
+    {
+     "ko": "NTLM은 안전하니 둔다",
+     "en": "NTLM is safe, keep it"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "오래된 프린터나 프로그램이 멈출 수 있습니다. 사용 기록을 먼저 모읍니다.",
+    "en": "Old printers and programs may stop. Collect usage logs first."
+   },
+   "proof": "14-ntlm"
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"취약점 스캐너에 심각한 것이 없는데 AD가 위험할 수 있습니까?\"",
+    "en": "\"Can AD be at risk when the scanner shows nothing critical?\""
+   },
+   "a": {
+    "ko": "있습니다. AD의 위험은 대개 결함이 아니라 권한이 이어진 것입니다. 그룹에 든 그룹, 예전에 준 위임, 여러 서버에서 쓰는 서비스 계정이 이어져 일반 사용자에게서 도메인 관리자까지 길이 생깁니다. 그래서 권한 관계를 그려 보고 여러 길이 지나는 곳을 끊습니다.",
+    "en": "Yes. AD risk is usually not a bug but rights that connect: nested groups, old delegations and shared service accounts form a way from a normal user to domain admin. I map the relations and cut where many ways pass."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/ad",
+   "label": {
+    "ko": "Active Directory",
+    "en": "Active Directory"
+   },
+   "what": {
+    "ko": "PingCastle, BloodHound의 결과를 가져와 봅니다.",
+    "en": "Import results of PingCastle and BloodHound."
+   }
+  }
+ ],
+ "easy": [
+  "ad"
+ ],
+ "cards": [
+  "concept-ad",
+  "tool-bloodhound",
+  "port-ldap",
+  "port-kerberos",
+  "port-smb",
+  "port-msrpc",
+  "port-netbios",
+  "vuln-smbv1"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "Microsoft: AD의 논리 구조 (도메인, 포리스트, OU)",
+    "en": "Microsoft: the AD logical model"
+   },
+   "url": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/understanding-the-active-directory-logical-model",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Microsoft: Windows LAPS",
+    "en": "Microsoft: Windows LAPS"
+   },
+   "url": "https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-overview",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Microsoft: Kerberos",
+    "en": "Microsoft: Kerberos"
+   },
+   "url": "https://learn.microsoft.com/en-us/windows-server/security/kerberos/kerberos-authentication-overview",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Microsoft: NTLM",
+    "en": "Microsoft: NTLM"
+   },
+   "url": "https://learn.microsoft.com/en-us/windows-server/security/kerberos/ntlm-overview",
+   "read": "2026-12-31"
+  }
+ ]
+}
