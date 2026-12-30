@@ -1,0 +1,539 @@
+{
+ "why": {
+  "ko": "정보보안은 정보를 허락 없이 보거나, 바꾸거나, 못 쓰게 하는 일을 막습니다. 무엇이 깨졌는지 알아야 무엇을 먼저 할지 정할 수 있습니다. 유출이면 더 새지 않게 막고, 변조면 언제부터 틀렸는지 찾고, 장애면 다시 켜는 것이 먼저입니다.",
+  "en": "Information security stops information from being read, changed or made unusable without permission. Knowing what was broken tells you what to do first: stop a leak, find when the data went wrong, or bring the service back."
+ },
+ "viz": [
+  "cia"
+ ],
+ "blocks": [
+  {
+   "t": "runs",
+   "h": {
+    "ko": "세 속성을 명령으로 확인하기",
+    "en": "Checking the three properties with commands"
+   },
+   "items": [
+    {
+     "run": "01-perm-open",
+     "does": {
+      "ko": "파일의 권한을 글자로 보여 줍니다.",
+      "en": "Shows the permissions of a file."
+     },
+     "says": {
+      "ko": "마지막 `r--`는 이 컴퓨터의 모든 사용자가 읽을 수 있다는 뜻입니다. 고객 정보라면 문제입니다. 아직 유출된 것은 아닙니다.",
+      "en": "The last `r--` means every user of this computer can read it. For customer data that is a problem. It is not yet a leak."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "기밀성: 누구나 읽는 파일",
+      "en": "Confidentiality: a file anyone can read"
+     }
+    },
+    {
+     "run": "01-perm-closed",
+     "does": {
+      "ko": "권한을 바꾼 뒤 같은 명령을 돌립니다.",
+      "en": "The same command after the permissions were changed."
+     },
+     "says": {
+      "ko": "주인만 읽고 씁니다.",
+      "en": "Only the owner can read and write."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "기밀성: 주인만 읽는 파일",
+      "en": "Confidentiality: only the owner reads it"
+     }
+    },
+    {
+     "run": "01-sum-ok",
+     "does": {
+      "ko": "저장해 둔 해시와 지금 파일의 해시를 견줍니다.",
+      "en": "Compares the stored hash with the file as it is now."
+     },
+     "says": {
+      "ko": "해시를 적어 둔 때와 내용이 같습니다.",
+      "en": "The content is the same as when the hash was written."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "무결성: 바뀌지 않음",
+      "en": "Integrity: unchanged"
+     }
+    },
+    {
+     "run": "01-sum-bad",
+     "does": {
+      "ko": "잔액 500을 900으로 바꾼 뒤 같은 명령을 돌립니다.",
+      "en": "The same command after a balance of 500 became 900."
+     },
+     "says": {
+      "ko": "바뀌었다는 것은 알지만 누가, 왜 바꿨는지는 모릅니다. 그것은 로그가 말해 줍니다.",
+      "en": "It proves a change, not who did it or why. Logs answer that."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "무결성: 누군가 바꿈",
+      "en": "Integrity: someone changed it"
+     }
+    },
+    {
+     "run": "01-web-up",
+     "does": {
+      "ko": "웹서버의 응답 코드만 봅니다.",
+      "en": "Shows only the status code of the web server."
+     },
+     "says": {
+      "ko": "200이 왔습니다. 지금 쓸 수 있습니다.",
+      "en": "200 came back: it can be used now."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "가용성: 답하는 서버",
+      "en": "Availability: the server answers"
+     }
+    },
+    {
+     "run": "01-web-down",
+     "does": {
+      "ko": "서버가 꺼진 뒤 같은 명령을 돌립니다.",
+      "en": "The same command after the server stopped."
+     },
+     "says": {
+      "ko": "연결이 안 됩니다. 까닭이 고장인지 공격인지는 이것만으로 모릅니다. 어느 쪽이든 가용성이 깨졌습니다.",
+      "en": "No connection. This does not tell a fault from an attack; either way availability is broken."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "가용성: 멈춘 서버",
+      "en": "Availability: the server is down"
+     }
+    }
+   ],
+   "intro": {
+    "ko": "지어낸 고객 파일과 이 컴퓨터의 연습 서버로 했습니다.",
+    "en": "Made with an invented customer file and a practice server on this computer."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "무슨 일이 있었나, 무엇이 깨졌나",
+    "en": "What happened, what was broken"
+   },
+   "head": [
+    {
+     "ko": "상황",
+     "en": "Situation"
+    },
+    {
+     "ko": "깨진 속성",
+     "en": "Broken property"
+    },
+    {
+     "ko": "먼저 할 일",
+     "en": "First step"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "고객 개인정보 유출",
+      "en": "Customer data leaked"
+     },
+     {
+      "ko": "기밀성",
+      "en": "Confidentiality"
+     },
+     {
+      "ko": "새는 길을 막고 범위를 확인한다",
+      "en": "Close the leak and find its extent"
+     }
+    ],
+    [
+     {
+      "ko": "DB가 허락 없이 바뀜",
+      "en": "The database was changed without permission"
+     },
+     {
+      "ko": "무결성",
+      "en": "Integrity"
+     },
+     {
+      "ko": "언제부터 틀렸는지 찾아 깨끗한 백업과 견준다",
+      "en": "Find when it went wrong; compare with a clean backup"
+     }
+    ],
+    [
+     {
+      "ko": "웹서버 장애",
+      "en": "The web server is down"
+     },
+     {
+      "ko": "가용성",
+      "en": "Availability"
+     },
+     {
+      "ko": "서비스를 되살리고 원인을 찾는다",
+      "en": "Restore the service and find the cause"
+     }
+    ],
+    [
+     {
+      "ko": "관리자 계정 탈취",
+      "en": "An admin account was stolen"
+     },
+     {
+      "ko": "인증과 접근 통제의 실패. 그 뒤 세 속성이 모두 위험하다",
+      "en": "Authentication and access control failed; then all three are at risk"
+     },
+     {
+      "ko": "계정을 막고 그 계정이 한 일을 로그로 확인한다",
+      "en": "Disable the account and check its actions in the logs"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "함께 알아야 할 말",
+    "en": "Words that go with it"
+   },
+   "head": [
+    {
+     "ko": "말",
+     "en": "Word"
+    },
+    {
+     "ko": "뜻",
+     "en": "Meaning"
+    },
+    {
+     "ko": "예",
+     "en": "Example"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "데이터 / 정보",
+      "en": "Data / information"
+     },
+     {
+      "ko": "적힌 값 / 뜻을 가지게 된 값",
+      "en": "A stored value / a value with meaning"
+     },
+     {
+      "ko": "`500` / '김 씨의 잔액 500원'",
+      "en": "`500` / 'Kim's balance is 500'"
+     }
+    ],
+    [
+     {
+      "ko": "정보자산 (Asset)",
+      "en": "Information asset"
+     },
+     {
+      "ko": "지킬 가치가 있는 정보와 그것을 다루는 장비, 서비스, 사람",
+      "en": "Information worth protecting, and the systems, services and people that handle it"
+     },
+     {
+      "ko": "고객 DB, 백업, 관리자 계정",
+      "en": "Customer DB, backups, admin accounts"
+     }
+    ],
+    [
+     {
+      "ko": "정보보안 / 사이버보안",
+      "en": "Information security / cybersecurity"
+     },
+     {
+      "ko": "종이와 말까지 포함한 모든 정보 / 네트워크와 컴퓨터로 이어진 환경. 많이 겹친다",
+      "en": "All information, even on paper / connected computers and networks. They overlap a lot"
+     },
+     {
+      "ko": "문서 파쇄 / 웹서버 방어",
+      "en": "Shredding paper / defending a web server"
+     }
+    ],
+    [
+     {
+      "ko": "인증 (Authentication)",
+      "en": "Authentication"
+     },
+     {
+      "ko": "누구인지 확인한다",
+      "en": "Prove who someone is"
+     },
+     {
+      "ko": "비밀번호, 패스키",
+      "en": "Password, passkey"
+     }
+    ],
+    [
+     {
+      "ko": "책임 추적성 (Accountability)",
+      "en": "Accountability"
+     },
+     {
+      "ko": "누가 무엇을 했는지 나중에 알 수 있다",
+      "en": "Who did what can be found later"
+     },
+     {
+      "ko": "사람마다 다른 계정과 로그. 같이 쓰는 계정은 이것을 깬다",
+      "en": "Personal accounts and logs; a shared account breaks it"
+     }
+    ],
+    [
+     {
+      "ko": "부인 방지 (Non-repudiation)",
+      "en": "Non-repudiation"
+     },
+     {
+      "ko": "한 사람이 '내가 안 했다'고 할 수 없게 한다",
+      "en": "Someone cannot deny what they did"
+     },
+     {
+      "ko": "전자서명",
+      "en": "A digital signature"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "세 가지 보호 조치",
+    "en": "Three kinds of safeguards"
+   },
+   "head": [
+    {
+     "ko": "종류",
+     "en": "Kind"
+    },
+    {
+     "ko": "하는 일",
+     "en": "What it does"
+    },
+    {
+     "ko": "고객 DB의 예",
+     "en": "For the customer DB"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "관리적 (Administrative)",
+      "en": "Administrative"
+     },
+     {
+      "ko": "규칙과 책임을 정한다",
+      "en": "Sets rules and duties"
+     },
+     {
+      "ko": "누가 볼 수 있는지 정하고, 퇴사하면 권한을 지운다",
+      "en": "Decide who may see it; remove access when people leave"
+     }
+    ],
+    [
+     {
+      "ko": "물리적 (Physical)",
+      "en": "Physical"
+     },
+     {
+      "ko": "장소와 장비를 지킨다",
+      "en": "Protects places and hardware"
+     },
+     {
+      "ko": "잠긴 서버실, 백업 디스크 보관",
+      "en": "A locked server room, stored backup disks"
+     }
+    ],
+    [
+     {
+      "ko": "기술적 (Technical)",
+      "en": "Technical"
+     },
+     {
+      "ko": "기계가 강제한다",
+      "en": "Enforced by systems"
+     },
+     {
+      "ko": "파일 권한, 암호화, MFA, 로그",
+      "en": "File permissions, encryption, MFA, logs"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "하나만 있으면 뚫립니다. 권한을 잘 정해도 백업 디스크를 잃어버리면 유출입니다.",
+    "en": "One alone is not enough: perfect permissions do not help when a backup disk is lost."
+   }
+  },
+  {
+   "t": "text",
+   "h": {
+    "ko": "보안과 편의성",
+    "en": "Security and convenience"
+   },
+   "body": {
+    "ko": "보안을 세게 하면 불편해지는 때가 있습니다. 너무 불편하면 사람들은 돌아갈 길을 찾습니다. 비밀번호를 달마다 바꾸게 하면 `Summer1`, `Summer2`처럼 씁니다. 그래서 NIST의 지금 지침은 정해진 때마다 바꾸게 하지 말고, 새어 나간 근거가 있을 때 바꾸게 하라고 합니다. 패스키처럼 더 안전하면서 더 쉬운 방법도 있습니다.",
+    "en": "Stronger security sometimes means more effort, and people work around what is too hard. Forced monthly changes give `Summer1`, `Summer2`. Current NIST guidance therefore says not to require periodic changes, but to change when there is evidence of a compromise. Some methods, such as passkeys, are both safer and easier."
+   },
+   "fold": true
+  }
+ ],
+ "mistake": {
+  "ko": "보안을 '해킹 막기'로만 보는 것입니다. 디스크가 고장 나 자료를 잃거나, 실수로 메일을 잘못 보내도 보안 속성은 깨집니다. 백업과 권한도 보안입니다.",
+  "en": "Seeing security only as 'stopping hackers'. A broken disk or an email sent to the wrong person also breaks these properties. Backups and permissions are security too."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "랜섬웨어가 파일을 암호화해서 열 수 없습니다. 파일이 밖으로 나간 흔적은 아직 없습니다. 지금 확실히 말할 수 있는 것은?",
+    "en": "Ransomware encrypted the files and nobody can open them. There is no sign yet that they left the company. What can you say for certain?"
+   },
+   "choices": [
+    {
+     "ko": "기밀성이 깨졌다",
+     "en": "Confidentiality is broken"
+    },
+    {
+     "ko": "가용성이 깨졌다. 유출은 더 조사해야 한다",
+     "en": "Availability is broken; a leak still needs investigation"
+    },
+    {
+     "ko": "아무것도 깨지지 않았다",
+     "en": "Nothing is broken"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "쓸 수 없으니 가용성이 깨졌습니다. 내용이 허락 없이 바뀌었으니 무결성도 깨진 것입니다. 유출은 흔한 일이지만, 근거를 찾기 전에는 '확인 중'입니다.",
+    "en": "The files cannot be used, so availability is broken. They were changed without permission, so integrity is too. Leaks are common in such attacks, but until there is evidence it is 'being checked'."
+   }
+  },
+  {
+   "q": {
+    "ko": "파일의 해시가 어제와 다릅니다. 무엇을 알 수 있습니까?",
+    "en": "A file's hash differs from yesterday. What do you know?"
+   },
+   "choices": [
+    {
+     "ko": "공격자가 바꿨다",
+     "en": "An attacker changed it"
+    },
+    {
+     "ko": "내용이 바뀌었다. 누가 왜 바꿨는지는 따로 확인한다",
+     "en": "The content changed; who and why must be checked"
+    },
+    {
+     "ko": "파일이 유출됐다",
+     "en": "The file was leaked"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "해시는 바뀌었다는 것만 보여 줍니다. 정상 수정일 수도 있습니다.",
+    "en": "A hash shows only that something changed. It may be a normal edit."
+   },
+   "proof": "01-sum-bad"
+  },
+  {
+   "q": {
+    "ko": "다섯 명이 `admin` 계정 하나를 같이 씁니다. 가장 먼저 잃는 것은?",
+    "en": "Five people share one `admin` account. What is lost first?"
+   },
+   "choices": [
+    {
+     "ko": "책임 추적성",
+     "en": "Accountability"
+    },
+    {
+     "ko": "가용성",
+     "en": "Availability"
+    },
+    {
+     "ko": "암호화",
+     "en": "Encryption"
+    }
+   ],
+   "answer": 0,
+   "explain": {
+    "ko": "로그에 `admin`이라고만 남아 누가 했는지 모릅니다. 사람마다 계정을 줍니다.",
+    "en": "The log only says `admin`, so nobody knows who did it. Give each person an account."
+   }
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"정보보안의 3요소를 사례로 설명해 보세요.\"",
+    "en": "\"Explain the three properties of information security with examples.\""
+   },
+   "a": {
+    "ko": "기밀성은 허락된 사람만 보는 것이고, 고객 정보 유출이 깨진 예입니다. 무결성은 허락 없이 바뀌지 않는 것이고, DB의 금액이 몰래 바뀐 것이 예입니다. 가용성은 필요할 때 쓸 수 있는 것이고, 웹서버 장애가 예입니다. 관리자 계정이 탈취되면 먼저 접근 통제가 깨지고, 이어서 셋 모두 위험해집니다.",
+    "en": "Confidentiality means only permitted people see the data; a customer leak breaks it. Integrity means no unauthorised change; a secretly changed amount breaks it. Availability means it works when needed; an outage breaks it. A stolen admin account breaks access control first and then puts all three at risk."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/forensics",
+   "label": {
+    "ko": "디지털 포렌식",
+    "en": "Digital forensics"
+   },
+   "what": {
+    "ko": "파일의 해시를 저장하고 나중에 다시 견줍니다.",
+    "en": "Store the hash of a file and compare it later."
+   }
+  },
+  {
+   "href": "/reports",
+   "label": {
+    "ko": "보고서",
+    "en": "Reports"
+   },
+   "what": {
+    "ko": "찾은 것을 어떤 속성의 문제인지로 설명합니다.",
+    "en": "Explain findings by the property they affect."
+   }
+  }
+ ],
+ "cards": [
+  "concept-hash",
+  "concept-encryption",
+  "concept-authn-authz",
+  "tool-sha256sum"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "NIST 용어집: 기밀성, 무결성, 가용성",
+    "en": "NIST glossary: confidentiality, integrity, availability"
+   },
+   "url": "https://csrc.nist.gov/glossary/term/confidentiality",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "NIST 사이버보안 프레임워크 2.0",
+    "en": "NIST Cybersecurity Framework 2.0"
+   },
+   "url": "https://www.nist.gov/cyberframework",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "NIST SP 800-63B-4: 비밀번호 지침",
+    "en": "NIST SP 800-63B-4: password guidance"
+   },
+   "url": "https://pages.nist.gov/800-63-4/",
+   "read": "2026-12-31"
+  }
+ ]
+}
