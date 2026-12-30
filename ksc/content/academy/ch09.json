@@ -1,0 +1,620 @@
+{
+ "why": {
+  "ko": "보고서에는 CVE, CWE, CVSS, EPSS 같은 말이 나옵니다. 저마다 다른 질문에 답합니다. 섞어 쓰면 '점수가 높은 것부터'라는 잘못된 순서가 나옵니다.",
+  "en": "Reports are full of CVE, CWE, CVSS and EPSS. Each answers a different question. Mix them up and you get the wrong rule: 'highest score first'."
+ },
+ "viz": [
+  "rate"
+ ],
+ "blocks": [
+  {
+   "t": "table",
+   "h": {
+    "ko": "CVSS가 같은 두 취약점",
+    "en": "Two flaws with the same CVSS"
+   },
+   "head": [
+    {
+     "ko": "무엇",
+     "en": "Item"
+    },
+    {
+     "ko": "CVE-2021-41773",
+     "en": "CVE-2021-41773"
+    },
+    {
+     "ko": "CVE-2023-45853",
+     "en": "CVE-2023-45853"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "어떤 것",
+      "en": "What it is"
+     },
+     {
+      "ko": "Apache 2.4.49의 경로 조작",
+      "en": "Path traversal in Apache 2.4.49"
+     },
+     {
+      "ko": "zlib에 딸린 MiniZip의 정수 넘침",
+      "en": "Integer overflow in MiniZip, shipped with zlib"
+     }
+    ],
+    [
+     {
+      "ko": "실수의 종류 (CWE)",
+      "en": "Kind of mistake (CWE)"
+     },
+     {
+      "ko": "CWE-22",
+      "en": "CWE-22"
+     },
+     {
+      "ko": "CWE-190",
+      "en": "CWE-190"
+     }
+    ],
+    [
+     {
+      "ko": "CVSS v3.1 (NVD)",
+      "en": "CVSS v3.1 (NVD)"
+     },
+     {
+      "ko": "9.8 심각. CISA는 7.5로 매겼다",
+      "en": "9.8 critical; CISA rated it 7.5"
+     },
+     {
+      "ko": "9.8 심각. CISA는 8.8로 매겼다",
+      "en": "9.8 critical; CISA rated it 8.8"
+     }
+    ],
+    [
+     {
+      "ko": "EPSS (30일 악용 확률 추정치)",
+      "en": "EPSS (estimated 30-day probability)"
+     },
+     {
+      "ko": "0.99992",
+      "en": "0.99992"
+     },
+     {
+      "ko": "0.03448",
+      "en": "0.03448"
+     }
+    ],
+    [
+     {
+      "ko": "CISA KEV (악용 확인됨)",
+      "en": "CISA KEV (known exploited)"
+     },
+     {
+      "ko": "있음: 2021-11-03에 등록",
+      "en": "Listed on 2021-11-03"
+     },
+     {
+      "ko": "없음",
+      "en": "Not listed"
+     }
+    ],
+    [
+     {
+      "ko": "그래서",
+      "en": "So"
+     },
+     {
+      "ko": "쓰고 있고 밖에서 닿으면 오늘 고친다",
+      "en": "If you run it and it is reachable, fix it today"
+     },
+     {
+      "ko": "쓰는지부터 확인한다. NVD는 MiniZip이 zlib의 지원 대상이 아니라고도 적었다",
+      "en": "First check that you use it; NVD also notes that MiniZip is not a supported part of zlib"
+     }
+    ]
+   ],
+   "note": {
+    "ko": "CVSS만 보면 같습니다. EPSS와 KEV를 더하면 순서가 갈립니다. EPSS도 하나만으로 위험을 정하지 않습니다. 우리가 쓰는지, 닿는지, 무엇이 걸렸는지가 빠져 있습니다.",
+    "en": "By CVSS they are equal; EPSS and KEV separate them. EPSS alone does not give the risk either: it does not know whether you run it, who can reach it, or what is at stake."
+   },
+   "intro": {
+    "ko": "2026-12-30의 공식 자료(NVD, FIRST, CISA)에서 읽은 값입니다. EPSS는 날마다 바뀝니다.",
+    "en": "Values read from the official data (NVD, FIRST, CISA) for 2026-12-30. EPSS changes every day."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "무엇이고, 무엇이 아닌가",
+    "en": "What it is, and what it is not"
+   },
+   "head": [
+    {
+     "ko": "이름",
+     "en": "Name"
+    },
+    {
+     "ko": "무엇",
+     "en": "What it is"
+    },
+    {
+     "ko": "아닌 것",
+     "en": "What it is not"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "CVE",
+      "en": "CVE"
+     },
+     {
+      "ko": "공개된 취약점의 번호",
+      "en": "A number for a published vulnerability"
+     },
+     {
+      "ko": "점수가 아니다. 번호가 없다고 문제가 없는 것도 아니다",
+      "en": "Not a score. No number does not mean no problem"
+     }
+    ],
+    [
+     {
+      "ko": "CWE",
+      "en": "CWE"
+     },
+     {
+      "ko": "실수의 종류",
+      "en": "A kind of mistake"
+     },
+     {
+      "ko": "특정 제품의 취약점 번호가 아니다",
+      "en": "Not the number of a flaw in one product"
+     }
+    ],
+    [
+     {
+      "ko": "CVSS v3.1 · v4.0",
+      "en": "CVSS v3.1, v4.0"
+     },
+     {
+      "ko": "기술적 심각도 0~10",
+      "en": "Technical severity, 0 to 10"
+     },
+     {
+      "ko": "우리 조직의 위험이 아니다. 두 판의 점수를 바로 견주지 않는다",
+      "en": "Not your risk. Do not compare scores of the two versions directly"
+     }
+    ],
+    [
+     {
+      "ko": "NVD",
+      "en": "NVD"
+     },
+     {
+      "ko": "CVE에 점수, CWE, 해당 제품을 붙인 미국의 데이터베이스",
+      "en": "The US database that adds scores, CWE and products to CVEs"
+     },
+     {
+      "ko": "실시간이 아니다. 아직 분석 전인 것이 있다",
+      "en": "Not real time; some entries are still waiting for analysis"
+     }
+    ],
+    [
+     {
+      "ko": "EPSS",
+      "en": "EPSS"
+     },
+     {
+      "ko": "앞으로 30일 안에 실제로 악용이 관측될 확률의 추정치",
+      "en": "An estimate of the probability that exploitation will be observed in the next 30 days"
+     },
+     {
+      "ko": "영향의 크기가 아니다. FIRST는 CVSS와 곱하지 말라고 한다",
+      "en": "Not the impact. FIRST says not to multiply it with CVSS"
+     }
+    ],
+    [
+     {
+      "ko": "CISA KEV",
+      "en": "CISA KEV"
+     },
+     {
+      "ko": "악용이 확인됐고 조치 방법이 있는 것의 목록",
+      "en": "Flaws with evidence of exploitation and a clear fix"
+     },
+     {
+      "ko": "여기 없으면 안전하다는 목록이 아니다",
+      "en": "Absence does not mean safe"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "KSC에서 이 번호로 자료 찾기",
+    "en": "Looking up a number offline"
+   },
+   "items": [
+    {
+     "run": "09-kb",
+     "does": {
+      "ko": "이 컴퓨터에 저장된 Exploit-DB 목록에서 번호를 찾습니다. 아무 데도 접속하지 않습니다.",
+      "en": "Searches the Exploit-DB list stored on this computer. It connects to nothing."
+     },
+     "says": {
+      "ko": "공개된 코드가 두 건 있습니다. 공격이 쉬워졌다는 단서이지, 우리 서버가 취약하다는 증거는 아닙니다.",
+      "en": "Two public entries. A sign that attacks are easier, not proof that your server is vulnerable."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "공개된 코드가 있는지",
+      "en": "Is public code available?"
+     },
+     "opts": [
+      [
+       "--cve",
+       {
+        "ko": "CVE 번호로 찾는다",
+        "en": "search by CVE number"
+       }
+      ]
+     ]
+    }
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "점검의 기준이 되는 문서",
+    "en": "Documents used as a checklist or language"
+   },
+   "head": [
+    {
+     "ko": "이름",
+     "en": "Name"
+    },
+    {
+     "ko": "답하는 질문",
+     "en": "Question it answers"
+    },
+    {
+     "ko": "아닌 것",
+     "en": "What it is not"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "OWASP Top 10:2025",
+      "en": "OWASP Top 10:2025"
+     },
+     {
+      "ko": "웹에서 가장 심각한 위험 열 가지는?",
+      "en": "What are the ten most critical web risks?"
+     },
+     {
+      "ko": "완전한 검사 목록이 아니다",
+      "en": "Not a complete test list"
+     }
+    ],
+    [
+     {
+      "ko": "OWASP WSTG v4.2",
+      "en": "OWASP WSTG v4.2"
+     },
+     {
+      "ko": "웹을 무엇부터 어떻게 시험하나?",
+      "en": "What to test on a website, and how?"
+     },
+     {
+      "ko": "통과하면 받는 인증이 아니다",
+      "en": "Not a certificate"
+     }
+    ],
+    [
+     {
+      "ko": "MITRE ATT&CK",
+      "en": "MITRE ATT&CK"
+     },
+     {
+      "ko": "공격자는 왜(전술), 어떻게(기법) 움직이나?",
+      "en": "Why (tactics) and how (techniques) do attackers act?"
+     },
+     {
+      "ko": "취약점 목록이 아니다",
+      "en": "Not a list of vulnerabilities"
+     }
+    ],
+    [
+     {
+      "ko": "CIS Benchmarks",
+      "en": "CIS Benchmarks"
+     },
+     {
+      "ko": "이 시스템의 설정을 어떻게 두나?",
+      "en": "How should this system be configured?"
+     },
+     {
+      "ko": "법이 아니다. 2단계는 기능에 영향을 줄 수 있어 시험하고 넣는다",
+      "en": "Not law. Level 2 can affect functions, so test first"
+     }
+    ],
+    [
+     {
+      "ko": "KISA 상세가이드",
+      "en": "KISA guide"
+     },
+     {
+      "ko": "국내 주요정보통신기반시설을 무엇으로 점검하나?",
+      "en": "What is checked in Korea's critical infrastructure?"
+     },
+     {
+      "ko": "모든 시스템의 기준이 아니다",
+      "en": "Not a rule for every system"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "KISA의 가이드는 2021년 3월에 게시된 판을 확인했습니다. 더 새 판이 있는지는 KISA 누리집에서 확인하세요.",
+    "en": "For KISA we checked the edition posted in March 2021. Look on the KISA site for a newer one."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "CVSS v3.1과 v4.0에서 달라진 것",
+    "en": "CVSS v3.1 and v4.0"
+   },
+   "head": [
+    {
+     "ko": "나눔",
+     "en": "Topic"
+    },
+    {
+     "ko": "v3.1",
+     "en": "v3.1"
+    },
+    {
+     "ko": "v4.0",
+     "en": "v4.0"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "점수의 묶음",
+      "en": "Metric groups"
+     },
+     {
+      "ko": "Base, Temporal, Environmental",
+      "en": "Base, Temporal, Environmental"
+     },
+     {
+      "ko": "Base, Threat, Environmental, Supplemental",
+      "en": "Base, Threat, Environmental, Supplemental"
+     }
+    ],
+    [
+     {
+      "ko": "이름",
+      "en": "Names"
+     },
+     {
+      "ko": "보통 `CVSS`라고만 적었다",
+      "en": "Usually just `CVSS`"
+     },
+     {
+      "ko": "무엇을 넣었는지 적는다: `CVSS-B`, `CVSS-BT`, `CVSS-BTE`",
+      "en": "Says what is included: `CVSS-B`, `CVSS-BT`, `CVSS-BTE`"
+     }
+    ],
+    [
+     {
+      "ko": "하지 말 것",
+      "en": "Do not"
+     },
+     {
+      "ko": "Base 점수를 위험으로 쓰기",
+      "en": "Use Base as the risk"
+     },
+     {
+      "ko": "같다. 사용 안내서가 그렇게 적었다",
+      "en": "The same; the user guide says so"
+     }
+    ]
+   ],
+   "fold": true
+  }
+ ],
+ "mistake": {
+  "ko": "CVSS 순서대로 고치는 것입니다. 9.8이 수백 개면 순서가 되지 않습니다. KEV에 있는지, EPSS가 높은지, 밖에서 닿는지, 중요한 자료가 있는지로 다시 나눕니다.",
+  "en": "Fixing in CVSS order. With hundreds of 9.8s that is no order at all. Split them again: in KEV? high EPSS? reachable? important data?"
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "CVSS 9.8, EPSS 0.03, KEV 없음, 내부 시험 서버. 다른 하나는 CVSS 7.5, KEV 있음, 인터넷 서버. 무엇부터?",
+    "en": "One: CVSS 9.8, EPSS 0.03, not in KEV, internal test server. Other: CVSS 7.5, in KEV, internet server. Which first?"
+   },
+   "choices": [
+    {
+     "ko": "9.8",
+     "en": "The 9.8"
+    },
+    {
+     "ko": "KEV에 있는 인터넷 서버",
+     "en": "The internet server that is in KEV"
+    },
+    {
+     "ko": "둘 다 필요 없다",
+     "en": "Neither"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "이미 악용되고 있고 닿을 수 있습니다. 9.8도 날짜를 정해 이어서 고칩니다.",
+    "en": "It is already being exploited and can be reached. The 9.8 follows with a date."
+   }
+  },
+  {
+   "q": {
+    "ko": "직접 만든 프로그램에서 로그인 우회를 찾았습니다. CVE가 없습니다. 어떻게 합니까?",
+    "en": "You find a login bypass in software your company wrote. There is no CVE. What now?"
+   },
+   "choices": [
+    {
+     "ko": "CVE가 없으니 취약점이 아니다",
+     "en": "No CVE, so not a vulnerability"
+    },
+    {
+     "ko": "CWE로 종류를 적고 위험을 평가해 고친다",
+     "en": "Describe it with a CWE, rate the risk and fix it"
+    },
+    {
+     "ko": "점수가 없으니 낮음으로 둔다",
+     "en": "No score, so rate it low"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "CVE는 공개된 제품의 번호입니다. 우리만 쓰는 프로그램에는 대개 없습니다.",
+    "en": "CVE numbers are for published products. In-house software usually has none."
+   }
+  },
+  {
+   "q": {
+    "ko": "EPSS가 0.03이라고 '공격당할 확률이 3%'라고 보고해도 됩니까?",
+    "en": "EPSS is 0.03. May you report 'a 3% chance that we are attacked'?"
+   },
+   "choices": [
+    {
+     "ko": "된다",
+     "en": "Yes"
+    },
+    {
+     "ko": "안 된다. 세상 어딘가에서 악용이 관측될 확률이지 우리 서버의 확률이 아니다",
+     "en": "No. It is the chance that exploitation is observed somewhere, not on our server"
+    },
+    {
+     "ko": "0.03은 너무 낮아 무시한다고 쓴다",
+     "en": "Write that 0.03 can be ignored"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "EPSS는 우리 환경을 모릅니다. 낮아도 닿을 수 있고 자산이 중요하면 고칩니다.",
+    "en": "EPSS does not know your environment. Low can still matter when it is reachable and the asset is important."
+   }
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"CVE, CWE, CVSS를 하나의 예로 설명해 보세요.\"",
+    "en": "\"Explain CVE, CWE and CVSS with one example.\""
+   },
+   "a": {
+    "ko": "Apache 2.4.49의 경로 조작을 예로 들면, CVE-2021-41773이 이름이고, CWE-22(경로 조작)가 실수의 종류이고, CVSS 9.8이 기술적 심각도입니다. 여기에 EPSS와 KEV로 실제 악용을 보고, 우리 서버가 그 버전을 쓰는지와 밖에서 닿는지를 확인해 우선순위를 정합니다.",
+    "en": "Take the path traversal in Apache 2.4.49: CVE-2021-41773 is its name, CWE-22 the kind of mistake, CVSS 9.8 the technical severity. Then I look at EPSS and KEV for real exploitation, and check whether we run that version and who can reach it."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/kb",
+   "label": {
+    "ko": "취약점 지식 베이스",
+    "en": "Knowledge base"
+   },
+   "what": {
+    "ko": "CWE, OWASP, KISA 분류를 찾아봅니다.",
+    "en": "Look up CWE, OWASP and KISA categories."
+   }
+  },
+  {
+   "href": "/vulns",
+   "label": {
+    "ko": "취약점 분석",
+    "en": "Vulnerabilities"
+   },
+   "what": {
+    "ko": "발견에 붙은 CVE와 심각도를 봅니다.",
+    "en": "See CVE and severity on findings."
+   }
+  }
+ ],
+ "cards": [
+  "tool-searchsploit",
+  "tool-nuclei",
+  "vuln-outdated-version",
+  "tool-openvas"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "FIRST: EPSS",
+    "en": "FIRST: EPSS"
+   },
+   "url": "https://www.first.org/epss/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "FIRST: CVSS v4.0 사용 안내",
+    "en": "FIRST: CVSS v4.0 user guide"
+   },
+   "url": "https://www.first.org/cvss/v4.0/user-guide",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "CISA: KEV",
+    "en": "CISA: KEV"
+   },
+   "url": "https://www.cisa.gov/known-exploited-vulnerabilities",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "NVD: CVE-2021-41773",
+    "en": "NVD: CVE-2021-41773"
+   },
+   "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-41773"
+  },
+  {
+   "label": {
+    "ko": "OWASP Top 10:2025",
+    "en": "OWASP Top 10:2025"
+   },
+   "url": "https://top10.owasp.org/2025/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "MITRE ATT&CK",
+    "en": "MITRE ATT&CK"
+   },
+   "url": "https://attack.mitre.org/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "CIS Benchmarks: 자주 묻는 것",
+    "en": "CIS Benchmarks FAQ"
+   },
+   "url": "https://www.cisecurity.org/cis-benchmarks/cis-benchmarks-faq",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "KISA: 기술적 취약점 분석·평가 상세가이드 (2021-03)",
+    "en": "KISA: technical assessment guide (2021-03, Korean)"
+   },
+   "url": "https://www.kisa.or.kr/2060204/form?postSeq=12&lang_type=KO&page=1",
+   "read": "2026-12-31"
+  }
+ ]
+}
