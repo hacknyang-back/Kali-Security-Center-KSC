@@ -91,7 +91,11 @@ def clean(text: str) -> str:
 
 def version(tool: str) -> str:
     r = subprocess.run(["dpkg-query", "-W", "-f=${Package} ${Version}", tool], capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else {"python3": f"Python {sys.version.split()[0]}"}.get(tool, tool)
+    if r.returncode == 0:
+        return r.stdout.strip()
+    if tool == "checkov":  # installed with pipx, unknown to dpkg
+        return "checkov " + subprocess.run(["checkov", "--version"], capture_output=True, text=True).stdout.strip()
+    return {"python3": f"Python {sys.version.split()[0]}"}.get(tool, tool)
 
 
 def shell(ex: dict) -> dict:
@@ -99,7 +103,8 @@ def shell(ex: dict) -> dict:
     box = WORK / ex["id"]
     box.mkdir(exist_ok=True)
     if ex.get("setup"):
-        subprocess.run(["bash", "-ec", ex["setup"]], cwd=box, env=env, check=True, capture_output=True, timeout=120)
+        offline = ["unshare", "-rn"] if ex.get("ns") == "" else []  # scanners ask for updates: not from here
+        subprocess.run([*offline, "bash", "-ec", ex["setup"]], cwd=box, env=env, check=True, capture_output=True, timeout=120)
     argv = ["bash", "-c", ex.get("real") or ex["cmd"]]
     if "ns" in ex:  # a network of its own (user namespace, no sudo): firewall rules and open addresses reach nothing real
         argv = ["unshare", "-rnm", "--kill-child", "bash", "-c", f"ip link set lo up\n{ex['ns']}\n{ex.get('real') or ex['cmd']}"]

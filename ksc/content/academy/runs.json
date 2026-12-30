@@ -109,7 +109,7 @@
   "ch": 3,
   "cmd": "ss -ltn",
   "kind": "ok",
-  "out": "State  Recv-Q Send-Q Local Address:Port Peer Address:Port\nLISTEN 0      128          0.0.0.0:22        0.0.0.0:*\nLISTEN 0      128        127.0.0.1:3306      0.0.0.0:*",
+  "out": "State  Recv-Q Send-Q Local Address:Port Peer Address:Port\nLISTEN 0      128        127.0.0.1:3306      0.0.0.0:*\nLISTEN 0      128          0.0.0.0:22        0.0.0.0:*",
   "exit": 0,
   "tool": [
    "iproute2 7.3.0-1"
@@ -161,7 +161,7 @@
   "ch": 4,
   "cmd": "tshark -r web.pcapng 2>/dev/null -Y 'tcp.flags.syn==1 || tcp.seq==1 && tcp.len==0' -T fields -e ip.src -e tcp.srcport -e tcp.dstport -e tcp.flags.str | head -3",
   "kind": "ok",
-  "out": "127.0.0.1\t60406\t8080\t··········S·\n127.0.0.1\t8080\t60406\t·······A··S·\n127.0.0.1\t60406\t8080\t·······A····",
+  "out": "127.0.0.1\t59384\t8080\t··········S·\n127.0.0.1\t8080\t59384\t·······A··S·\n127.0.0.1\t59384\t8080\t·······A····",
   "exit": 0,
   "tool": [
    "tshark 4.6.10-1"
@@ -175,7 +175,7 @@
   "ch": 4,
   "cmd": "ip neigh",
   "kind": "ok",
-  "out": "192.0.2.2 dev v0 lladdr ca:16:22:a0:ee:33 REACHABLE",
+  "out": "192.0.2.2 dev v0 lladdr ae:b2:e4:77:4a:00 REACHABLE",
   "exit": 0,
   "tool": [
    "iproute2 7.3.0-1"
@@ -215,7 +215,7 @@
   "ch": 4,
   "cmd": "nmap -n -Pn -sT -p 8080 --reason 127.0.0.1",
   "kind": "ok",
-  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:19 +0000\nNmap scan report for 127.0.0.1\nHost is up, received user-set (0.000018s latency).\n\nPORT     STATE SERVICE    REASON\n8080/tcp open  http-proxy syn-ack\n\nNmap done: 1 IP address (1 host up) scanned in 0.03 seconds",
+  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:33 +0000\nNmap scan report for 127.0.0.1\nHost is up, received user-set (0.000018s latency).\n\nPORT     STATE SERVICE    REASON\n8080/tcp open  http-proxy syn-ack\n\nNmap done: 1 IP address (1 host up) scanned in 0.02 seconds",
   "exit": 0,
   "tool": [
    "nmap 7.991+dfsg-1kali1"
@@ -229,7 +229,7 @@
   "ch": 4,
   "cmd": "nmap -n -Pn -sT -p 8080 --reason 127.0.0.1",
   "kind": "ok",
-  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:19 +0000\nNmap scan report for 127.0.0.1\nHost is up, received user-set.\n\nPORT     STATE    SERVICE    REASON\n8080/tcp filtered http-proxy no-response\n\nNmap done: 1 IP address (1 host up) scanned in 2.02 seconds",
+  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:33 +0000\nNmap scan report for 127.0.0.1\nHost is up, received user-set.\n\nPORT     STATE    SERVICE    REASON\n8080/tcp filtered http-proxy no-response\n\nNmap done: 1 IP address (1 host up) scanned in 2.02 seconds",
   "exit": 0,
   "tool": [
    "nmap 7.991+dfsg-1kali1"
@@ -374,7 +374,7 @@
   "ch": 6,
   "cmd": "printf 'SAME BLOCK 16 B.SAME BLOCK 16 B.' | openssl enc -aes-128-cbc -nopad -K 00112233445566778899aabbccddeeff -iv $(openssl rand -hex 16) | xxd -p -c 16",
   "kind": "ok",
-  "out": "45889a7fcf2a0b52e5f2e6746d968a0c\n29db298398be595d0bd6474309940de2",
+  "out": "15c6ce73cdacebcf0762b7427a92836f\n4d9d6eb3dfe3b8fb6e244d378d52ab03",
   "exit": 0,
   "tool": [
    "openssl 3.6.5-1",
@@ -415,7 +415,7 @@
   "ch": 6,
   "cmd": "openssl pkeyutl -verify -pubin -inkey pub.pem -rawin -in report.txt -sigfile report.sig",
   "kind": "fail",
-  "out": "4037C70C547F0000:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:../crypto/evp/m_sigver.c:785:ED25519 digest_verify:\nSignature Verification Failure",
+  "out": "40F76600987F0000:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:../crypto/evp/m_sigver.c:785:ED25519 digest_verify:\nSignature Verification Failure",
   "exit": 1,
   "tool": [
    "openssl 3.6.5-1"
@@ -480,7 +480,7 @@
   "ch": 7,
   "cmd": "nmap -sL -n 192.0.2.8/29 --exclude 192.0.2.10",
   "kind": "ok",
-  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:19 +0000\nNmap scan report for 192.0.2.8\nNmap scan report for 192.0.2.9\nNmap scan report for 192.0.2.11\nNmap scan report for 192.0.2.12\nNmap scan report for 192.0.2.13\nNmap scan report for 192.0.2.14\nNmap scan report for 192.0.2.15\nNmap done: 7 IP addresses (0 hosts up) scanned in 0.00 seconds",
+  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:34 +0000\nNmap scan report for 192.0.2.8\nNmap scan report for 192.0.2.9\nNmap scan report for 192.0.2.11\nNmap scan report for 192.0.2.12\nNmap scan report for 192.0.2.13\nNmap scan report for 192.0.2.14\nNmap scan report for 192.0.2.15\nNmap done: 7 IP addresses (0 hosts up) scanned in 0.00 seconds",
   "exit": 0,
   "tool": [
    "nmap 7.991+dfsg-1kali1"
@@ -507,7 +507,7 @@
   "ch": 8,
   "cmd": "nmap -n -Pn -sT -p 22,3306,8080 --reason 127.0.0.1",
   "kind": "ok",
-  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:19 +0000\nNmap scan report for 127.0.0.1\nHost is up, received user-set (0.000088s latency).\n\nPORT     STATE    SERVICE    REASON\n22/tcp   closed   ssh        conn-refused\n3306/tcp filtered mysql      no-response\n8080/tcp open     http-proxy syn-ack\n\nNmap done: 1 IP address (1 host up) scanned in 1.22 seconds",
+  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:34 +0000\nNmap scan report for 127.0.0.1\nHost is up, received user-set (0.000073s latency).\n\nPORT     STATE    SERVICE    REASON\n22/tcp   closed   ssh        conn-refused\n3306/tcp filtered mysql      no-response\n8080/tcp open     http-proxy syn-ack\n\nNmap done: 1 IP address (1 host up) scanned in 1.23 seconds",
   "exit": 0,
   "tool": [
    "nmap 7.991+dfsg-1kali1"
@@ -521,7 +521,7 @@
   "ch": 8,
   "cmd": "nmap -sn -n 192.0.2.0/29",
   "kind": "ok",
-  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:19 +0000\nNmap scan report for 192.0.2.2\nHost is up (0.00011s latency).\nMAC Address: B2:19:CF:EF:BB:B8 (Unknown)\nNmap scan report for 192.0.2.1\nHost is up.\nNmap done: 8 IP addresses (2 hosts up) scanned in 1.28 seconds",
+  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:34 +0000\nNmap scan report for 192.0.2.2\nHost is up (0.000044s latency).\nMAC Address: 9A:05:6D:02:79:14 (Unknown)\nNmap scan report for 192.0.2.1\nHost is up.\nNmap done: 8 IP addresses (2 hosts up) scanned in 1.29 seconds",
   "exit": 0,
   "tool": [
    "nmap 7.991+dfsg-1kali1"
@@ -535,7 +535,7 @@
   "ch": 8,
   "cmd": "nmap -n -Pn -sT -p 8080 192.0.2.2",
   "kind": "ok",
-  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:19 +0000\nNmap scan report for 192.0.2.2\nHost is up (0.000016s latency).\n\nPORT     STATE SERVICE\n8080/tcp open  http-proxy\n\nNmap done: 1 IP address (1 host up) scanned in 0.02 seconds",
+  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:34 +0000\nNmap scan report for 192.0.2.2\nHost is up (0.000017s latency).\n\nPORT     STATE SERVICE\n8080/tcp open  http-proxy\n\nNmap done: 1 IP address (1 host up) scanned in 0.03 seconds",
   "exit": 0,
   "tool": [
    "nmap 7.991+dfsg-1kali1"
@@ -549,7 +549,7 @@
   "ch": 8,
   "cmd": "nmap -n -Pn -sT -p 8080 192.0.2.2",
   "kind": "ok",
-  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:19 +0000\nNmap scan report for 192.0.2.2\nHost is up.\n\nPORT     STATE    SERVICE\n8080/tcp filtered http-proxy\n\nNmap done: 1 IP address (1 host up) scanned in 2.02 seconds",
+  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:34 +0000\nNmap scan report for 192.0.2.2\nHost is up.\n\nPORT     STATE    SERVICE\n8080/tcp filtered http-proxy\n\nNmap done: 1 IP address (1 host up) scanned in 2.02 seconds",
   "exit": 0,
   "tool": [
    "nmap 7.991+dfsg-1kali1"
@@ -796,7 +796,7 @@
   "ch": 11,
   "cmd": "nmap -sT -sV -n -p 8098 127.0.0.1",
   "kind": "ok",
-  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:19 +0000\nNmap scan report for 127.0.0.1\nHost is up (0.000010s latency).\n\nPORT     STATE SERVICE VERSION\n8098/tcp open  http    Apache httpd 2.4.49 ((Unix))\n\nService detection performed. Please report any incorrect results at https://nmap.org/submit/ .\nNmap done: 1 IP address (1 host up) scanned in 6.24 seconds",
+  "out": "Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-30 23:34 +0000\nNmap scan report for 127.0.0.1\nHost is up (0.000017s latency).\n\nPORT     STATE SERVICE VERSION\n8098/tcp open  http    Apache httpd 2.4.49 ((Unix))\n\nService detection performed. Please report any incorrect results at https://nmap.org/submit/ .\nNmap done: 1 IP address (1 host up) scanned in 6.25 seconds",
   "exit": 0,
   "tool": [
    "nmap 7.991+dfsg-1kali1"
@@ -810,7 +810,7 @@
   "ch": 11,
   "cmd": "curl -sS http://127.0.0.1:8098/",
   "kind": "fail",
-  "out": "curl: (7) Failed to connect to 127.0.0.1:8098 after 13 ms: Could not connect to server",
+  "out": "curl: (7) Failed to connect to 127.0.0.1:8098 after 9 ms: Could not connect to server",
   "exit": 7,
   "tool": [
    "curl 8.23.0-2"
@@ -953,7 +953,7 @@
   "ch": 12,
   "cmd": "curl -s -D - -o /dev/null 'http://127.0.0.1:8099/weak/login'",
   "kind": "ok",
-  "out": "HTTP/1.0 200 OK\nServer: AcademyLab/1\nDate: Wed, 30 Dec 2026 23:19:57 GMT\nContent-Type: text/plain; charset=utf-8\nContent-Length: 10\nSet-Cookie: sid=g9gQmOR8GqG9uR1a5dRK9g; Path=/",
+  "out": "HTTP/1.0 200 OK\nServer: AcademyLab/1\nDate: Wed, 30 Dec 2026 23:34:49 GMT\nContent-Type: text/plain; charset=utf-8\nContent-Length: 10\nSet-Cookie: sid=YiPbA4GftkH5TxvcnP1PLQ; Path=/",
   "exit": 0,
   "tool": [
    "curl 8.23.0-2"
@@ -967,7 +967,7 @@
   "ch": 12,
   "cmd": "curl -s -D - -o /dev/null 'http://127.0.0.1:8099/fixed/login'",
   "kind": "ok",
-  "out": "HTTP/1.0 200 OK\nServer: AcademyLab/1\nDate: Wed, 30 Dec 2026 23:19:57 GMT\nContent-Type: text/plain; charset=utf-8\nContent-Length: 10\nSet-Cookie: sid=NViSG9VtMr9Tao9S89Q1fA; Path=/; HttpOnly; Secure; SameSite=Strict",
+  "out": "HTTP/1.0 200 OK\nServer: AcademyLab/1\nDate: Wed, 30 Dec 2026 23:34:49 GMT\nContent-Type: text/plain; charset=utf-8\nContent-Length: 10\nSet-Cookie: sid=X3zwoEtz5GFNyKoQ9ULDdw; Path=/; HttpOnly; Secure; SameSite=Strict",
   "exit": 0,
   "tool": [
    "curl 8.23.0-2"
@@ -1007,7 +1007,7 @@
   "ch": 12,
   "cmd": "curl -s -D - -o /dev/null http://127.0.0.1:8098/",
   "kind": "ok",
-  "out": "HTTP/1.0 200 OK\nServer: Apache/2.4.49 (Unix)\nDate: Wed, 30 Dec 2026 23:19:59 GMT\nContent-Type: text/html\nContent-Length: 92",
+  "out": "HTTP/1.0 200 OK\nServer: Apache/2.4.49 (Unix)\nDate: Wed, 30 Dec 2026 23:34:51 GMT\nContent-Type: text/html\nContent-Length: 92",
   "exit": 0,
   "tool": [
    "curl 8.23.0-2"
@@ -1015,5 +1015,570 @@
   "date": "2026-12-31",
   "state": "real",
   "varies": true
+ },
+ {
+  "id": "13-uid0-bad",
+  "ch": 13,
+  "cmd": "awk -F: '$3 == 0 {print $1, $3, $7}' passwd",
+  "kind": "ok",
+  "out": "root 0 /bin/bash\nbackup2 0 /bin/bash",
+  "exit": 0,
+  "tool": [
+   "mawk 1.3.4.20260302-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "13-uid0-ok",
+  "ch": 13,
+  "cmd": "awk -F: '$3 == 0 {print $1, $3, $7}' passwd",
+  "kind": "ok",
+  "out": "root 0 /bin/bash",
+  "exit": 0,
+  "tool": [
+   "mawk 1.3.4.20260302-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "13-login",
+  "ch": 13,
+  "cmd": "grep -v nologin passwd | cut -d: -f1",
+  "kind": "ok",
+  "out": "root\nkim\nbackup2",
+  "exit": 0,
+  "tool": [
+   "grep 3.12-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "13-write-bad",
+  "ch": 13,
+  "cmd": "find etc -type f -perm -o+w -printf '%M %p\\n'",
+  "kind": "ok",
+  "out": "-rwxrwxrwx etc/run.sh",
+  "exit": 0,
+  "tool": [
+   "findutils 4.11.0-3"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "13-write-ok",
+  "ch": 13,
+  "cmd": "find etc -type f -perm -o+w -printf '%M %p\\n'",
+  "kind": "ok",
+  "out": "",
+  "exit": 0,
+  "tool": [
+   "findutils 4.11.0-3"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "13-unit-bad",
+  "ch": 13,
+  "cmd": "systemd-analyze security --offline=true --no-pager ./shop.service | tail -1",
+  "kind": "ok",
+  "out": "→ Overall exposure level for shop.service: 9.4 UNSAFE :-{",
+  "exit": 0,
+  "tool": [
+   "systemd 262.2-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "13-unit-ok",
+  "ch": 13,
+  "cmd": "systemd-analyze security --offline=true --no-pager ./shop.service | tail -1",
+  "kind": "ok",
+  "out": "→ Overall exposure level for shop.service: 3.7 OK :-)",
+  "exit": 0,
+  "tool": [
+   "systemd 262.2-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "13-root-ssh",
+  "ch": 13,
+  "cmd": "/usr/sbin/sshd -T -f ./sshd_config -h ./hostkey | grep -i '^permitrootlogin'",
+  "kind": "ok",
+  "out": "PermitRootLogin no",
+  "exit": 0,
+  "tool": [
+   "openssh-server 1:10.6p2-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "13-log",
+  "ch": 13,
+  "cmd": "grep -oE '(Failed|Accepted) [a-z]+ for [a-z]+ from [0-9.]+' auth.log | sort | uniq -c",
+  "kind": "ok",
+  "out": "      1 Accepted password for kim from 203.0.113.7\n      1 Accepted publickey for lee from 192.0.2.20\n      6 Failed password for kim from 203.0.113.7",
+  "exit": 0,
+  "tool": [
+   "grep 3.12-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "13-lynis",
+  "ch": 13,
+  "cmd": "python3 ksc_import.py lynis lynis-report.dat",
+  "kind": "ok",
+  "out": "success\nmedium | SSH option PermitRootLogin is not configured securely [SSH-7408]\nlow | Configure password hashing rounds in /etc/login.defs [AUTH-9230]\nlow | Configure a firewall/packet filter to filter incoming and outgoing traffic [FIRE-4590]",
+  "exit": 0,
+  "tool": [
+   "python3 3.14.7-3"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "14-ntlm",
+  "ch": 14,
+  "cmd": "for who in kim lee; do printf 'Summer2026!' | iconv -t UTF-16LE | openssl dgst -provider legacy -provider default -md4 -r; done",
+  "kind": "ok",
+  "out": "41aed72cec76816423703d8e545eea31 *stdin\n41aed72cec76816423703d8e545eea31 *stdin",
+  "exit": 0,
+  "tool": [
+   "openssl 3.6.5-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "14-path",
+  "ch": 14,
+  "cmd": "sqlite3 ad.db \"WITH RECURSIVE p(at,way) AS (SELECT 'lee','lee' UNION ALL SELECT target, way||' -'||can||'-> '||target FROM p JOIN edge ON who=at) SELECT way FROM p WHERE at='DC01'\"",
+  "kind": "ok",
+  "out": "lee -MemberOf-> Helpdesk -GenericAll-> svc-backup -MemberOf-> Server Admins -AdminTo-> DC01",
+  "exit": 0,
+  "tool": [
+   "sqlite3 3.54.1-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "14-path-cut",
+  "ch": 14,
+  "cmd": "sqlite3 ad.db \"WITH RECURSIVE p(at,way) AS (SELECT 'lee','lee' UNION ALL SELECT target, way||' -'||can||'-> '||target FROM p JOIN edge ON who=at) SELECT count(*) FROM p WHERE at='DC01'\"",
+  "kind": "ok",
+  "out": "0",
+  "exit": 0,
+  "tool": [
+   "sqlite3 3.54.1-2"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "14-pingcastle",
+  "ch": 14,
+  "cmd": "python3 ksc_import.py pingcastle pingcastle.xml",
+  "kind": "ok",
+  "out": "success\nhigh | Presence of Admin accounts which have a Service Principal Name: 2\nmedium | SMB v1 activated on 1 DC\ninfo | Audit policy on DC is incomplete",
+  "exit": 0,
+  "tool": [
+   "python3 3.14.7-3"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "15-pid",
+  "ch": 15,
+  "cmd": "unshare -rpf --mount-proc ps -eo pid,user,comm",
+  "kind": "ok",
+  "out": "    PID USER     COMMAND\n      1 root     ps",
+  "exit": 0,
+  "tool": [
+   "util-linux 2.42.4-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "15-kernel",
+  "ch": 15,
+  "cmd": "[ \"$(uname -r)\" = \"$(unshare -rpf uname -r)\" ] && echo 'same kernel'",
+  "kind": "ok",
+  "out": "same kernel",
+  "exit": 0,
+  "tool": [
+   "util-linux 2.42.4-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "15-rootmap",
+  "ch": 15,
+  "cmd": "unshare -r sh -c 'id -u; cat /proc/self/uid_map'",
+  "kind": "ok",
+  "out": "0\n         0       1000          1",
+  "exit": 0,
+  "tool": [
+   "util-linux 2.42.4-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "15-pod-bad",
+  "ch": 15,
+  "cmd": "trivy config --quiet --skip-check-update --severity HIGH,CRITICAL --format json pod.yaml | grep '\"Title\"' | sort -u",
+  "kind": "ok",
+  "out": "          \"Title\": \"Default security context configured\",\n          \"Title\": \"Privileged\",\n          \"Title\": \"Root file system is not read-only\",\n          \"Title\": \"hostPath volume mounted with docker.sock\",",
+  "exit": 0,
+  "tool": [
+   "trivy 0.76.2-0kali1"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "15-pod-ok",
+  "ch": 15,
+  "cmd": "trivy config --quiet --skip-check-update --severity HIGH,CRITICAL --format json pod.yaml | grep '\"Title\"' | sort -u",
+  "kind": "ok",
+  "out": "          \"Title\": \"Default security context configured\",",
+  "exit": 0,
+  "tool": [
+   "trivy 0.76.2-0kali1"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "15-tf-bad",
+  "ch": 15,
+  "cmd": "checkov -f main.tf --framework terraform --check CKV_AWS_20 --compact --quiet --skip-download | grep -E 'checks|CKV'",
+  "kind": "ok",
+  "out": "Passed checks: 0, Failed checks: 1, Skipped checks: 0\nCheck: CKV_AWS_20: \"S3 Bucket has an ACL defined which allows public READ access.\"",
+  "exit": 0,
+  "tool": [
+   "checkov 3.4.14"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "15-tf-ok",
+  "ch": 15,
+  "cmd": "checkov -f main.tf --framework terraform --check CKV_AWS_20 --compact --quiet --skip-download | grep checks",
+  "kind": "ok",
+  "out": "Passed checks: 1, Failed checks: 0, Skipped checks: 0",
+  "exit": 0,
+  "tool": [
+   "checkov 3.4.14"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "15-sbom",
+  "ch": 15,
+  "cmd": "trivy fs --quiet --offline-scan --format cyclonedx . | grep '\"purl\"'",
+  "kind": "ok",
+  "out": "      \"purl\": \"pkg:pypi/pyyaml@6.0.2\",\n      \"purl\": \"pkg:pypi/requests@2.32.4\",",
+  "exit": 0,
+  "tool": [
+   "trivy 0.76.2-0kali1"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "15-checkov",
+  "ch": 15,
+  "cmd": "python3 ksc_import.py checkov checkov.json",
+  "kind": "ok",
+  "out": "success\ninfo | Ensure that S3 bucket has a Public Access block\ninfo | Ensure S3 buckets should have event notifications enabled\ninfo | Ensure that an S3 bucket has a lifecycle configuration\ninfo | Ensure the S3 bucket has access logging enabled\ninfo | Ensure all data stored in the S3 bucket have versioning enabled\ninfo | Ensure that S3 buckets are encrypted with KMS by default\ninfo | Ensure that S3 bucket has cross-region replication enabled\ninfo | S3 Bucket has an ACL defined which allows public READ access.",
+  "exit": 0,
+  "tool": [
+   "python3 3.14.7-3"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "15-trivy",
+  "ch": 15,
+  "cmd": "python3 ksc_import.py trivy trivy.json",
+  "kind": "ok",
+  "out": "success\ncritical | CVE-2020-14343 PyYAML 5.3.1",
+  "exit": 0,
+  "tool": [
+   "python3 3.14.7-3"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "16-plain",
+  "ch": 16,
+  "cmd": "tshark -r web.pcapng -Y http.request -T fields -e http.request.uri -e http.authbasic 2>/dev/null",
+  "kind": "ok",
+  "out": "/?card=1234\tkim:lab-only",
+  "exit": 0,
+  "tool": [
+   "tshark 4.6.10-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "16-tls",
+  "ch": 16,
+  "cmd": "tshark -r tls.pcapng -d tcp.port==8443,tls -Y tls -T fields -e _ws.col.Protocol -e _ws.col.Info 2>/dev/null | head -6; strings tls.pcapng | grep -c lab-only",
+  "kind": "ok",
+  "out": "TLSv1.2\tClient Hello\nTLSv1.3\tServer Hello, Change Cipher Spec, Application Data, Application Data, Application Data, Application Data\nTLSv1.3\tChange Cipher Spec, Application Data\nTLSv1.3\tApplication Data\nTLSv1.3\tApplication Data\nTLSv1.3\tApplication Data\n0",
+  "exit": 1,
+  "tool": [
+   "tshark 4.6.10-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "16-sweep",
+  "ch": 16,
+  "cmd": "tshark -r lan.pcapng -Y 'tcp.flags.syn==1 && tcp.flags.ack==0' -T fields -e ip.src -e tcp.dstport 2>/dev/null | sort -u | cut -f1 | uniq -c",
+  "kind": "ok",
+  "out": "     40 192.0.2.2",
+  "exit": 0,
+  "tool": [
+   "tshark 4.6.10-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "16-normal",
+  "ch": 16,
+  "cmd": "tshark -r lan.pcapng -Y 'tcp.flags.syn==1 && tcp.flags.ack==0' -T fields -e ip.src -e tcp.dstport 2>/dev/null | sort -u | cut -f1 | uniq -c",
+  "kind": "ok",
+  "out": "      1 192.0.2.2",
+  "exit": 0,
+  "tool": [
+   "tshark 4.6.10-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "16-dns",
+  "ch": 16,
+  "cmd": "tshark -r dns.pcapng -Y dns.flags.response==0 -T fields -e dns.qry.name 2>/dev/null | sort -u",
+  "kind": "ok",
+  "out": "0c3fd2a8e615.t.example.net\n77be20cc91d0.t.example.net\na1f09c77b2e4.t.example.net\nwww.example.com",
+  "exit": 0,
+  "tool": [
+   "tshark 4.6.10-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "16-eve",
+  "ch": 16,
+  "cmd": "python3 ksc_import.py suricata eve.json",
+  "kind": "ok",
+  "out": "success\nalert | ET SCAN Suspicious inbound to mySQL port 3306 | x 1\nalert | ET SCAN Suspicious inbound to PostgreSQL port 5432 | x 1\nalert | SURICATA STREAM 3way handshake with ack in wrong dir | x 1",
+  "exit": 0,
+  "tool": [
+   "python3 3.14.7-3"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "16-suricata",
+  "ch": 16,
+  "cmd": "suricata -r lan.pcapng -l out/",
+  "kind": "ok",
+  "state": "not_run",
+  "why": "not installed: suricata",
+  "date": "2026-12-31"
+ },
+ {
+  "id": "17-exif",
+  "ch": 17,
+  "cmd": "exiftool -Model -DateTimeOriginal -GPSPosition photo.jpg",
+  "kind": "ok",
+  "out": "Camera Model Name               : Lab Phone\nDate/Time Original              : 2026:12:31 09:00:00\nGPS Position                    : 10 deg 30' 0.00\" N, 20 deg 15' 0.00\" E",
+  "exit": 0,
+  "tool": [
+   "libimage-exiftool-perl 13.55+dfsg-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "17-exif-clean",
+  "ch": 17,
+  "cmd": "exiftool -q -all= -o clean.jpg photo.jpg; exiftool -Model -DateTimeOriginal -GPSPosition clean.jpg; echo end",
+  "kind": "ok",
+  "out": "end",
+  "exit": 0,
+  "tool": [
+   "libimage-exiftool-perl 13.55+dfsg-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "17-psk",
+  "ch": 17,
+  "cmd": "for ssid in cafe office; do openssl kdf -keylen 32 -kdfopt digest:SHA1 -kdfopt pass:sunflower -kdfopt salt:$ssid -kdfopt iter:4096 PBKDF2; done",
+  "kind": "ok",
+  "out": "46:21:71:37:13:BD:3C:FE:D8:23:58:35:7D:02:15:8F:3E:6E:BE:48:92:ED:42:CA:E6:8F:25:03:04:1C:F1:37\n\n18:BC:8A:FF:CD:7C:F0:2A:77:C8:66:C3:E4:58:06:68:F4:66:1A:8D:29:AF:47:3F:6E:C7:14:13:0C:D3:5D:12",
+  "exit": 0,
+  "tool": [
+   "openssl 3.6.5-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "17-airodump",
+  "ch": 17,
+  "cmd": "python3 ksc_import.py airodump airodump.csv",
+  "kind": "ok",
+  "out": "success\nmedium | Open Wi-Fi network (no encryption)\nhigh | WEP-protected Wi-Fi (broken encryption)",
+  "exit": 0,
+  "tool": [
+   "python3 3.14.7-3"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "17-manifest",
+  "ch": 17,
+  "cmd": "grep -o 'permission\\.[A-Z_]*' AndroidManifest.xml",
+  "kind": "ok",
+  "out": "permission.CAMERA\npermission.READ_CONTACTS\npermission.ACCESS_FINE_LOCATION",
+  "exit": 0,
+  "tool": [
+   "grep 3.12-1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "18-copy",
+  "ch": 18,
+  "cmd": "dd if=usb.img of=copy.img bs=64k status=none && sha256sum usb.img copy.img",
+  "kind": "ok",
+  "out": "dbbfafdac3d58b172f1786c19e4d2fb673ba22515c3fc6eb3e6232220a476595  usb.img\ndbbfafdac3d58b172f1786c19e4d2fb673ba22515c3fc6eb3e6232220a476595  copy.img",
+  "exit": 0,
+  "tool": [
+   "coreutils 9.12-0.3"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "18-touched",
+  "ch": 18,
+  "cmd": "sha256sum usb.img copy.img; cmp usb.img copy.img",
+  "kind": "ok",
+  "out": "dbbfafdac3d58b172f1786c19e4d2fb673ba22515c3fc6eb3e6232220a476595  usb.img\ne1144429c0a886fe5aa4245dee763a4c329d46633fee22c0afa2444286524d9a  copy.img\nusb.img copy.img differ: byte 101, line 1",
+  "exit": 1,
+  "tool": [
+   "coreutils 9.12-0.3"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "18-type",
+  "ch": 18,
+  "cmd": "file report.pdf invoice.pdf | cut -c1-60; head -c 4 invoice.pdf | xxd",
+  "kind": "ok",
+  "out": "report.pdf:  PDF document, version 1.7\ninvoice.pdf: ELF 64-bit LSB pie executable, x86-64, version\n00000000: 7f45 4c46                                .ELF",
+  "exit": 0,
+  "tool": [
+   "file 1:5.47-4",
+   "xxd 2:9.2.0858-1+b1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "18-times",
+  "ch": 18,
+  "cmd": "cp memo.txt a.txt; cp -p memo.txt b.txt; stat -c '%.19y %n' memo.txt a.txt b.txt",
+  "kind": "ok",
+  "out": "2026-12-01 09:00:00 memo.txt\n2026-12-30 23:36:52 a.txt\n2026-12-01 09:00:00 b.txt",
+  "exit": 0,
+  "tool": [
+   "coreutils 9.12-0.3"
+  ],
+  "date": "2026-12-31",
+  "state": "real",
+  "varies": true
+ },
+ {
+  "id": "18-deleted",
+  "ch": 18,
+  "cmd": "fls disk.img | grep -v lost",
+  "kind": "ok",
+  "out": "r/r * 12:\tmemo.txt\nr/r 13:\tprice.txt\nV/V 257:\t$OrphanFiles",
+  "exit": 0,
+  "tool": [
+   "sleuthkit 4.15.0+dfsg-0kali1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "18-recover",
+  "ch": 18,
+  "cmd": "icat disk.img 12",
+  "kind": "ok",
+  "out": "meeting at 9",
+  "exit": 0,
+  "tool": [
+   "sleuthkit 4.15.0+dfsg-0kali1"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
+ },
+ {
+  "id": "18-zone",
+  "ch": 18,
+  "cmd": "for t in '2026-12-31 09:00 +0900' '2026-12-31 00:30 +0000'; do date -u -d \"$t\" '+%F %T UTC'; done",
+  "kind": "ok",
+  "out": "2026-12-31 00:00:00 UTC\n2026-12-31 00:30:00 UTC",
+  "exit": 0,
+  "tool": [
+   "coreutils 9.12-0.3"
+  ],
+  "date": "2026-12-31",
+  "state": "real"
  }
 ]

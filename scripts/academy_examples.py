@@ -57,6 +57,69 @@ for target in ("127.0.0.1", "192.0.2.10"):
 EOF
 """
 TRIVY = {"TRIVY_CACHE_DIR": str(Path.home() / ".cache" / "trivy")}
+PASSWD = """cat > passwd <<'EOF'
+root:x:0:0:root:/root:/bin/bash
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+kim:x:1001:1001::/home/kim:/bin/bash
+backup2:x:{uid}:1002::/home/backup2:/bin/bash
+EOF
+"""  # made up
+UNIT = "printf '[Service]\\nExecStart=/usr/bin/true\\n{more}' > shop.service"
+SAFER = "User=shop\\nNoNewPrivileges=yes\\nProtectSystem=strict\\nProtectHome=yes\\nPrivateTmp=yes\\nPrivateDevices=yes\\nCapabilityBoundingSet=\\nRestrictAddressFamilies=AF_INET AF_INET6\\nSystemCallFilter=@system-service\\n"
+AUTH = """for i in 1 2 3 4 5 6; do echo "Dec 31 03:01:0$i web1 sshd[201]: Failed password for kim from 203.0.113.7 port 510$i ssh2"; done > auth.log
+echo "Dec 31 03:01:09 web1 sshd[201]: Accepted password for kim from 203.0.113.7 port 5109 ssh2" >> auth.log
+echo "Dec 31 09:00:12 web1 sshd[340]: Accepted publickey for lee from 192.0.2.20 port 6001 ssh2" >> auth.log"""  # made up
+AD_EDGES = """sqlite3 ad.db "CREATE TABLE edge(who, can, target); INSERT INTO edge VALUES
+('lee','MemberOf','Helpdesk'),('Helpdesk','GenericAll','svc-backup'),('svc-backup','MemberOf','Server Admins'),
+('Server Admins','AdminTo','DC01'),('kim','MemberOf','Sales');" """  # made up: what a permission map looks like inside
+IMPORT = """cat > ksc_import.py <<'EOF'
+import json, sys
+from pathlib import Path
+import ksc.app
+from ksc import db, evidence, imports
+db.init()
+pid = db.run("INSERT INTO projects(name,created) VALUES('lab',0)")
+kind, name = sys.argv[1:]
+jid = imports.run(pid, kind, evidence.store(pid, name, Path(name), "upload", "student"), "student")
+job = db.one("SELECT * FROM jobs WHERE id=?", jid)
+print(job["status"], job["error"] or "")
+for _, name, times in json.loads(job["summary"] or "{}").get("signatures", []):
+    print("alert |", name, "| x", times)
+for f in db.q("SELECT severity, title FROM findings WHERE project_id=? ORDER BY id", pid):
+    print(f["severity"], "|", f["title"])
+EOF
+"""
+
+
+def imported(name, ch, kind, file, make="", **kw):
+    """A file read by KSC's own import. Without make the file is the made-up sample of tests/fixtures/import."""
+    return {"id": name, "ch": ch, "tools": ["python3"], "setup": IMPORT + (make or f"cp $PYTHONPATH/tests/fixtures/import/{file} ."), "env": {"KSC_DATA": "./data", **TRIVY},
+            "cmd": f"python3 ksc_import.py {kind} {file}", "real": f"$PY ksc_import.py {kind} {file}", **kw}
+
+
+POD = """cat > pod.yaml <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata: {{name: shop}}
+spec:
+  containers:
+  - name: shop
+    image: shop:1.0
+    securityContext: {{{ctx}}}
+{more}EOF"""
+SOCK = """    volumeMounts: [{name: sock, mountPath: /var/run/docker.sock}]
+  volumes: [{name: sock, hostPath: {path: /var/run/docker.sock}}]
+"""
+BUCKET = """cat > main.tf <<'EOF'
+resource "aws_s3_bucket" "backup" {{
+  bucket = "lab-backup"
+  acl    = "{acl}"
+}}
+EOF"""
+SCAN = "dumpcap -q -i v0 -a duration:6 -w lan.pcapng >/dev/null 2>&1 & sleep 1; {do}; sleep 5\n"
+PHOTO = "convert -size 40x30 xc:gray photo.jpg; exiftool -q -overwrite_original -Model='Lab Phone' -DateTimeOriginal='2026:12:31 09:00:00' -GPSLatitude=10.5 -GPSLatitudeRef=N -GPSLongitude=20.25 -GPSLongitudeRef=E photo.jpg"
+DISK = """mkdir files; echo 'price list, version 1' > files/price.txt; echo 'meeting at 9' > files/memo.txt
+truncate -s 2M disk.img; mkfs.ext4 -q -O ^has_journal -d files disk.img; debugfs -w -R 'rm memo.txt' disk.img"""
 
 
 EXAMPLES = [
@@ -125,11 +188,11 @@ EXAMPLES = [
     # 09 --------------------------------------------------------------------------------------------------------
     {"id": "09-kb", "ch": 9, "tools": ["exploitdb"], "needs": ["searchsploit"], "cmd": "searchsploit --cve 2021-41773 --disable-colour", "expect": ["(?i)apache.*2\\.4\\.49"]},
     # 10 --------------------------------------------------------------------------------------------------------
-    {"id": "10-sca", "ch": 10, "needs": ["trivy"], "tools": ["trivy"], "setup": "printf 'PyYAML==5.3.1\\n' > requirements.txt", "env": TRIVY, "varies": True, "timeout": 300,
+    {"id": "10-sca", "ch": 10, "needs": ["trivy"], "ns": "", "tools": ["trivy"], "setup": "printf 'PyYAML==5.3.1\\n' > requirements.txt", "env": TRIVY, "varies": True, "timeout": 300,
      "cmd": "trivy fs --quiet --scanners vuln --offline-scan --skip-db-update --format json . | grep -E '\"(VulnerabilityID|PkgName|InstalledVersion|FixedVersion)\"'", "expect": ["CVE-2020-14343", "PyYAML"]},
-    {"id": "10-sca-fixed", "ch": 10, "needs": ["trivy"], "tools": ["trivy"], "setup": "printf 'PyYAML==6.0.2\\n' > requirements.txt", "env": TRIVY, "varies": True, "timeout": 300,
+    {"id": "10-sca-fixed", "ch": 10, "needs": ["trivy"], "ns": "", "tools": ["trivy"], "setup": "printf 'PyYAML==6.0.2\\n' > requirements.txt", "env": TRIVY, "varies": True, "timeout": 300,
      "cmd": "trivy fs --quiet --scanners vuln --offline-scan --skip-db-update --format json . | grep -cE '\"VulnerabilityID\"'", "exit": 1, "kind": "answer", "expect": ["^0$"]},
-    {"id": "10-config", "ch": 10, "needs": ["trivy"], "tools": ["trivy"], "setup": "printf 'FROM debian:12\\nCOPY app /app\\nCMD [\"/app\"]\\n' > Dockerfile", "env": TRIVY, "varies": True, "timeout": 300,
+    {"id": "10-config", "ch": 10, "needs": ["trivy"], "ns": "", "tools": ["trivy"], "setup": "printf 'FROM debian:12\\nCOPY app /app\\nCMD [\"/app\"]\\n' > Dockerfile", "env": TRIVY, "varies": True, "timeout": 300,
      "cmd": "trivy config --quiet --skip-check-update --format json . | grep -E '\"(ID|Title|Severity)\"'", "expect": ["(?i)user"]},
     {"id": "10-sast", "ch": 10, "needs": ["bandit"], "tools": ["bandit"], "cmd": "bandit -r app/"},
     {"id": "10-secret", "ch": 10, "needs": ["gitleaks"], "tools": ["gitleaks"], "cmd": "gitleaks dir app/"},
@@ -157,4 +220,64 @@ EXAMPLES = [
     *pair("12-error", 12, "divide?by=0", "ZeroDivisionError", "Reference: E-1001"),
     {"id": "12-headers", "ch": 12, "server": "listing", "tools": ["curl"], "varies": True, "cmd": f"curl -s -D - -o /dev/null {SITE}/",
      "expect": ["^HTTP/1.0 200", "^Server:"], "absent": ["Content-Security-Policy"]},
+    # 13 --------------------------------------------------------------------------------------------------------
+    {"id": "13-uid0-bad", "ch": 13, "tools": ["mawk"], "setup": PASSWD.format(uid=0), "cmd": "awk -F: '$3 == 0 {print $1, $3, $7}' passwd", "expect": ["^root 0", "^backup2 0"]},
+    {"id": "13-uid0-ok", "ch": 13, "tools": ["mawk"], "setup": PASSWD.format(uid=1002), "cmd": "awk -F: '$3 == 0 {print $1, $3, $7}' passwd", "expect": ["^root 0"], "absent": ["backup2"]},
+    {"id": "13-login", "ch": 13, "tools": ["grep"], "setup": PASSWD.format(uid=1002), "cmd": "grep -v nologin passwd | cut -d: -f1", "expect": ["^kim$", "^backup2$"], "absent": ["www-data"]},
+    {"id": "13-write-bad", "ch": 13, "tools": ["findutils"], "setup": "mkdir etc; touch etc/app.conf etc/run.sh; chmod 640 etc/app.conf; chmod 777 etc/run.sh", "cmd": "find etc -type f -perm -o+w -printf '%M %p\\n'", "expect": ["^-rwxrwxrwx etc/run.sh$"], "absent": ["app.conf"]},
+    {"id": "13-write-ok", "ch": 13, "tools": ["findutils"], "setup": "mkdir etc; touch etc/app.conf etc/run.sh; chmod 640 etc/app.conf; chmod 750 etc/run.sh", "cmd": "find etc -type f -perm -o+w -printf '%M %p\\n'", "absent": ["."]},
+    {"id": "13-unit-bad", "ch": 13, "tools": ["systemd"], "needs": ["systemd-analyze"], "setup": UNIT.format(more=""), "cmd": "systemd-analyze security --offline=true --no-pager ./shop.service | tail -1", "expect": ["UNSAFE"]},
+    {"id": "13-unit-ok", "ch": 13, "tools": ["systemd"], "needs": ["systemd-analyze"], "setup": UNIT.format(more=SAFER), "cmd": "systemd-analyze security --offline=true --no-pager ./shop.service | tail -1", "expect": ["OK|MEDIUM"], "absent": ["UNSAFE"]},
+    {"id": "13-root-ssh", "ch": 13, "needs": ["ssh-keygen"], "tools": ["openssh-server"], "setup": SSHD + "echo 'PermitRootLogin no' > sshd_config", "cmd": "/usr/sbin/sshd -T -f ./sshd_config -h ./hostkey | grep -i '^permitrootlogin'", "expect": ["(?i)^permitrootlogin no"]},
+    {"id": "13-log", "ch": 13, "tools": ["grep"], "setup": AUTH, "cmd": "grep -oE '(Failed|Accepted) [a-z]+ for [a-z]+ from [0-9.]+' auth.log | sort | uniq -c", "expect": [r"6 Failed password for kim from 203\.0\.113\.7", r"1 Accepted password for kim from 203\.0\.113\.7"]},
+    imported("13-lynis", 13, "lynis", "lynis-report.dat", expect=["^success", "SSH-7408|PermitRootLogin"]),
+    # 14 --------------------------------------------------------------------------------------------------------
+    {"id": "14-ntlm", "ch": 14, "tools": ["openssl"], "cmd": "for who in kim lee; do printf 'Summer2026!' | iconv -t UTF-16LE | openssl dgst -provider legacy -provider default -md4 -r; done", "expect": [r"^([0-9a-f]{32})\b.*\n\1\b"]},
+    {"id": "14-path", "ch": 14, "needs": ["sqlite3"], "tools": ["sqlite3"], "setup": AD_EDGES,
+     "cmd": "sqlite3 ad.db \"WITH RECURSIVE p(at,way) AS (SELECT 'lee','lee' UNION ALL SELECT target, way||' -'||can||'-> '||target FROM p JOIN edge ON who=at) SELECT way FROM p WHERE at='DC01'\"",
+     "expect": ["^lee -MemberOf-> Helpdesk -GenericAll-> svc-backup -MemberOf-> Server Admins -AdminTo-> DC01$"]},
+    {"id": "14-path-cut", "ch": 14, "needs": ["sqlite3"], "tools": ["sqlite3"], "setup": AD_EDGES + "; sqlite3 ad.db \"DELETE FROM edge WHERE can='GenericAll'\"",
+     "cmd": "sqlite3 ad.db \"WITH RECURSIVE p(at,way) AS (SELECT 'lee','lee' UNION ALL SELECT target, way||' -'||can||'-> '||target FROM p JOIN edge ON who=at) SELECT count(*) FROM p WHERE at='DC01'\"", "expect": ["^0$"]},
+    imported("14-pingcastle", 14, "pingcastle", "pingcastle.xml", expect=["^success", "Service Principal Name|Kerberoasting"]),
+    # 15 --------------------------------------------------------------------------------------------------------
+    {"id": "15-pid", "ch": 15, "tools": ["util-linux"], "cmd": "unshare -rpf --mount-proc ps -eo pid,user,comm", "expect": [r"^\s+1 root\s+ps$"]},
+    {"id": "15-kernel", "ch": 15, "tools": ["util-linux"], "cmd": "[ \"$(uname -r)\" = \"$(unshare -rpf uname -r)\" ] && echo 'same kernel'", "expect": ["^same kernel$"]},
+    {"id": "15-rootmap", "ch": 15, "tools": ["util-linux"], "cmd": "unshare -r sh -c 'id -u; cat /proc/self/uid_map'", "expect": ["^0$", r"^\s+0\s+1000\s+1$"]},
+    {"id": "15-pod-bad", "ch": 15, "needs": ["trivy"], "ns": "", "tools": ["trivy"], "setup": POD.format(ctx="privileged: true", more=SOCK), "env": TRIVY, "varies": True, "timeout": 300,
+     "cmd": "trivy config --quiet --skip-check-update --severity HIGH,CRITICAL --format json pod.yaml | grep '\"Title\"' | sort -u", "expect": ["(?i)privileged", "docker.sock"]},
+    {"id": "15-pod-ok", "ch": 15, "needs": ["trivy"], "ns": "", "tools": ["trivy"], "setup": POD.format(ctx="privileged: false, allowPrivilegeEscalation: false, runAsNonRoot: true, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}, seccompProfile: {type: RuntimeDefault}", more=""), "env": TRIVY, "varies": True, "timeout": 300,
+     "cmd": "trivy config --quiet --skip-check-update --severity HIGH,CRITICAL --format json pod.yaml | grep '\"Title\"' | sort -u", "absent": ["(?i)privileged", "docker.sock"]},
+    {"id": "15-tf-bad", "ch": 15, "needs": ["checkov"], "ns": "", "tools": ["checkov"], "setup": BUCKET.format(acl="public-read"), "timeout": 300, "cmd": "checkov -f main.tf --framework terraform --check CKV_AWS_20 --compact --quiet --skip-download | grep -E 'checks|CKV'", "expect": ["Failed checks: 1", "CKV_AWS_20"]},
+    {"id": "15-tf-ok", "ch": 15, "needs": ["checkov"], "ns": "", "tools": ["checkov"], "setup": BUCKET.format(acl="private"), "timeout": 300, "cmd": "checkov -f main.tf --framework terraform --check CKV_AWS_20 --compact --quiet --skip-download | grep checks", "expect": ["Passed checks: 1, Failed checks: 0"]},
+    {"id": "15-sbom", "ch": 15, "needs": ["trivy"], "ns": "", "tools": ["trivy"], "setup": "printf 'PyYAML==6.0.2\\nrequests==2.32.4\\n' > requirements.txt", "env": TRIVY, "varies": True, "timeout": 300, "cmd": "trivy fs --quiet --offline-scan --format cyclonedx . | grep '\"purl\"'", "expect": ["pkg:pypi/pyyaml@6.0.2", "pkg:pypi/requests@2.32.4"]},
+    imported("15-checkov", 15, "checkov", "checkov.json", BUCKET.format(acl="public-read") + "\ncheckov -f main.tf --framework terraform -o json --compact --quiet --skip-download 2>/dev/null > checkov.json || true", needs=["checkov"], ns="", timeout=300, varies=True, expect=["^success", "public READ"]),
+    imported("15-trivy", 15, "trivy", "trivy.json", "printf 'PyYAML==5.3.1\\n' > requirements.txt; trivy fs --quiet --offline-scan --skip-db-update --scanners vuln --format json . > trivy.json", needs=["trivy"], ns="", timeout=300, varies=True, expect=["^success", "CVE-2020-14343"]),
+    # 16 --------------------------------------------------------------------------------------------------------
+    {"id": "16-plain", "ch": 16, "ns": WEB + CAPTURE.format(do="curl -s -u kim:lab-only 'http://127.0.0.1:8080/?card=1234' >/dev/null"), "needs": ["dumpcap", "tshark"], "tools": ["tshark"],
+     "cmd": "tshark -r web.pcapng -Y http.request -T fields -e http.request.uri -e http.authbasic 2>/dev/null", "expect": [r"card=1234\s+kim:lab-only"]},
+    {"id": "16-tls", "ch": 16, "ns": CHAIN_TLS + "\n" + CAPTURE.format(do="curl -sk -m 2 -u kim:lab-only 'https://127.0.0.1:8443/?card=1234' >/dev/null").replace("web.p", "tls.p"), "needs": ["dumpcap", "tshark"], "tools": ["tshark"], "varies": True,
+     "cmd": "tshark -r tls.pcapng -d tcp.port==8443,tls -Y tls -T fields -e _ws.col.Protocol -e _ws.col.Info 2>/dev/null | head -6; strings tls.pcapng | grep -c lab-only", "expect": ["Client Hello", "Application Data", "^0$"], "exit": 1},
+    {"id": "16-sweep", "ch": 16, "ns": TWO + SCAN.format(do="ip netns exec b nmap -n -Pn -sT --top-ports 40 192.0.2.1 >/dev/null"), "needs": ["dumpcap", "tshark", "nmap"], "tools": ["tshark"], "varies": True,
+     "cmd": "tshark -r lan.pcapng -Y 'tcp.flags.syn==1 && tcp.flags.ack==0' -T fields -e ip.src -e tcp.dstport 2>/dev/null | sort -u | cut -f1 | uniq -c", "expect": [r"^\s+40 192\.0\.2\.2$"]},
+    {"id": "16-normal", "ch": 16, "ns": TWO + "python3 -m http.server 8080 --bind 192.0.2.1 >/dev/null 2>&1 &\n" + SCAN.format(do="for i in 1 2 3 4 5; do ip netns exec b curl -s http://192.0.2.1:8080/ >/dev/null; done"), "needs": ["dumpcap", "tshark"], "tools": ["tshark"], "varies": True,
+     "cmd": "tshark -r lan.pcapng -Y 'tcp.flags.syn==1 && tcp.flags.ack==0' -T fields -e ip.src -e tcp.dstport 2>/dev/null | sort -u | cut -f1 | uniq -c", "expect": [r"^\s+1 192\.0\.2\.2$"]},
+    {"id": "16-dns", "ch": 16, "ns": CAPTURE.format(do="for n in www.example.com a1f09c77b2e4.t.example.net 77be20cc91d0.t.example.net 0c3fd2a8e615.t.example.net; do dig +tries=1 +time=1 @127.0.0.1 $n >/dev/null; done").replace("web.p", "dns.p").replace("duration:3", "duration:5"), "needs": ["dumpcap", "tshark", "dig"], "tools": ["tshark"],
+     "cmd": "tshark -r dns.pcapng -Y dns.flags.response==0 -T fields -e dns.qry.name 2>/dev/null | sort -u", "expect": [r"^www\.example\.com", r"^a1f09c77b2e4\.t\.example\.net"]},
+    imported("16-eve", 16, "suricata", "eve.json", expect=["^success", "ET SCAN"]),
+    {"id": "16-suricata", "ch": 16, "needs": ["suricata"], "tools": ["suricata"], "cmd": "suricata -r lan.pcapng -l out/"},
+    # 17 --------------------------------------------------------------------------------------------------------
+    {"id": "17-exif", "ch": 17, "needs": ["exiftool", "convert"], "tools": ["libimage-exiftool-perl"], "setup": PHOTO, "cmd": "exiftool -Model -DateTimeOriginal -GPSPosition photo.jpg", "expect": ["Lab Phone", "GPS Position"]},
+    {"id": "17-exif-clean", "ch": 17, "needs": ["exiftool", "convert"], "tools": ["libimage-exiftool-perl"], "setup": PHOTO, "cmd": "exiftool -q -all= -o clean.jpg photo.jpg; exiftool -Model -DateTimeOriginal -GPSPosition clean.jpg; echo end", "expect": ["^end$"], "absent": ["GPS", "Lab Phone"]},
+    {"id": "17-psk", "ch": 17, "tools": ["openssl"], "cmd": "for ssid in cafe office; do openssl kdf -keylen 32 -kdfopt digest:SHA1 -kdfopt pass:sunflower -kdfopt salt:$ssid -kdfopt iter:4096 PBKDF2; done", "expect": [r"^([0-9A-F:]{95})\n+(?!\1)[0-9A-F:]{95}$"]},
+    imported("17-airodump", 17, "airodump", "airodump.csv", expect=["^success", "WEP"]),
+    {"id": "17-manifest", "ch": 17, "tools": ["grep"], "setup": "printf '<manifest package=\"lab.flashlight\">\\n<uses-permission android:name=\"android.permission.CAMERA\"/>\\n<uses-permission android:name=\"android.permission.READ_CONTACTS\"/>\\n<uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\"/>\\n</manifest>\\n' > AndroidManifest.xml",
+     "cmd": "grep -o 'permission\\.[A-Z_]*' AndroidManifest.xml", "expect": ["READ_CONTACTS", "ACCESS_FINE_LOCATION"]},
+    # 18 --------------------------------------------------------------------------------------------------------
+    {"id": "18-copy", "ch": 18, "tools": ["coreutils"], "setup": "head -c 200000 /dev/zero | tr '\\0' 'k' > usb.img", "cmd": "dd if=usb.img of=copy.img bs=64k status=none && sha256sum usb.img copy.img", "expect": [r"^([0-9a-f]{64})  usb.img\n\1  copy.img$"]},
+    {"id": "18-touched", "ch": 18, "tools": ["coreutils"], "setup": "head -c 200000 /dev/zero | tr '\\0' 'k' > usb.img; cp usb.img copy.img; printf 'x' | dd of=copy.img bs=1 seek=100 conv=notrunc status=none", "cmd": "sha256sum usb.img copy.img; cmp usb.img copy.img", "exit": 1, "expect": ["differ: byte 101"], "absent": [r"^([0-9a-f]{64})  usb.img\n\1"]},
+    {"id": "18-type", "ch": 18, "tools": ["file", "xxd"], "setup": "cp /usr/bin/true invoice.pdf; printf '%%PDF-1.7\\n' > report.pdf", "cmd": "file report.pdf invoice.pdf | cut -c1-60; head -c 4 invoice.pdf | xxd", "expect": ["report.pdf: +PDF document", "invoice.pdf: +ELF", "7f45 4c46"]},
+    {"id": "18-times", "ch": 18, "tools": ["coreutils"], "varies": True, "setup": "echo memo > memo.txt; touch -d '2026-12-01 09:00 UTC' memo.txt", "cmd": "cp memo.txt a.txt; cp -p memo.txt b.txt; stat -c '%.19y %n' memo.txt a.txt b.txt", "expect": [r"^2026-12-01 09:00:00 ?memo.txt", r"^2026-12-01 09:00:00 ?b.txt"], "absent": [r"^2026-12-01 09:00:00 ?a.txt"]},
+    {"id": "18-deleted", "ch": 18, "needs": ["mkfs.ext4", "debugfs", "fls"], "tools": ["sleuthkit"], "setup": DISK, "cmd": "fls disk.img | grep -v lost", "expect": ["price.txt"]},
+    {"id": "18-recover", "ch": 18, "needs": ["mkfs.ext4", "debugfs", "icat"], "tools": ["sleuthkit"], "setup": DISK, "cmd": "icat disk.img 12", "expect": ["meeting at 9"]},
+    {"id": "18-zone", "ch": 18, "tools": ["coreutils"], "cmd": "for t in '2026-12-31 09:00 +0900' '2026-12-31 00:30 +0000'; do date -u -d \"$t\" '+%F %T UTC'; done", "expect": ["^2026-12-31 00:00:00 UTC\\n2026-12-31 00:30:00 UTC"]},
 ]

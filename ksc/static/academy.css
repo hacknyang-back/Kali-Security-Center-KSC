@@ -19,6 +19,8 @@ a.ac-item:hover { border-color: var(--primary); }
 .ac-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
 .ac-text { margin: 0; white-space: pre-line; line-height: 1.7; }
 .ac-viz { position: relative; }
+.ac-viz:only-child { grid-column: 1 / -1; }
+.ac-viz:only-child .viz { max-width: 46rem; margin-inline: auto; }
 .ac-big { position: absolute; top: .6rem; right: .6rem; z-index: 1; }
 
 .ac-runs, .ac-flow, .ac-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: .8rem; align-items: start; }
