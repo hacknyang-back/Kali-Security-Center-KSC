@@ -1,0 +1,684 @@
+{
+ "warn": {
+  "ko": "남의 정보를 모으거나 남의 무선 신호를 잡지 않습니다. 이 단원은 내 회사와 내 기기의 노출을 찾아 줄이는 내용입니다.",
+  "en": "Do not collect information about other people or capture other people's Wi-Fi. This lesson is about finding and reducing your own exposure."
+ },
+ "unverified": {
+  "ko": "airodump-ng의 진짜 결과로 확인하지 않았습니다. 이 VM에는 무선 카드가 없습니다. 무선 목록은 지어낸 예시입니다. OSINT 누리집은 접속하지 않고 쓰임만 설명합니다.",
+  "en": "Not checked with real airodump-ng output: this machine has no wireless card, and the list is made up. The OSINT sites are explained, not visited."
+ },
+ "why": {
+  "ko": "공격자는 해킹보다 검색을 먼저 합니다. 채용 공고, 사진, 공개 저장소, 무선 이름에서 많은 것을 얻습니다. 같은 눈으로 우리 쪽을 먼저 보고 줄입니다.",
+  "en": "Attackers search before they hack. Job ads, photos, public buckets and Wi-Fi names tell a lot. Look at your own side with the same eyes first, and cut it down."
+ },
+ "viz": [
+  "wifi"
+ ],
+ "blocks": [
+  {
+   "t": "runs",
+   "h": {
+    "ko": "사진 한 장과 앱 하나가 말해 주는 것",
+    "en": "What one photo and one app give away"
+   },
+   "items": [
+    {
+     "run": "17-exif",
+     "does": {
+      "ko": "사진 파일에 숨은 정보를 읽습니다.",
+      "en": "Reads the hidden information in a photo."
+     },
+     "says": {
+      "ko": "기기, 시각, 위치가 들어 있습니다. 집에서 찍어 올리면 집 위치가 됩니다.",
+      "en": "Device, time and place. Taken at home, that is your home address."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "찍은 그대로의 사진",
+      "en": "The photo as taken"
+     }
+    },
+    {
+     "run": "17-exif-clean",
+     "does": {
+      "ko": "정보를 지운 사본을 만들고 같은 것을 읽습니다.",
+      "en": "Makes a copy without it and reads again."
+     },
+     "says": {
+      "ko": "아무것도 없습니다. 다만 사진에 찍힌 간판이나 창밖 풍경은 그대로입니다.",
+      "en": "Nothing is left. A street sign in the picture itself still is."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "지우고 올릴 사진",
+      "en": "Cleaned before posting"
+     },
+     "opts": [
+      [
+       "-all=",
+       {
+        "ko": "모든 정보를 지운다",
+        "en": "remove everything"
+       }
+      ],
+      [
+       "-o",
+       {
+        "ko": "원본은 두고 새 파일로",
+        "en": "write a new file, keep the original"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "17-manifest",
+     "does": {
+      "ko": "앱이 요청하는 권한을 꺼냅니다.",
+      "en": "Lists the permissions an app asks for."
+     },
+     "says": {
+      "ko": "카메라(플래시)는 이유가 있습니다. 연락처와 정확한 위치는 손전등에 필요 없습니다.",
+      "en": "The camera (for the light) makes sense. Contacts and exact location do not."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "손전등 앱의 권한",
+      "en": "Permissions of a flashlight app"
+     }
+    },
+    {
+     "run": "17-airodump",
+     "does": {
+      "ko": "airodump-ng의 목록을 KSC의 가져오기로 읽습니다.",
+      "en": "Reads an airodump-ng list with KSC's import."
+     },
+     "says": {
+      "ko": "암호가 없는 무선과 WEP가 하나씩 있습니다. WEP는 암호가 있어도 몇 분이면 풀립니다. WPA2 이상으로 바꿉니다.",
+      "en": "One open network and one with WEP. WEP breaks within minutes even with a password. Move to WPA2 or newer."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "우리 건물의 무선 점검",
+      "en": "Checking our own Wi-Fi"
+     },
+     "state": "synthetic"
+    }
+   ],
+   "intro": {
+    "ko": "사진, 앱 설정, 무선 목록은 지어낸 것이고 좌표도 아무 데나 고른 것입니다.",
+    "en": "The photo, the app file and the list are made up; the coordinates are arbitrary."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "무선 보안의 세대",
+    "en": "Generations of Wi-Fi security"
+   },
+   "head": [
+    {
+     "ko": "이름",
+     "en": "Name"
+    },
+    {
+     "ko": "상태",
+     "en": "Status"
+    },
+    {
+     "ko": "약한 점",
+     "en": "Weak point"
+    },
+    {
+     "ko": "할 일",
+     "en": "Do"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "없음 (Open)",
+      "en": "Open"
+     },
+     {
+      "ko": "위험",
+      "en": "Dangerous"
+     },
+     {
+      "ko": "모두가 듣는다",
+      "en": "Everyone can listen"
+     },
+     {
+      "ko": "손님용이면 망을 나누고 HTTPS, VPN",
+      "en": "Guests: a separate network, HTTPS or VPN"
+     }
+    ],
+    [
+     {
+      "ko": "WEP",
+      "en": "WEP"
+     },
+     {
+      "ko": "쓰면 안 됨",
+      "en": "Do not use"
+     },
+     {
+      "ko": "암호를 바꿔도 풀린다",
+      "en": "Broken whatever the password"
+     },
+     {
+      "ko": "장비를 바꾼다",
+      "en": "Replace the device"
+     }
+    ],
+    [
+     {
+      "ko": "WPA (TKIP)",
+      "en": "WPA (TKIP)"
+     },
+     {
+      "ko": "쓰면 안 됨",
+      "en": "Do not use"
+     },
+     {
+      "ko": "WEP를 급히 고친 것",
+      "en": "A quick patch for WEP"
+     },
+     {
+      "ko": "WPA2나 WPA3로",
+      "en": "Move to WPA2 or WPA3"
+     }
+    ],
+    [
+     {
+      "ko": "WPA2 (AES-CCMP)",
+      "en": "WPA2 (AES-CCMP)"
+     },
+     {
+      "ko": "쓸 수 있음",
+      "en": "Usable"
+     },
+     {
+      "ko": "짧은 암호는 접속 순간을 잡아 밖에서 맞혀 볼 수 있다",
+      "en": "A short password can be guessed offline from a captured sign-in"
+     },
+     {
+      "ko": "길고 짐작 못 할 암호",
+      "en": "A long, unguessable password"
+     }
+    ],
+    [
+     {
+      "ko": "WPA3",
+      "en": "WPA3"
+     },
+     {
+      "ko": "권장",
+      "en": "Recommended"
+     },
+     {
+      "ko": "옛 기기와 섞어 쓰면 WPA2 수준으로 낮아진다",
+      "en": "Mixed mode falls back to WPA2"
+     },
+     {
+      "ko": "되는 기기부터 옮긴다. 관리 프레임 보호(PMF)가 필수다",
+      "en": "Move what supports it; protected management frames are required"
+     }
+    ]
+   ],
+   "note": {
+    "ko": "회사에서는 모두가 같은 암호를 쓰는 Personal(PSK) 대신, 사람마다 계정으로 들어오는 Enterprise(802.1X)를 씁니다. 퇴사하면 그 사람만 막으면 됩니다.",
+    "en": "Companies use Enterprise (802.1X), one account per person, instead of one shared password (PSK). When someone leaves, you block only that account."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "공개 정보를 다루는 규칙",
+    "en": "Rules for public information"
+   },
+   "head": [
+    {
+     "ko": "질문",
+     "en": "Question"
+    },
+    {
+     "ko": "답",
+     "en": "Answer"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "공개되어 있으면 모아도 되나?",
+      "en": "It is public. May I collect it?"
+     },
+     {
+      "ko": "아니다. 한 사람의 정보를 모아 엮으면 개인정보 침해가 될 수 있다. 목적과 범위, 허락이 먼저다",
+      "en": "Not simply. Combining facts about one person can violate privacy law. Purpose, scope and permission come first"
+     }
+    ],
+    [
+     {
+      "ko": "검색 결과를 믿어도 되나?",
+      "en": "Can I trust the result?"
+     },
+     {
+      "ko": "한 곳만 보지 않는다. 처음 올린 곳과 날짜를 찾고 다른 출처와 맞춰 본다",
+      "en": "Never one source. Find the origin and date, compare with another"
+     }
+    ],
+    [
+     {
+      "ko": "누리집에 입력해도 되나?",
+      "en": "May I type it into the site?"
+     },
+     {
+      "ko": "입력한 주소와 파일은 그 회사로 간다. 결과가 모두에게 공개되는 곳도 있다",
+      "en": "What you enter goes to that company, and some sites publish the result"
+     }
+    ],
+    [
+     {
+      "ko": "찾지 못했으면 없는 것인가?",
+      "en": "Not found means not there?"
+     },
+     {
+      "ko": "아니다. 지워졌거나, 로그인 뒤에 있거나, 다른 이름일 수 있다",
+      "en": "No. It may be deleted, behind a login, or under another name"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "OSINT 도구 여덟 가지: 쓰임과 조심할 것",
+    "en": "Eight OSINT tools: use and caution"
+   },
+   "head": [
+    {
+     "ko": "도구",
+     "en": "Tool"
+    },
+    {
+     "ko": "무엇을 보나",
+     "en": "What it shows"
+    },
+    {
+     "ko": "조심할 것",
+     "en": "Mind"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "urlscan.io",
+      "en": "urlscan.io"
+     },
+     {
+      "ko": "의심되는 주소를 대신 열어 본 결과",
+      "en": "A suspicious address, opened for you"
+     },
+     {
+      "ko": "검사를 Public으로 하면 주소와 화면이 모두에게 보인다",
+      "en": "A public scan is visible to everyone"
+     }
+    ],
+    [
+     {
+      "ko": "Netlas",
+      "en": "Netlas"
+     },
+     {
+      "ko": "인터넷에 드러난 서버와 서비스",
+      "en": "Servers and services on the internet"
+     },
+     {
+      "ko": "우리 회사 것만 찾아 노출을 줄이는 데 쓴다",
+      "en": "Look up your own organisation only"
+     }
+    ],
+    [
+     {
+      "ko": "Epieos",
+      "en": "Epieos"
+     },
+     {
+      "ko": "메일 주소에 이어진 공개 계정",
+      "en": "Public accounts tied to an e-mail address"
+     },
+     {
+      "ko": "내 주소로만 해 본다",
+      "en": "Try it with your own address"
+     }
+    ],
+    [
+     {
+      "ko": "WhatsMyName",
+      "en": "WhatsMyName"
+     },
+     {
+      "ko": "같은 이름의 계정이 있는 곳",
+      "en": "Sites that have an account of that name"
+     },
+     {
+      "ko": "같은 이름이 같은 사람은 아니다",
+      "en": "The same name is not the same person"
+     }
+    ],
+    [
+     {
+      "ko": "Forensically",
+      "en": "Forensically"
+     },
+     {
+      "ko": "사진을 고친 흔적",
+      "en": "Traces of editing in a picture"
+     },
+     {
+      "ko": "흔적은 단서이지 증거가 아니다",
+      "en": "A trace is a hint, not proof"
+     }
+    ],
+    [
+     {
+      "ko": "Blacklight",
+      "en": "Blacklight"
+     },
+     {
+      "ko": "누리집이 방문자를 따라다니는 방법",
+      "en": "How a site tracks visitors"
+     },
+     {
+      "ko": "우리 누리집을 점검할 때 좋다",
+      "en": "Good for checking your own site"
+     }
+    ],
+    [
+     {
+      "ko": "GrayHatWarfare",
+      "en": "GrayHatWarfare"
+     },
+     {
+      "ko": "공개로 열린 클라우드 저장소",
+      "en": "Cloud buckets left public"
+     },
+     {
+      "ko": "우리 회사 이름만 찾는다. 남의 파일을 열지 않는다",
+      "en": "Search your own name; do not open others' files"
+     }
+    ],
+    [
+     {
+      "ko": "Overpass Turbo",
+      "en": "Overpass Turbo"
+     },
+     {
+      "ko": "지도 자료에서 조건에 맞는 곳",
+      "en": "Places matching a condition on the map"
+     },
+     {
+      "ko": "개인의 집을 찾는 데 쓰지 않는다",
+      "en": "Never to find a person's home"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "KSC는 이 누리집에 접속하지 않습니다. 이용약관과 정보 공개 여부를 직접 읽고 사람이 엽니다.",
+    "en": "KSC never contacts these sites. Read their terms and what they publish, and open them yourself."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "스마트폰에서 볼 것",
+    "en": "What to check on a phone"
+   },
+   "head": [
+    {
+     "ko": "볼 것",
+     "en": "What"
+    },
+    {
+     "ko": "Android",
+     "en": "Android"
+    },
+    {
+     "ko": "iOS",
+     "en": "iOS"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "앱의 출처",
+      "en": "Where apps come from"
+     },
+     {
+      "ko": "Play 스토어. 모르는 APK를 깔지 않는다",
+      "en": "Play store; no unknown APKs"
+     },
+     {
+      "ko": "App Store. 모르는 프로파일을 깔지 않는다",
+      "en": "App Store; no unknown profiles"
+     }
+    ],
+    [
+     {
+      "ko": "권한",
+      "en": "Permissions"
+     },
+     {
+      "ko": "설정 → 개인 정보 보호 → 권한 관리자",
+      "en": "Settings, Privacy, Permission manager"
+     },
+     {
+      "ko": "설정 → 개인정보 보호 및 보안",
+      "en": "Settings, Privacy & Security"
+     }
+    ],
+    [
+     {
+      "ko": "위치",
+      "en": "Location"
+     },
+     {
+      "ko": "'앱 사용 중에만', 대략적 위치",
+      "en": "'While using', approximate"
+     },
+     {
+      "ko": "'앱을 사용하는 동안', 정확한 위치 끄기",
+      "en": "'While Using', Precise off"
+     }
+    ],
+    [
+     {
+      "ko": "업데이트",
+      "en": "Updates"
+     },
+     {
+      "ko": "보안 업데이트 날짜 확인",
+      "en": "Check the patch date"
+     },
+     {
+      "ko": "iOS 판 확인",
+      "en": "Check the iOS version"
+     }
+    ],
+    [
+     {
+      "ko": "잃어버렸을 때",
+      "en": "If lost"
+     },
+     {
+      "ko": "내 기기 찾기로 잠그고 지운다",
+      "en": "Find My Device: lock, erase"
+     },
+     {
+      "ko": "나의 찾기로 잠그고 지운다",
+      "en": "Find My: lock, erase"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "앱을 만드는 쪽의 점검표는 OWASP Mobile Top 10(2024)입니다. 첫째가 자격 증명을 잘못 쓰는 것(M1)입니다. 휴대폰 자료 분석은 MFC Sentinel의 일이라 KSC에 만들지 않습니다.",
+    "en": "For app developers there is the OWASP Mobile Top 10 (2024); its first item is improper credential usage. Phone forensics belongs to MFC Sentinel, not KSC."
+   }
+  }
+ ],
+ "mistake": {
+  "ko": "무선 이름(SSID)을 숨기면 안전하다고 여기는 것입니다. 기기가 접속할 때 이름을 말하므로 바로 드러납니다. 숨기는 것보다 WPA2/WPA3와 긴 암호가 먼저입니다.",
+  "en": "Thinking a hidden network name (SSID) is protection. Devices say the name when they connect, so it shows at once. WPA2/WPA3 and a long password matter."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "받은 메일의 링크를 urlscan.io에서 확인하려 합니다. 주소에 고객 번호와 토큰이 들어 있습니다. 어떻게 합니까?",
+    "en": "You want to check a link from an e-mail on urlscan.io. The address contains a customer number and a token. What do you do?"
+   },
+   "choices": [
+    {
+     "ko": "그대로 Public으로 검사한다",
+     "en": "Scan it as it is, public"
+    },
+    {
+     "ko": "개인 정보를 뺀 주소로 하거나, 비공개로 할 수 없으면 하지 않는다",
+     "en": "Remove the personal part, or do not scan if it cannot be private"
+    },
+    {
+     "ko": "링크를 직접 열어 본다",
+     "en": "Open the link yourself"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "공개 검사에 토큰을 넣으면 누구나 그 주소를 쓸 수 있습니다.",
+    "en": "A token in a public scan can be used by anyone."
+   }
+  },
+  {
+   "q": {
+    "ko": "카페와 사무실의 무선 암호가 똑같이 `sunflower`입니다. WPA2의 키도 같습니까?",
+    "en": "The café and the office both use the Wi-Fi password `sunflower`. Do they have the same WPA2 key?"
+   },
+   "choices": [
+    {
+     "ko": "같다",
+     "en": "Yes"
+    },
+    {
+     "ko": "다르다. 이름(SSID)이 솔트로 들어간다. 그래도 흔한 낱말이면 금방 맞혀진다",
+     "en": "No. The name (SSID) works as a salt. A common word is still guessed quickly"
+    },
+    {
+     "ko": "WPA2에는 키가 없다",
+     "en": "WPA2 has no key"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "값이 다릅니다. 하지만 계산이 4096번뿐이라 사전에 있는 낱말은 약합니다.",
+    "en": "The values differ, but with only 4096 rounds a dictionary word is weak."
+   },
+   "proof": "17-psk"
+  },
+  {
+   "q": {
+    "ko": "우리 회사 이름으로 검색하니 공개 저장소에 백업 파일이 보입니다. 가장 먼저 할 일은?",
+    "en": "Searching your company's name shows a backup file in a public bucket. What comes first?"
+   },
+   "choices": [
+    {
+     "ko": "내려받아 내용을 본다",
+     "en": "Download it and look"
+    },
+    {
+     "ko": "담당자에게 알려 바로 비공개로 바꾸고, 접속 기록으로 누가 받았는지 본다",
+     "en": "Tell the owner, make it private at once, then check the access log"
+    },
+    {
+     "ko": "검색 결과를 지워 달라고 한다",
+     "en": "Ask to remove the search result"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "검색에서 지워도 파일은 그대로 열려 있습니다. 먼저 닫고, 새어 나갔는지 확인합니다.",
+    "en": "Removing the result leaves the file open. Close it first, then see who took it."
+   },
+   "proof": "15-tf-bad"
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"공개된 정보만 모았는데도 문제가 될 수 있습니까?\"",
+    "en": "\"Can collecting only public information be a problem?\""
+   },
+   "a": {
+    "ko": "될 수 있습니다. 하나씩은 별것 아니어도 이름, 직장, 사진 위치를 엮으면 한 사람의 생활이 드러납니다. 그래서 허락받은 목적과 범위를 먼저 정하고, 필요한 것만 모으고, 출처와 날짜를 적고, 끝나면 지웁니다. 회사의 노출을 찾을 때도 직원 개인의 계정은 범위에서 뺍니다.",
+    "en": "Yes. Each fact may be harmless, but name, workplace and photo locations together reveal a life. So I fix the purpose and scope first, collect only what is needed, note source and date, and delete it afterwards. Employees' private accounts stay out of scope."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/wireless",
+   "label": {
+    "ko": "무선·모바일",
+    "en": "Wireless and mobile"
+   },
+   "what": {
+    "ko": "airodump-ng의 목록을 가져와 봅니다.",
+    "en": "Import an airodump-ng list."
+   }
+  },
+  {
+   "href": "/tools",
+   "label": {
+    "ko": "도구 센터",
+    "en": "Tool center"
+   },
+   "what": {
+    "ko": "OSINT 도구 여덟 가지의 설명과 주의를 읽습니다.",
+    "en": "Read about the eight OSINT tools."
+   }
+  }
+ ],
+ "easy": [
+  "wireless"
+ ],
+ "cards": [
+  "concept-wifi",
+  "vuln-wifi-weak",
+  "tool-kismet",
+  "tool-urlscan",
+  "tool-netlas",
+  "tool-epieos",
+  "tool-whatsmyname",
+  "tool-forensically",
+  "tool-blacklight",
+  "tool-grayhatwarfare",
+  "tool-overpass-turbo"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "Wi-Fi Alliance: 보안",
+    "en": "Wi-Fi Alliance: security"
+   },
+   "url": "https://www.wi-fi.org/discover-wi-fi/security",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP Mobile Top 10 (2024)",
+    "en": "OWASP Mobile Top 10 (2024)"
+   },
+   "url": "https://owasp.org/www-project-mobile-top-10/",
+   "read": "2026-12-31"
+  }
+ ]
+}
