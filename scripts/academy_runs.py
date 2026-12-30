@@ -95,12 +95,15 @@ def version(tool: str) -> str:
 
 
 def shell(ex: dict) -> dict:
-    env = {"PATH": os.environ["PATH"], "HOME": str(WORK), "LC_ALL": "C.UTF-8", "TZ": "UTC", "TERM": "dumb", "TMPDIR": str(WORK)}
+    env = {"PATH": f"{os.environ['PATH']}:/usr/sbin:/sbin", "SCRIPTS": str(ROOT / "scripts"), "HOME": str(WORK), **ex.get("env", {}), "LC_ALL": "C.UTF-8", "TZ": "UTC", "TERM": "dumb", "TMPDIR": str(WORK), "PY": sys.executable, "PYTHONPATH": str(ROOT)}
     box = WORK / ex["id"]
     box.mkdir(exist_ok=True)
     if ex.get("setup"):
         subprocess.run(["bash", "-ec", ex["setup"]], cwd=box, env=env, check=True, capture_output=True, timeout=120)
-    r = subprocess.run(["bash", "-c", ex.get("real") or ex["cmd"]], cwd=box, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    argv = ["bash", "-c", ex.get("real") or ex["cmd"]]
+    if "ns" in ex:  # a network of its own (user namespace, no sudo): firewall rules and open addresses reach nothing real
+        argv = ["unshare", "-rnm", "--kill-child", "bash", "-c", f"ip link set lo up\n{ex['ns']}\n{ex.get('real') or ex['cmd']}"]
+    r = subprocess.run(argv, cwd=box, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                        text=True, errors="replace", timeout=ex.get("timeout", 120))
     return {"out": r.stdout, "exit": r.returncode}
 

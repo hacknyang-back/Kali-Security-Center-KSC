@@ -39,10 +39,9 @@ a.ac-item:hover { border-color: var(--primary); }
 .ac-state.s-real { border-color: var(--accent); color: var(--accent); }
 .ac-state.s-unverified, .ac-state.s-not_run { border-color: var(--warn, #d29922); color: var(--warn, #d29922); }
 
-.ac-table td { vertical-align: top; line-height: 1.55; }
+.ac-table td { vertical-align: top; line-height: 1.5; padding-block: .38rem; }
 .ac-table td:first-child { min-width: 8rem; }
 .ac-kstate { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .35rem; }
-.ac-cases td { padding-block: .5rem; }
 .ac-ul { margin: .3rem 0; padding-left: 1.2rem; line-height: 1.7; }
 .ac-folds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: .6rem; margin-block: 1rem; }
 .ac-folds:empty { display: none; }
@@ -69,7 +68,7 @@ a.ac-item:hover { border-color: var(--primary); }
 .ac-go a { font-weight: 650; }
 .ac-go span { color: var(--muted); }
 .ac-cards { margin: .6rem 0 0; line-height: 2; }
-.ac-quiz { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: .8rem; align-items: start; }
+.ac-quiz { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .8rem; align-items: start; }
 .ac-quiz > * { margin: 0; }
 .ac-talk { border: 1px solid var(--border); border-radius: 10px; padding: .7rem .8rem; }
 .ac-talk summary { cursor: pointer; display: block; }
