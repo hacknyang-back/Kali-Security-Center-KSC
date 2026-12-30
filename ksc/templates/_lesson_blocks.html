@@ -1,0 +1,57 @@
+{# The parts of a lesson (content/academy/chNN.json). Text is escaped; `x` in a text becomes code. #}
+{% macro tx(o) %}{% set s = L(o) %}{% for p in s.split('`') %}{% if loop.index0 % 2 %}<code>{{ p }}</code>{% else %}{{ p }}{% endif %}{% endfor %}{% endmacro %}
+
+{% macro state(k) %}<span class="ac-state s-{{ k }}">{{ t('ac.st.' ~ k) }}</span>{% endmacro %}
+
+{% macro run(x) %}{% set r = runs[x.run] %}
+<div class="ac-run m-{{ x.mark or 'info' }}" data-run-id="{{ r.id }}">
+  <div class="ac-run-top"><span class="ac-mark">{{ t('ac.' ~ {'ok': 'good', 'bad': 'bad'}.get(x.mark, 'info')) }}</span>{% if x.name %}<b>{{ tx(x.name) }}</b>{% endif %}<span class="spacer"></span>{{ state('not_run' if r.state == 'not_run' else x.state or 'real') }}</div>
+  <p class="ac-does"><b>{{ t('ac.does') }}</b> {{ tx(x.does) }}</p>
+  {{ m.cmd(r.cmd) }}
+  {% if r.state == 'not_run' %}<p class="help">{{ t('ac.st.not_run') }}: {{ r.why }}</p>
+  {% else %}<pre class="ac-out" tabindex="0">{{ r.out or t('ac.run.none') }}</pre>
+  <p class="ac-meta">{{ t('ac.run.meta', tool=r.tool | join(', '), date=r.date, code=r.exit) }}{% if r.part %} · {{ t('ac.run.part') }}{% endif %}{% if r.varies %} · {{ t('ac.run.varies') }}{% endif %}</p>{% endif %}
+  <p class="ac-says"><b>{{ t('ac.says') }}</b> {{ tx(x.says) }}</p>
+  {% if x.opts %}<details class="learn-more"><summary>{{ t('tool.options') }}</summary><ul class="explain">{% for o in x.opts %}<li><code>{{ o[0] }}</code><span>{{ tx(o[1]) }}</span></li>{% endfor %}</ul></details>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro table(b) %}<div class="hn-table-wrap table-wrap ac-table" tabindex="0"><table class="hn-table"><thead><tr>{% for h in b.head %}<th>{{ tx(h) }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in b.rows %}<tr>{% for c in r %}<td data-h="{{ L(b.head[loop.index0]) | replace('`', '') }}">{% if loop.first %}<b>{{ tx(c) }}</b>{% else %}{{ tx(c) }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>{% endmacro %}
+
+{% macro inner(b) %}
+{% if b.intro %}<p>{{ tx(b.intro) }}</p>{% endif %}
+{% if b.t == 'text' %}<p class="ac-text">{{ tx(b.body) }}</p>
+{% elif b.t == 'list' %}<ul class="ac-ul">{% for i in b["items"] %}<li>{{ tx(i) }}</li>{% endfor %}</ul>
+{% elif b.t == 'table' %}{{ table(b) }}
+{% elif b.t == 'runs' %}<div class="ac-runs">{% for x in b['items'] %}{{ run(x) }}{% endfor %}</div>
+{% elif b.t == 'code' %}<div class="ac-pair">{% for k in ('weak', 'fixed') if b[k] %}<div class="m-{{ 'bad' if k == 'weak' else 'ok' }}"><span class="ac-mark">{{ t('ac.' ~ k) }}</span><pre class="ac-out" tabindex="0">{{ b[k] }}</pre></div>{% endfor %}</div>
+{% elif b.t == 'cases' %}{% set steps = runs[b.run].steps %}
+<div class="hn-table-wrap table-wrap ac-table ac-cases" tabindex="0"><table class="hn-table"><thead><tr><th>{{ t('ac.case') }}</th><th>{{ t('ac.shown') }}</th><th>{{ t('ac.cansay') }}</th><th>{{ t('ac.cannot') }}</th><th>{{ t('ac.check') }}</th></tr></thead><tbody>
+{% for c in b['items'] %}{% set s = steps[c.step] %}<tr>
+  <td data-h="{{ t('ac.case') }}"><b>{{ loop.index }}. {{ tx(c.name) }}</b></td>
+  <td data-h="{{ t('ac.shown') }}">{{ tx(c.shown) }}<div class="ac-kstate">{% for x in [s['keys'].outcome, s['keys'].status, s['keys'].event] | select | map('string') | map('replace', 'ev.reverified', 'fs.reverified') | unique %}<span class="chip">{{ t(x) }}</span>{% endfor %}</div></td>
+  <td data-h="{{ t('ac.cansay') }}">{{ tx(c.can) }}</td><td data-h="{{ t('ac.cannot') }}">{{ tx(c.cannot) }}</td><td data-h="{{ t('ac.check') }}">{{ tx(c.check) }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% elif b.t == 'ksc' %}{% set r = runs[b.run] %}
+<div class="ac-flow">{% for x in b['items'] %}{% set s = r.steps[x.step] %}<div class="ac-run m-{{ x.mark }}" data-step-name="{{ x.step }}">
+  <div class="ac-run-top"><span class="ac-n">{{ loop.index }}</span><b>{{ tx(x.name) }}</b><span class="spacer"></span>{{ state('real') }}</div>
+  <p class="ac-does"><b>{{ t('ac.does') }}</b> {{ tx(x.does) }}</p>
+  <details class="learn-more"><summary>{{ t('cmd.executed') }}</summary>{{ m.cmd(s.cmd) }}</details>
+  <dl class="kv"><dt>{{ t('ac.count') }}</dt><dd>{{ s.tool_found if s.tool_found is not none else '-' }}</dd><dt>{{ t('ac.exit') }}</dt><dd>{{ s.exit }}</dd><dt>{{ t('cov.outcome') }}</dt><dd>{{ t(s['keys'].outcome) }}</dd>{% if s['keys'].status %}<dt>{{ t('ac.ksc') }}</dt><dd><b>{{ t(s['keys'].status) }}</b></dd>{% endif %}</dl>
+  {% if s['keys'].why %}<p class="help">{{ t(s['keys'].why) }}</p>{% endif %}
+  <p class="ac-says"><b>{{ t('ac.says') }}</b> {{ tx(x.says) }}</p></div>{% endfor %}</div>
+<p class="ac-meta">{{ r.tool | join(', ') }} · {{ r.date }} · {{ t('ac.run.varies') }}</p>
+{% elif b.t == 'pick' %}<p class="help">{{ t('ac.pick') }}</p>
+<div class="ac-pick" data-pick>{% for i in b['items'] %}<details class="ac-pick-item" name="pick-{{ b.id }}" id="{{ i.id }}"{% if loop.first %} open{% endif %}><summary>{{ tx(i.name) }}{% if i.tag %} <span class="help">{{ i.tag }}</span>{% endif %}</summary><div>
+  <dl class="ac-six">{% for k, v in i.six %}<dt>{{ tx(k) }}</dt><dd>{{ tx(v) }}</dd>{% endfor %}</dl>
+  {% for x in i.blocks or [] %}{{ inner(x) }}{% endfor %}</div></details>{% endfor %}</div>
+{% endif %}
+{% if b.note %}<p class="help">{{ tx(b.note) }}</p>{% endif %}
+{% endmacro %}
+
+{% macro block(b) %}
+{% if b.fold %}<details class="hn-panel card ac-fold"><summary><b>{{ tx(b.h) }}</b></summary>{{ inner(b) }}</details>
+{% else %}<section class="hn-panel card"><div class="hn-panel-head card-head"><h2>{{ tx(b.h) }}</h2>{% if b.state %}<span class="spacer"></span>{{ state(b.state) }}{% endif %}</div>{{ inner(b) }}</section>{% endif %}
+{% endmacro %}

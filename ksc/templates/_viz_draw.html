@@ -1,0 +1,24 @@
+{# One template for the diagrams of the course (content/academy/viz.json): boxes and lines that appear step by step. Concept drawings, not real data. #}
+{% set d = drawing(vz) %}
+{% set tone = {'ok': 'var(--accent)', 'bad': 'var(--crit)', 'warn': 'var(--warn,#d29922)', 'main': 'var(--primary)', 'calm': 'var(--border)'} %}
+<div class="viz-box">
+  <span class="edu-label">{{ t('edu_diagram') }}</span>
+  <svg class="viz" viewBox="0 0 520 {{ d.h or 250 }}" role="img" aria-label="{{ L(d.title) }}" data-steps data-captions='{% set ns = namespace(c=[]) %}{% for c in d.captions %}{% set ns.c = ns.c + [L(c)] %}{% endfor %}{{ ns.c | tojson }}'>
+    <defs>{% for k, c in tone.items() %}<marker id="{{ vz }}-{{ k }}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="{{ c }}"/></marker>{% endfor %}</defs>
+    {% for step in range(d.captions | length) %}
+    <g data-step="{{ step }}">
+      {% for l in d.lines or [] if l.s == step %}{% set k = l.tone or 'main' %}
+      <line x1="{{ l.at[0] }}" y1="{{ l.at[1] }}" x2="{{ l.at[2] }}" y2="{{ l.at[3] }}" stroke="{{ tone[k] }}" stroke-width="2"{% if l.dash %} stroke-dasharray="5 4"{% endif %}{% if not l.plain %} marker-end="url(#{{ vz }}-{{ k }})"{% endif %}/>
+      {% if l.text %}<text x="{{ (l.at[0] + l.at[2]) / 2 + (l.dx or 0) }}" y="{{ (l.at[1] + l.at[3]) / 2 - 6 + (l.dy or 0) }}" text-anchor="middle" style="font-size:10.5px{% if k == 'bad' %};fill:var(--crit){% endif %}">{{ l.text if l.text is string else L(l.text) }}</text>{% endif %}
+      {% endfor %}
+      {% for b in d.boxes or [] if b.s == step %}{% set k = b.tone or 'calm' %}{% set cx = b.at[0] + b.at[2] / 2 %}{% set subs = b.sub if b.sub is sequence and b.sub is not string and b.sub is not mapping else [b.sub] if b.sub else [] %}
+      <rect x="{{ b.at[0] }}" y="{{ b.at[1] }}" width="{{ b.at[2] }}" height="{{ b.at[3] }}" rx="8" fill="{{ 'none' if b.open else 'var(--surface-3)' }}" stroke="{{ tone[k] }}" stroke-width="{{ 1.2 if k == 'calm' else 2 }}"{% if b.dash %} stroke-dasharray="6 4"{% endif %}/>
+      <text x="{{ cx }}" y="{{ b.at[1] + 14 if b.open else b.at[1] + b.at[3] / 2 + 4 - subs | length * 7 }}" text-anchor="middle" style="font-size:11.5px;font-weight:650">{{ b.text if b.text is string else L(b.text) }}</text>
+      {% for s in subs %}<text x="{{ cx }}" y="{{ b.at[1] + b.at[3] / 2 + 4 - subs | length * 7 + 14 * loop.index }}" text-anchor="middle" class="muted" style="font-size:10px">{{ s if s is string else L(s) }}</text>{% endfor %}
+      {% endfor %}
+    </g>
+    {% endfor %}
+  </svg>
+  <p class="help" data-step-caption aria-live="polite"></p>
+  {{ m.viz_controls() }}
+</div>

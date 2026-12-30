@@ -1,0 +1,912 @@
+{
+ "why": {
+  "ko": "검사 도구는 본 것만 말합니다. 도구가 끝났다고 검사가 된 것은 아니고, 0개가 나왔다고 안전한 것도 아닙니다. 결과를 잘못 읽으면 없는 문제를 고치느라 시간을 쓰거나, 있는 문제를 두고 끝났다고 보고합니다.",
+  "en": "A scanner only reports what it saw. A tool that finished has not always checked, and zero findings is not safety. Misread a result and you either fix a problem that is not there or report 'done' while one remains."
+ },
+ "viz": [
+  "confusion",
+  "outcome"
+ ],
+ "blocks": [
+  {
+   "t": "ksc",
+   "h": {
+    "ko": "같은 문제 하나, 네 가지 결과",
+    "en": "One problem, four results"
+   },
+   "run": "11-ksc",
+   "intro": {
+    "ko": "연습 서버 하나를 KSC로 검사했습니다. 파일 목록이 그대로 보이는 문제(디렉터리 리스팅)가 있는 서버입니다.",
+    "en": "KSC checked one practice server that shows its file list to anyone (directory listing)."
+   },
+   "items": [
+    {
+     "step": "open_port",
+     "mark": "info",
+     "name": {
+      "ko": "열린 포트만 확인",
+      "en": "Only an open port"
+     },
+     "does": {
+      "ko": "Nmap으로 모든 포트가 열렸는지 봅니다.",
+      "en": "Nmap looks at every port."
+     },
+     "says": {
+      "ko": "8098 포트가 열려 있습니다. 서비스가 있다는 뜻이고, 취약하다는 뜻은 아닙니다. 그래서 KSC는 발견 사항을 만들지 않았습니다.",
+      "en": "Port 8098 is open: a service is there. That does not make it vulnerable, so KSC created no finding."
+     }
+    },
+    {
+     "step": "found",
+     "mark": "bad",
+     "name": {
+      "ko": "문제를 찾음",
+      "en": "A problem is found"
+     },
+     "does": {
+      "ko": "curl로 웹 주소 하나를 읽고 헤더와 본문을 봅니다.",
+      "en": "curl reads one web address and KSC checks its headers and body."
+     },
+     "says": {
+      "ko": "응답 본문에 파일 목록이 있었습니다. 응답에서 직접 본 사실이라 근거가 강합니다.",
+      "en": "The file list was in the response itself, so the evidence is strong."
+     }
+    },
+    {
+     "step": "server_off",
+     "mark": "bad",
+     "name": {
+      "ko": "고치지 않고 서버만 끔",
+      "en": "Not fixed, server switched off"
+     },
+     "does": {
+      "ko": "조치했다고 기록한 뒤, 꺼진 서버를 같은 명령으로 다시 검사합니다.",
+      "en": "After recording a fix, the same command runs against a server that is off."
+     },
+     "says": {
+      "ko": "나온 것이 없지만 해결이 아닙니다. 응답이 없어 아무것도 검사하지 못했습니다. KSC는 판단을 미루고 상태를 그대로 둡니다.",
+      "en": "Nothing was reported, but nothing is solved: there was no answer, so nothing was checked. KSC gives no verdict and keeps the status."
+     }
+    },
+    {
+     "step": "retested",
+     "mark": "ok",
+     "name": {
+      "ko": "고친 뒤 같은 조건으로 재검사",
+      "en": "Fixed, then the same check again"
+     },
+     "does": {
+      "ko": "파일 목록을 끈 뒤 같은 주소를 같은 방법으로 검사합니다.",
+      "en": "With the listing turned off, the same address is checked the same way."
+     },
+     "says": {
+      "ko": "같은 조건으로 끝까지 봤고 그 문제가 안 나왔습니다. 이때만 '재현 안 됨'이라고 할 수 있습니다. 보고한 수가 5인 것은 헤더 누락 같은 다른 문제가 남았기 때문입니다.",
+      "en": "The same check ran to the end and the problem did not come back. Only now can you say 'not reproduced'. Five other reports, such as missing headers, are still there."
+     }
+    }
+   ]
+  },
+  {
+   "t": "cases",
+   "h": {
+    "ko": "이 결과로 무엇까지 말할 수 있나",
+    "en": "How far does this result let you go?"
+   },
+   "run": "11-ksc",
+   "state": "real",
+   "items": [
+    {
+     "step": "open_port",
+     "name": {
+      "ko": "포트가 열려 있다",
+      "en": "A port is open"
+     },
+     "shown": {
+      "ko": "`8098/tcp open`",
+      "en": "`8098/tcp open`"
+     },
+     "can": {
+      "ko": "그 포트에서 프로그램이 접속을 받는다.",
+      "en": "A program accepts connections there."
+     },
+     "cannot": {
+      "ko": "취약하다. 뚫린다.",
+      "en": "It is vulnerable."
+     },
+     "check": {
+      "ko": "어떤 서비스인지, 왜 열었는지, 누가 닿는지.",
+      "en": "Which service, why it is open, who can reach it."
+     }
+    },
+    {
+     "step": "old_banner",
+     "name": {
+      "ko": "버전이 오래돼 보인다",
+      "en": "The version looks old"
+     },
+     "shown": {
+      "ko": "`Apache/2.4.49 appears to be outdated`",
+      "en": "`Apache/2.4.49 appears to be outdated`"
+     },
+     "can": {
+      "ko": "서버가 자기를 2.4.49라고 소개했다.",
+      "en": "The server says it is 2.4.49."
+     },
+     "cannot": {
+      "ko": "2.4.49의 취약점이 있다. 사실 이 서버는 Apache가 아니라 Python이고, 배너는 일부러 지어낸 글이다.",
+      "en": "It has the flaws of 2.4.49. In fact this server is Python, and the banner is made up."
+     },
+     "check": {
+      "ko": "서버에서 실제 패키지 버전과 보안 패치. 배포판은 버전 번호를 두고 패치만 넣기도 한다.",
+      "en": "The real package version and patches on the server. Distributions often patch without changing the number."
+     }
+    },
+    {
+     "step": "few_ports",
+     "name": {
+      "ko": "일부만 검사했다",
+      "en": "Only part was checked"
+     },
+     "shown": {
+      "ko": "자주 쓰는 포트 20개만 검사: 8098은 나오지 않음",
+      "en": "20 common ports checked: 8098 does not appear"
+     },
+     "can": {
+      "ko": "고른 20개 포트의 상태.",
+      "en": "The state of those 20 ports."
+     },
+     "cannot": {
+      "ko": "다른 포트는 닫혀 있다. 실제로 8098이 열려 있었다.",
+      "en": "The other ports are closed. Port 8098 was open."
+     },
+     "check": {
+      "ko": "명령에 적힌 범위(`-p`)를 읽고, 필요하면 넓혀 다시.",
+      "en": "Read the scope in the command (`-p`) and widen it if needed."
+     }
+    },
+    {
+     "step": "tool_failed",
+     "name": {
+      "ko": "도구가 실패했다",
+      "en": "The tool failed"
+     },
+     "shown": {
+      "ko": "HTTP 포트에 SSLScan: 종료 코드 0, 인증서 정보 없음",
+      "en": "SSLScan on an HTTP port: exit code 0, no TLS data"
+     },
+     "can": {
+      "ko": "이 검사는 결과를 만들지 못했다.",
+      "en": "This check produced no result."
+     },
+     "cannot": {
+      "ko": "TLS가 안전하다. 종료 코드 0은 프로그램이 끝났다는 뜻일 뿐이다.",
+      "en": "TLS is fine. Exit code 0 only means the program ended."
+     },
+     "check": {
+      "ko": "포트와 프로토콜이 맞는지 보고 다시.",
+      "en": "Check the port and protocol, then run again."
+     }
+    },
+    {
+     "step": "server_off",
+     "name": {
+      "ko": "서버가 답하지 않는다",
+      "en": "The server does not answer"
+     },
+     "shown": {
+      "ko": "`curl: (7) Failed to connect`",
+      "en": "`curl: (7) Failed to connect`"
+     },
+     "can": {
+      "ko": "지금 연결되지 않는다.",
+      "en": "It cannot be reached now."
+     },
+     "cannot": {
+      "ko": "문제가 해결됐다.",
+      "en": "The problem is solved."
+     },
+     "check": {
+      "ko": "서버를 켜고 같은 검사를 다시.",
+      "en": "Start the server and run the same check again."
+     }
+    },
+    {
+     "step": "retested",
+     "name": {
+      "ko": "고친 뒤 같은 조건으로 검사했다",
+      "en": "Fixed and checked the same way"
+     },
+     "shown": {
+      "ko": "파일 목록이 나오지 않음",
+      "en": "The file list is gone"
+     },
+     "can": {
+      "ko": "이 문제가 이 조건에서 재현되지 않는다.",
+      "en": "This problem is not reproduced under these conditions."
+     },
+     "cannot": {
+      "ko": "서버가 안전하다.",
+      "en": "The server is secure."
+     },
+     "check": {
+      "ko": "다른 주소에도 같은 설정이 들어갔는지.",
+      "en": "Whether the setting was applied to other addresses too."
+     }
+    },
+    {
+     "step": "other_scope",
+     "name": {
+      "ko": "다른 주소로 재검사했다",
+      "en": "Another address was checked"
+     },
+     "shown": {
+      "ko": "`/` 대신 `/help`를 검사: 파일 목록 없음",
+      "en": "`/help` instead of `/`: no file list"
+     },
+     "can": {
+      "ko": "`/help`에는 파일 목록이 없다.",
+      "en": "`/help` shows no file list."
+     },
+     "cannot": {
+      "ko": "처음 찾은 `/`가 고쳐졌다.",
+      "en": "The original `/` is fixed."
+     },
+     "check": {
+      "ko": "처음과 같은 주소, 같은 옵션으로 다시.",
+      "en": "The original address with the original options."
+     }
+    },
+    {
+     "step": "service_broken",
+     "name": {
+      "ko": "고치다가 서비스가 깨졌다",
+      "en": "The fix broke the service"
+     },
+     "shown": {
+      "ko": "`500 Internal Server Error`: 파일 목록 없음",
+      "en": "`500 Internal Server Error`: no file list"
+     },
+     "can": {
+      "ko": "파일 목록이 안 보인다. 그런데 정상 화면도 안 보인다.",
+      "en": "No file list, but no normal page either."
+     },
+     "cannot": {
+      "ko": "제대로 고쳤다. KSC도 재현 안 됨으로 바꾸지 않았다.",
+      "en": "It was fixed properly. KSC did not count it as fixed either."
+     },
+     "check": {
+      "ko": "정상 기능부터 확인하고, 되돌리거나 다시 고친다.",
+      "en": "Check that the service works first, then roll back or repair."
+     }
+    }
+   ],
+   "note": {
+    "ko": "여덟 가지 모두 이 연습 서버에서 실제로 얻었습니다.",
+    "en": "All eight were really produced on this practice server."
+   }
+  },
+  {
+   "t": "runs",
+   "fold": true,
+   "h": {
+    "ko": "직접 해 보는 두 명령: 배너와 꺼진 서버",
+    "en": "Two commands to try: the banner and the stopped server"
+   },
+   "items": [
+    {
+     "run": "11-banner",
+     "does": {
+      "ko": "포트에 접속해 서버가 자기를 뭐라고 소개하는지 봅니다.",
+      "en": "Connects to the port and reads how the server introduces itself."
+     },
+     "says": {
+      "ko": "Nmap도 배너를 믿고 Apache 2.4.49라고 적었습니다. 실제 프로그램은 Python입니다. 버전은 단서이지 증거가 아닙니다.",
+      "en": "Nmap believed the banner and wrote Apache 2.4.49. The program is Python. A version is a clue, not proof."
+     },
+     "mark": "info",
+     "opts": [
+      [
+       "-sT",
+       {
+        "ko": "정상 연결로 확인한다",
+        "en": "uses a normal connection"
+       }
+      ],
+      [
+       "-sV",
+       {
+        "ko": "서비스와 버전을 알아본다",
+        "en": "detects service and version"
+       }
+      ],
+      [
+       "-n",
+       {
+        "ko": "이름을 찾지 않는다",
+        "en": "no name lookup"
+       }
+      ],
+      [
+       "-p 8098",
+       {
+        "ko": "이 포트만 본다",
+        "en": "this port only"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "11-off-curl",
+     "does": {
+      "ko": "꺼진 서버에 접속해 봅니다.",
+      "en": "Tries to reach a server that is off."
+     },
+     "says": {
+      "ko": "종료 코드 7은 연결 실패입니다. 화면이 빈 것과 문제가 없는 것은 다릅니다.",
+      "en": "Exit code 7 is a failed connection. An empty screen is not a clean result."
+     },
+     "mark": "bad",
+     "opts": [
+      [
+       "-sS",
+       {
+        "ko": "진행 표시는 숨기고 오류는 보인다",
+        "en": "hides progress, shows errors"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "table",
+   "fold": true,
+   "h": {
+    "ko": "KSC의 상태 일곱 개와 두 가지 기록",
+    "en": "The seven KSC states and two records"
+   },
+   "head": [
+    {
+     "ko": "화면의 말",
+     "en": "On screen"
+    },
+    {
+     "ko": "코드",
+     "en": "Code"
+    },
+    {
+     "ko": "뜻",
+     "en": "Meaning"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "발견",
+      "en": "Discovered"
+     },
+     {
+      "ko": "`discovered`",
+      "en": "`discovered`"
+     },
+     {
+      "ko": "도구가 처음 보고했다.",
+      "en": "A tool reported it for the first time."
+     }
+    ],
+    [
+     {
+      "ko": "의심",
+      "en": "Suspected"
+     },
+     {
+      "ko": "`suspected`",
+      "en": "`suspected`"
+     },
+     {
+      "ko": "버전 같은 간접 근거만 있다.",
+      "en": "Only indirect evidence, such as a version."
+     }
+    ],
+    [
+     {
+      "ko": "확인 필요",
+      "en": "Needs review"
+     },
+     {
+      "ko": "`needs_review`",
+      "en": "`needs_review`"
+     },
+     {
+      "ko": "사람이 근거를 봐야 한다. 고친 뒤 다시 나온 것(재발)도 여기로 온다.",
+      "en": "A person must look. A problem that came back after a fix also lands here."
+     }
+    ],
+    [
+     {
+      "ko": "문제 확인됨",
+      "en": "Confirmed issue"
+     },
+     {
+      "ko": "`confirmed`",
+      "en": "`confirmed`"
+     },
+     {
+      "ko": "사람이 근거를 보고 진짜라고 판단했다.",
+      "en": "A person checked the evidence and agrees."
+     }
+    ],
+    [
+     {
+      "ko": "오탐",
+      "en": "False positive"
+     },
+     {
+      "ko": "`false_positive`",
+      "en": "`false_positive`"
+     },
+     {
+      "ko": "근거를 보니 문제가 아니었다.",
+      "en": "On review it is not a problem."
+     }
+    ],
+    [
+     {
+      "ko": "조치 기록(재검증 전)",
+      "en": "Fix recorded (not re-checked)"
+     },
+     {
+      "ko": "`resolved`",
+      "en": "`resolved`"
+     },
+     {
+      "ko": "사람이 고쳤다고 적었다. 아직 확인되지 않았다.",
+      "en": "A person says it is fixed. Not checked yet."
+     }
+    ],
+    [
+     {
+      "ko": "재검증: 재현 안 됨",
+      "en": "Re-check: not reproduced"
+     },
+     {
+      "ko": "`reverified`",
+      "en": "`reverified`"
+     },
+     {
+      "ko": "같은 도구로 같은 범위를 끝까지 다시 봤고 나오지 않았다.",
+      "en": "The same tool checked the same scope to the end and did not report it."
+     }
+    ],
+    [
+     {
+      "ko": "이번 검사에서 미탐지",
+      "en": "Not detected in this run"
+     },
+     {
+      "ko": "`not_detected` (기록)",
+      "en": "`not_detected` (record)"
+     },
+     {
+      "ko": "안 나왔지만 조건이 달라 상태를 바꾸지 않는다. 까닭을 함께 적는다.",
+      "en": "It did not appear, but the conditions differed, so the status stays. The reason is recorded."
+     }
+    ],
+    [
+     {
+      "ko": "재검사 실패 — 판단 보류",
+      "en": "Re-check failed — no verdict"
+     },
+     {
+      "ko": "`not_verified` (기록)",
+      "en": "`not_verified` (record)"
+     },
+     {
+      "ko": "검사가 실패해서 아무 판단도 하지 않는다.",
+      "en": "The check failed, so there is no verdict."
+     }
+    ]
+   ]
+  },
+  {
+   "t": "table",
+   "fold": true,
+   "h": {
+    "ko": "꼭 나눠 말할 것",
+    "en": "Pairs that must stay apart"
+   },
+   "head": [
+    {
+     "ko": "이것",
+     "en": "This"
+    },
+    {
+     "ko": "이것과 다르다",
+     "en": "is not this"
+    },
+    {
+     "ko": "까닭",
+     "en": "Why"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "위험도(Severity)",
+      "en": "Severity"
+     },
+     {
+      "ko": "신뢰도(Confidence)",
+      "en": "Confidence"
+     },
+     {
+      "ko": "얼마나 심한가와, 얼마나 확실한가. '심각하지만 추정'도 있다.",
+      "en": "How bad versus how sure. 'Critical but only a guess' exists."
+     }
+    ],
+    [
+     {
+      "ko": "직접 확인",
+      "en": "Direct evidence"
+     },
+     {
+      "ko": "버전으로 추정",
+      "en": "Guessed from a version"
+     },
+     {
+      "ko": "응답에서 본 사실과, 버전표에서 찾은 가능성.",
+      "en": "A fact seen in a response versus a possibility from a version list."
+     }
+    ],
+    [
+     {
+      "ko": "증거(Evidence)",
+      "en": "Evidence"
+     },
+     {
+      "ko": "분석 의견(Opinion)",
+      "en": "Opinion"
+     },
+     {
+      "ko": "응답 원문은 누가 봐도 같다. '위험하다'는 사람의 판단이다.",
+      "en": "The raw response is the same for everyone. 'Dangerous' is a judgement."
+     }
+    ],
+    [
+     {
+      "ko": "검사 범위(Scope)",
+      "en": "Scope"
+     },
+     {
+      "ko": "커버리지(Coverage)",
+      "en": "Coverage"
+     },
+     {
+      "ko": "검사하기로 한 곳과, 그 가운데 실제로 검사된 곳.",
+      "en": "What was agreed to be checked versus what was really checked."
+     }
+    ],
+    [
+     {
+      "ko": "조치 완료",
+      "en": "Fix recorded"
+     },
+     {
+      "ko": "재검증 성공",
+      "en": "Re-check passed"
+     },
+     {
+      "ko": "고쳤다는 말과, 다시 봐서 안 나온 것.",
+      "en": "A statement versus a check."
+     }
+    ],
+    [
+     {
+      "ko": "재발(Regression)",
+      "en": "Regression"
+     },
+     {
+      "ko": "잔여 위험(Residual risk)",
+      "en": "Residual risk"
+     },
+     {
+      "ko": "고친 문제가 돌아온 것과, 조치 뒤에도 남겨 두기로 한 것.",
+      "en": "A fixed problem that returned versus what is knowingly left."
+     }
+    ]
+   ],
+   "note": {
+    "ko": "이 연습에서 파일 목록을 다시 켜고 검사하자, KSC는 '재현 안 됨'이던 상태를 '확인 필요'로 되돌렸습니다. 이것이 재발입니다.",
+    "en": "When the listing was turned on again and checked, KSC moved the finding from 'not reproduced' back to 'needs review'. That is a regression."
+   }
+  },
+  {
+   "t": "table",
+   "fold": true,
+   "h": {
+    "ko": "KSC가 실제로 틀렸던 것 네 가지",
+    "en": "Four times KSC itself was wrong"
+   },
+   "intro": {
+    "ko": "모두 v1.7.2에서 고쳐 공개한 것입니다. 시험으로 남아 있습니다.",
+    "en": "All were fixed and published in v1.7.2, and a test guards each."
+   },
+   "head": [
+    {
+     "ko": "무엇을 잘못 말했나",
+     "en": "What it said wrongly"
+    },
+    {
+     "ko": "왜",
+     "en": "Why"
+    },
+    {
+     "ko": "어떻게 고쳤나",
+     "en": "How it was fixed"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "아무도 답하지 않은 Nmap 점검이 '완료'로 보였다.",
+      "en": "An Nmap scan with no answer was shown as 'completed'."
+     },
+     {
+      "ko": "프로그램이 정상으로 끝난 것을 검사가 된 것으로 봤다.",
+      "en": "The program ending well was taken for a finished check."
+     },
+     {
+      "ko": "'응답한 장비 없음'이라는 결과를 따로 만들었다.",
+      "en": "A separate result, 'no host answered'."
+     }
+    ],
+    [
+     {
+      "ko": "방화벽이 막은 포트가 '닫힘'이 됐다.",
+      "en": "Ports blocked by a firewall became 'closed'."
+     },
+     {
+      "ko": "Nmap이 묶어서 적은 포트의 상태를 읽지 않았다.",
+      "en": "The state of ports that Nmap groups together was not read."
+     },
+     {
+      "ko": "묶음의 상태를 읽어 '필터링됨'과 나눈다.",
+      "en": "The state of the group is read, so 'filtered' stays apart."
+     }
+    ],
+    [
+     {
+      "ko": "두 도구가 찾은 문제를 한 도구로만 다시 보고 '재현 안 됨'이라고 했다.",
+      "en": "A problem found by two tools became 'not reproduced' after one of them checked."
+     },
+     {
+      "ko": "다른 도구가 무엇을 봤는지 묻지 않았다.",
+      "en": "It did not ask what the other tool had seen."
+     },
+     {
+      "ko": "찾은 도구가 모두 다시 봤을 때만 바꾼다.",
+      "en": "It changes only after every tool that found it has checked again."
+     }
+    ],
+    [
+     {
+      "ko": "응답이 중간에 끊겨도 고쳐진 것으로 셌다.",
+      "en": "A response cut in the middle counted as fixed."
+     },
+     {
+      "ko": "본문을 끝까지 받았는지 보지 않았다.",
+      "en": "It did not check that the whole body had arrived."
+     },
+     {
+      "ko": "서버가 알린 길이만큼 받았을 때만 온전한 검사로 센다.",
+      "en": "Only a complete body counts as a full check."
+     }
+    ]
+   ],
+   "note": {
+    "ko": "'나쁜 것을 찾았나'와 '끝까지 봤나'를 따로 저장해야 합니다. 한 칸에 넣으면 못 본 것이 없는 것으로 바뀝니다. 자세한 기록: docs/security/2026-12-26-full-review.md",
+    "en": "Store 'was something bad found' and 'was it checked to the end' separately. In one field, 'not seen' turns into 'not there'. Full record: docs/security/2026-12-26-full-review.md"
+   }
+  }
+ ],
+ "mistake": {
+  "ko": "'발견 0개'를 '안전함'으로 보고하는 것입니다. 보고서에는 이렇게 씁니다: \"12월 31일, 이 주소를 이 도구로 검사했고 이 항목은 나오지 않았다.\" 날짜, 범위, 도구를 빼면 읽는 사람은 전부 안전하다고 받아들입니다.",
+  "en": "Reporting 'zero findings' as 'secure'. Write this instead: \"On 31 December we checked this address with this tool and this item did not appear.\" Without the date, scope and tool, readers hear that everything is safe."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "조치했다고 기록한 다음 날 재검사했더니 발견이 0개입니다. 화면에는 '대상이 응답하지 않아 검사하지 못했습니다'라고 있습니다. 무엇이라고 보고합니까?",
+    "en": "A day after recording a fix, the re-check reports 0 findings. The screen says 'The target did not respond, so nothing was checked'. What do you report?"
+   },
+   "choices": [
+    {
+     "ko": "재검증 성공. 문제가 사라졌다",
+     "en": "Re-check passed. The problem is gone"
+    },
+    {
+     "ko": "검사 실패. 서버를 확인하고 같은 조건으로 다시 검사한다",
+     "en": "Check failed. Look at the server and repeat the same check"
+    },
+    {
+     "ko": "오탐이었다. 닫는다",
+     "en": "It was a false positive. Close it"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "검사가 되지 않았으니 아무 말도 할 수 없습니다. 위의 세 번째 결과가 실제 예입니다: KSC는 '재검사 실패 — 판단 보류'로 적고 상태를 바꾸지 않았습니다.",
+    "en": "Nothing was checked, so nothing can be said. The third result above is a real example: KSC wrote 'Re-check failed — no verdict' and kept the status."
+   },
+   "proof": "11-ksc"
+  },
+  {
+   "q": {
+    "ko": "Nikto가 'Apache/2.4.49 appears to be outdated'라고 했습니다. 보고서에 무엇이라고 씁니까?",
+    "en": "Nikto says 'Apache/2.4.49 appears to be outdated'. What goes in the report?"
+   },
+   "choices": [
+    {
+     "ko": "CVE가 있는 서버이므로 심각",
+     "en": "The server has the CVE: critical"
+    },
+    {
+     "ko": "의심. 서버에서 실제 패키지와 패치를 확인해야 한다",
+     "en": "Suspected. The real package and patches must be checked on the server"
+    },
+    {
+     "ko": "도구가 틀렸으므로 쓰지 않는다",
+     "en": "The tool is wrong, leave it out"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "배너는 서버가 말한 글자입니다. 이 단원의 서버는 Python인데 Apache라고 말했습니다. KSC도 '의심'과 '추정'으로 저장했습니다.",
+    "en": "A banner is text the server chose. The server in this lesson is Python but says Apache. KSC stored it as 'suspected' and 'tentative'."
+   },
+   "proof": "11-banner"
+  },
+  {
+   "q": {
+    "ko": "SSLScan이 종료 코드 0으로 끝났고 약한 암호가 하나도 안 나왔습니다. 출력에 인증서 정보도 없습니다. 어떤 뜻입니까?",
+    "en": "SSLScan ended with exit code 0 and lists no weak cipher. There is no certificate data either. What does it mean?"
+   },
+   "choices": [
+    {
+     "ko": "TLS 설정이 안전하다",
+     "en": "The TLS settings are safe"
+    },
+    {
+     "ko": "TLS로 응답받지 못해 검사하지 못했을 수 있다",
+     "en": "It may have got no TLS answer and checked nothing"
+    },
+    {
+     "ko": "약한 암호를 모두 껐다",
+     "en": "All weak ciphers were switched off"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "종료 코드 0은 프로그램이 끝났다는 뜻입니다. TLS가 없는 포트에 돌려도 0으로 끝납니다. KSC는 이것을 '검사 실패'로 적습니다.",
+    "en": "Exit code 0 means the program ended. It is also 0 on a port without TLS. KSC records that as 'check failed'."
+   },
+   "proof": "11-ksc"
+  },
+  {
+   "q": {
+    "ko": "`/`에서 찾은 문제를 고쳤습니다. 재검사는 `/help`로 했고 나오지 않았습니다. 무엇이 필요합니까?",
+    "en": "You fixed a problem found at `/`. The re-check used `/help` and found nothing. What is needed?"
+   },
+   "choices": [
+    {
+     "ko": "없다. 고쳐졌다",
+     "en": "Nothing. It is fixed"
+    },
+    {
+     "ko": "`/`를 처음과 같은 조건으로 다시 검사한다",
+     "en": "Check `/` again under the original conditions"
+    },
+    {
+     "ko": "위험도를 낮춘다",
+     "en": "Lower the severity"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "다른 곳을 본 검사는 처음 문제에 대해 말해 주지 않습니다. KSC도 '이번 검사에서 미탐지'로만 적고 상태를 바꾸지 않았습니다.",
+    "en": "A check of another place says nothing about the original problem. KSC recorded only 'Not detected in this run' and kept the status."
+   },
+   "proof": "11-ksc"
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"스캐너가 심각한 취약점을 찾았습니다. 무엇부터 하시겠습니까?\"",
+    "en": "\"The scanner reports a critical vulnerability. What do you do first?\""
+   },
+   "a": {
+    "ko": "근거부터 봅니다. 응답에서 직접 확인한 것인지, 버전으로 추정한 것인지 나눕니다. 추정이면 서버에서 실제 버전과 패치를 확인합니다. 진짜라면 그 서버가 밖에서 닿는지, 무엇이 걸려 있는지로 순서를 정합니다. 고친 뒤에는 같은 조건으로 다시 검사하고 정상 기능도 확인합니다.",
+    "en": "I read the evidence first: was it seen in a response or guessed from a version? If guessed, I check the real version and patches on the server. If real, I rank it by who can reach it and what is at stake. After the fix I repeat the same check and confirm the service still works."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/vulns",
+   "label": {
+    "ko": "취약점 분석",
+    "en": "Vulnerabilities"
+   },
+   "what": {
+    "ko": "발견의 상태와 근거를 봅니다.",
+    "en": "See the state and evidence of findings."
+   }
+  },
+  {
+   "href": "/remediation",
+   "label": {
+    "ko": "조치 및 검증",
+    "en": "Remediation"
+   },
+   "what": {
+    "ko": "조치를 기록하고 같은 조건으로 재검사합니다.",
+    "en": "Record a fix and repeat the same check."
+   }
+  },
+  {
+   "href": "/reports",
+   "label": {
+    "ko": "보고서",
+    "en": "Reports"
+   },
+   "what": {
+    "ko": "검사 범위와 실패한 검사까지 적힌 보고서를 만듭니다.",
+    "en": "Create a report that also lists scope and failed checks."
+   }
+  }
+ ],
+ "easy": [
+  "vuln"
+ ],
+ "cards": [
+  "vuln-dir-listing",
+  "vuln-outdated-version",
+  "tool-nikto",
+  "tool-sslscan"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "NIST SP 800-115: 보안 시험과 평가의 기술 안내",
+    "en": "NIST SP 800-115: Technical guide to security testing"
+   },
+   "url": "https://csrc.nist.gov/pubs/sp/800/115/final",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Nmap: 포트 상태 여섯 가지",
+    "en": "Nmap: the six port states"
+   },
+   "url": "https://nmap.org/book/man-port-scanning-basics.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Debian 보안 FAQ: 버전을 두고 패치만 넣는 까닭",
+    "en": "Debian security FAQ: why fixes are backported"
+   },
+   "url": "https://www.debian.org/security/faq",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Greenbone: 탐지 품질(QoD)",
+    "en": "Greenbone: quality of detection (QoD)"
+   },
+   "url": "https://docs.greenbone.net/GSM-Manual/gos-22.04/en/reports.html",
+   "read": "2026-12-31"
+  }
+ ]
+}
