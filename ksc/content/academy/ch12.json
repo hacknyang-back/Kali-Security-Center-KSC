@@ -1,0 +1,1723 @@
+{
+ "warn": {
+  "ko": "여기 나오는 요청은 허락받은 내 연습 서버(127.0.0.1)에만 보냅니다. 다른 사람의 서버에 보내면 법을 어기는 일이 됩니다.",
+  "en": "Send these requests only to your own practice server (127.0.0.1). Sending them to someone else's server is against the law."
+ },
+ "why": {
+  "ko": "웹은 요청(Request)과 응답(Response)을 주고받습니다. 서버가 요청에 든 값을 믿으면 문제가 생깁니다. 이 단원은 같은 요청을 취약한 코드와 고친 코드에 보내, 어느 한 줄이 결과를 바꾸는지 봅니다.",
+  "en": "The web is requests and responses. Trouble starts when a server trusts what is in a request. This lesson sends the same request to weak and to fixed code, and shows which line changes the result."
+ },
+ "viz": [
+  "http",
+  "session"
+ ],
+ "blocks": [
+  {
+   "t": "pick",
+   "id": "vuln",
+   "h": {
+    "ko": "열두 가지 문제: 하나씩 눌러 봅니다",
+    "en": "Twelve problems: open one at a time"
+   },
+   "items": [
+    {
+     "id": "sqli",
+     "name": {
+      "ko": "SQL 인젝션 (SQL Injection)",
+      "en": "SQL injection"
+     },
+     "tag": "A05:2025 · CWE-89",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "입력을 SQL 문장에 그대로 이어 붙여서, 입력이 값이 아니라 문장의 일부가 됩니다.",
+        "en": "Input is glued into the SQL text, so it becomes part of the statement instead of a value."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "DB의 자료. 기밀성과 무결성.",
+        "en": "The data in the database: confidentiality and integrity."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "숨긴 상품(`unreleased-item`)까지 세 줄이 나왔습니다. 조건이 무시됐다는 직접 근거입니다.",
+        "en": "Three rows came back, including the hidden `unreleased-item`: direct proof that the condition was bypassed."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "자료 유출과 변경, 로그인 우회.",
+        "en": "Data theft or change, and login bypass."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "매개변수 쿼리(Parameterized query)를 씁니다. `?` 자리에 넣은 값은 항상 값으로만 쓰입니다.",
+        "en": "Use parameterised queries. What goes into `?` is always treated as a value."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "같은 요청에 0줄이 나오고, `apple` 같은 정상 검색은 그대로 되는지 봅니다.",
+        "en": "The same request returns 0 rows, and a normal search such as `apple` still works."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "db.execute(f\"SELECT id, name FROM products WHERE hidden = 0 AND name = '{name}'\")",
+       "fixed": "db.execute(\"SELECT id, name FROM products WHERE hidden = 0 AND name = ?\", (name,))"
+      },
+      {
+       "t": "runs",
+       "items": [
+        {
+         "run": "12-sqli-weak",
+         "does": {
+          "ko": "상품 이름 자리에 따옴표와 `OR`가 든 글을 넣어 검색합니다.",
+          "en": "Searches for a name that contains a quote and `OR`."
+         },
+         "says": {
+          "ko": "없는 이름인데 모든 상품이 나왔습니다. 입력이 조건을 바꿨습니다.",
+          "en": "No such name exists, yet every product came back. The input changed the condition."
+         },
+         "mark": "bad"
+        },
+        {
+         "run": "12-sqli-fixed",
+         "does": {
+          "ko": "고친 주소에 같은 요청을 보냅니다.",
+          "en": "Sends the same request to the fixed page."
+         },
+         "says": {
+          "ko": "그런 이름의 상품이 없다고 답합니다. 입력은 그냥 글자입니다.",
+          "en": "It answers that there is no such product. The input stayed plain text."
+         },
+         "mark": "ok"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "xss",
+     "name": {
+      "ko": "XSS (Cross-Site Scripting)",
+      "en": "XSS (cross-site scripting)"
+     },
+     "tag": "A05:2025 · CWE-79",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "입력한 글을 HTML에 그대로 넣어서, 브라우저가 글이 아니라 코드로 읽습니다.",
+        "en": "Input is placed into HTML as is, so the browser reads it as code instead of text."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "그 화면을 보는 다른 사용자의 브라우저와 세션.",
+        "en": "The browser and session of whoever opens the page."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "응답 원문에 `<script>`가 그대로 있습니다. curl은 실행하지 않으므로, 여기서 말할 수 있는 것은 '그대로 들어간다'까지입니다.",
+        "en": "The raw response contains `<script>` unchanged. curl runs nothing, so all we can say is that it is inserted as is."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "남의 이름으로 요청 보내기, 화면 바꾸기, 정보 읽기.",
+        "en": "Requests in the victim's name, changed pages, read data."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "내보낼 때 HTML 글자로 바꿉니다(`html.escape`, 템플릿의 자동 이스케이프). CSP는 하나를 놓쳤을 때 피해를 줄이는 보조입니다.",
+        "en": "Encode on output (`html.escape`, automatic escaping in templates). CSP is a second layer that limits a miss."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "응답에 `&lt;script&gt;`로 나오는지 봅니다.",
+        "en": "The response shows `&lt;script&gt;`."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "return f\"<p>Hello, {name}</p>\"",
+       "fixed": "return f\"<p>Hello, {html.escape(name)}</p>\""
+      },
+      {
+       "t": "runs",
+       "items": [
+        {
+         "run": "12-xss-weak",
+         "does": {
+          "ko": "이름 자리에 스크립트 태그를 넣습니다.",
+          "en": "Puts a script tag where a name belongs."
+         },
+         "says": {
+          "ko": "태그가 그대로 돌아왔습니다. 브라우저라면 코드로 읽습니다.",
+          "en": "The tag came back unchanged. A browser would read it as code."
+         },
+         "mark": "bad"
+        },
+        {
+         "run": "12-xss-fixed",
+         "does": {
+          "ko": "고친 주소에 같은 요청을 보냅니다.",
+          "en": "Sends the same request to the fixed page."
+         },
+         "says": {
+          "ko": "`<`가 `&lt;`로 바뀌어 글자로만 보입니다.",
+          "en": "`<` became `&lt;`, so it is only text."
+         },
+         "mark": "ok"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "csrf",
+     "name": {
+      "ko": "CSRF (Cross-Site Request Forgery)",
+      "en": "CSRF (cross-site request forgery)"
+     },
+     "tag": "A01:2025 · CWE-352",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "브라우저는 요청마다 쿠키를 붙입니다. 서버가 쿠키만 보면, 다른 사이트가 시킨 요청도 본인이 한 것으로 압니다.",
+        "en": "The browser adds cookies to every request. If the server checks only the cookie, a request triggered by another site looks genuine."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "로그인한 사용자의 설정과 자료. 무결성.",
+        "en": "The settings and data of a signed-in user: integrity."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "토큰 없이 보낸 요청으로 이메일이 바뀌었습니다.",
+        "en": "A request without a token changed the email address."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "이메일 변경, 송금, 관리자 추가가 모르는 사이에 됩니다.",
+        "en": "Email changes, transfers or new admins without the user knowing."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "프레임워크의 CSRF 토큰을 켜고, 쿠키에 `SameSite`를 붙입니다. 값을 바꾸는 일에 GET을 쓰지 않습니다.",
+        "en": "Turn on the framework's CSRF token, set `SameSite` on the cookie, and never change data with GET."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "토큰 없는 요청은 거부되고, 우리 화면에서 보낸 것은 되는지 봅니다.",
+        "en": "A request without the token is refused; our own page still works."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "session[\"email\"] = form.get(\"email\", \"\")",
+       "fixed": "if not hmac.compare_digest(form.get(\"csrf\", \"\"), session[\"csrf\"]):\n    return False\nsession[\"email\"] = form.get(\"email\", \"\")"
+      },
+      {
+       "t": "runs",
+       "items": [
+        {
+         "run": "12-csrf-weak",
+         "does": {
+          "ko": "로그인 쿠키만 가지고 이메일을 바꿔 달라고 합니다. 토큰은 없습니다.",
+          "en": "Asks to change the email with only the login cookie, no token."
+         },
+         "says": {
+          "ko": "쿠키만으로 바뀌었습니다. 누가 시킨 요청인지 확인하지 않았습니다.",
+          "en": "The cookie alone was enough. Nobody checked where the request came from."
+         },
+         "mark": "bad"
+        },
+        {
+         "run": "12-csrf-fixed",
+         "does": {
+          "ko": "고친 주소에 같은 요청을 보냅니다.",
+          "en": "Sends the same request to the fixed page."
+         },
+         "says": {
+          "ko": "토큰이 없어 거부했습니다.",
+          "en": "Refused, because the token is missing."
+         },
+         "mark": "ok"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bac",
+     "name": {
+      "ko": "접근 통제 실패 (Broken Access Control)",
+      "en": "Broken access control"
+     },
+     "tag": "A01:2025 · CWE-862",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "화면에서 단추만 숨기고, 서버가 권한을 확인하지 않습니다.",
+        "en": "The button is hidden on the page, but the server does not check rights."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "관리 기능과 남의 자료.",
+        "en": "Admin functions and other people's data."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "일반 사용자 쿠키로 관리 주소를 열었을 때 200과 내용이 옵니다.",
+        "en": "An admin address opened with an ordinary user's cookie returns 200 and its content."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "권한 밖의 조회, 변경, 삭제.",
+        "en": "Reading, changing or deleting beyond one's rights."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "기본은 거부. 요청마다 서버에서 역할과 대상을 확인합니다.",
+        "en": "Deny by default. Check role and target on the server for every request."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "역할별 계정으로 같은 주소를 열어 403이 나오는지 봅니다. 단추가 안 보이는지만 보면 안 됩니다.",
+        "en": "Open the same address with each role and expect 403. A hidden button proves nothing."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "@app.get(\"/admin/users\")\ndef users():\n    return all_users()",
+       "fixed": "@app.get(\"/admin/users\")\ndef users(user=Depends(current_user)):\n    if user.role != \"admin\":\n        raise HTTPException(403)\n    return all_users()"
+      }
+     ]
+    },
+    {
+     "id": "idor",
+     "name": {
+      "ko": "IDOR (남의 자료 번호로 열기)",
+      "en": "IDOR (insecure direct object reference)"
+     },
+     "tag": "A01:2025 · CWE-639",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "로그인은 확인했지만, 그 번호의 자료가 이 사람 것인지 확인하지 않습니다. 접근 통제 실패의 한 종류입니다.",
+        "en": "Sign-in is checked, but not whether that record belongs to this person. It is one kind of broken access control."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "다른 사용자의 주문, 문서, 메시지.",
+        "en": "Other users' orders, documents and messages."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "alice의 쿠키로 bob의 주문이 나왔습니다.",
+        "en": "With alice's cookie, bob's order came back."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "번호만 바꿔 모든 사용자의 자료를 볼 수 있습니다.",
+        "en": "Changing the number reads everyone's data."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "찾을 때부터 주인을 조건에 넣습니다. 추측하기 어려운 번호는 보조일 뿐입니다.",
+        "en": "Put the owner in the lookup itself. Hard-to-guess ids are only an extra layer."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "다른 계정으로 같은 번호를 열어 봅니다. 본인 주문은 그대로 열리는지도 봅니다.",
+        "en": "Open the same id from another account, and check that the owner still can."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "db.execute(\"SELECT id, owner, item FROM orders WHERE id = ?\", (order_id,))",
+       "fixed": "db.execute(\"SELECT id, owner, item FROM orders WHERE id = ? AND owner = ?\", (order_id, user))"
+      },
+      {
+       "t": "runs",
+       "items": [
+        {
+         "run": "12-idor-weak",
+         "does": {
+          "ko": "alice로 로그인한 채 2번 주문을 엽니다. 2번은 bob의 것입니다.",
+          "en": "Signed in as alice, opens order 2, which belongs to bob."
+         },
+         "says": {
+          "ko": "bob의 주문이 보입니다. 로그인했다고 다 볼 수 있으면 안 됩니다.",
+          "en": "Bob's order is shown. Being signed in should not be enough."
+         },
+         "mark": "bad"
+        },
+        {
+         "run": "12-idor-fixed",
+         "does": {
+          "ko": "고친 주소에 같은 요청을 보냅니다.",
+          "en": "Sends the same request to the fixed page."
+         },
+         "says": {
+          "ko": "없는 주문이라고 답합니다. 있다는 사실도 알려 주지 않습니다.",
+          "en": "It says there is no such order, without revealing that one exists."
+         },
+         "mark": "ok"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ssrf",
+     "name": {
+      "ko": "SSRF (서버가 대신 접속)",
+      "en": "SSRF (server-side request forgery)"
+     },
+     "tag": "A01:2025 · CWE-918",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "사용자가 준 주소로 서버가 접속합니다. 서버는 밖에서 닿지 않는 내부 주소에도 닿습니다.",
+        "en": "The server connects to an address the user gave. It can reach internal addresses that outsiders cannot."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "내부 서비스와 클라우드의 임시 자격 증명.",
+        "en": "Internal services and temporary cloud credentials."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "허락한 연습 환경에서, 내부 주소를 넣었을 때 서버 쪽 접속 기록이 남습니다.",
+        "en": "In an approved lab, giving an internal address leaves a connection in that service's log."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "내부망 조회, 자격 증명 유출.",
+        "en": "Internal scanning and leaked credentials."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "접속할 곳을 목록으로 정하고, 이동(Redirect)을 따라가지 않으며, 서버의 바깥 접속을 방화벽으로 제한합니다.",
+        "en": "Allow only listed destinations, do not follow redirects, and restrict outgoing connections with a firewall."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "목록에 없는 주소가 거부되고 서버에서 접속이 나가지 않는지 봅니다.",
+        "en": "Unlisted addresses are refused and no connection leaves the server."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "requests.get(form[\"url\"])",
+       "fixed": "host = urlsplit(form[\"url\"]).hostname\nif host not in {\"images.example.com\"}:\n    raise HTTPException(400)\nrequests.get(f\"https://{host}/logo.png\", allow_redirects=False, timeout=5)"
+      }
+     ]
+    },
+    {
+     "id": "path",
+     "name": {
+      "ko": "경로 조작 (Path Traversal)",
+      "en": "Path traversal"
+     },
+     "tag": "A01:2025 · CWE-22",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "파일 이름에 `../`가 들어오면 정해 둔 폴더 밖으로 나갑니다.",
+        "en": "A file name with `../` leaves the intended folder."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "서버의 설정 파일, 비밀번호, 소스 코드.",
+        "en": "Configuration, passwords and source code on the server."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "공개 폴더 밖에 있는 `secret.txt`의 내용이 나왔습니다.",
+        "en": "The content of `secret.txt`, outside the public folder, came back."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "비밀 유출. 쓰기까지 되면 서버를 바꿀 수 있습니다.",
+        "en": "Leaked secrets; with write access, a changed server."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "경로를 끝까지 풀어서(`resolve`) 정해 둔 폴더 안인지 확인합니다.",
+        "en": "Resolve the full path and check that it is still inside the folder."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "`../`가 든 이름은 거부되고 정상 파일은 열리는지 봅니다.",
+        "en": "Names with `../` are refused and normal files still open."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "return (root / name).read_text()",
+       "fixed": "path = (root / name).resolve()\nif not path.is_relative_to(root.resolve()):\n    raise PermissionError(name)\nreturn path.read_text()"
+      },
+      {
+       "t": "runs",
+       "items": [
+        {
+         "run": "12-path-weak",
+         "does": {
+          "ko": "공개 폴더의 한 단계 위에 있는 파일을 달라고 합니다.",
+          "en": "Asks for a file one level above the public folder."
+         },
+         "says": {
+          "ko": "공개하지 않은 파일이 나왔습니다. 값은 지어낸 것입니다.",
+          "en": "A private file came back. Its value is made up."
+         },
+         "mark": "bad"
+        },
+        {
+         "run": "12-path-fixed",
+         "does": {
+          "ko": "고친 주소에 같은 요청을 보냅니다.",
+          "en": "Sends the same request to the fixed page."
+         },
+         "says": {
+          "ko": "폴더 밖이라 거부했습니다.",
+          "en": "Refused: it is outside the folder."
+         },
+         "mark": "ok"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "upload",
+     "name": {
+      "ko": "안전하지 않은 파일 업로드",
+      "en": "Unsafe file upload"
+     },
+     "tag": "A06:2025 · CWE-434",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "받은 파일의 이름과 종류를 믿고, 웹에서 열리는 폴더에 저장합니다.",
+        "en": "The server trusts the file's name and type and stores it in a folder served by the web server."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "서버 자체와 파일을 받는 다른 사용자.",
+        "en": "The server itself and other users who open the file."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "올린 파일이 웹 주소로 그대로 열리고, 확장자 검사가 없습니다.",
+        "en": "The uploaded file opens at a web address and no extension check exists."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "서버에서 코드 실행, 악성 파일 배포, 저장 공간 고갈.",
+        "en": "Code running on the server, malware distribution, a full disk."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "허용할 확장자를 정하고, 이름은 서버가 새로 짓고, 웹 폴더 밖에 두고, 크기를 제한합니다. `Content-Type`은 보낸 쪽이 적은 값입니다.",
+        "en": "Allow listed extensions, let the server choose the name, store outside the web folder and limit the size. `Content-Type` is chosen by the sender."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "허용하지 않은 종류와 큰 파일이 거부되는지, 저장된 이름이 새 이름인지 봅니다.",
+        "en": "Other types and large files are refused, and the stored name is new."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "open(f\"/var/www/html/up/{file.filename}\", \"wb\").write(file.file.read())",
+       "fixed": "ext = Path(file.filename).suffix.lower()\ndata = file.file.read(LIMIT + 1)\nif ext not in {\".png\", \".jpg\"} or len(data) > LIMIT:\n    raise HTTPException(400)\n(STORE / f\"{uuid4()}{ext}\").write_bytes(data)   # STORE is outside the web folder"
+      }
+     ]
+    },
+    {
+     "id": "auth",
+     "name": {
+      "ko": "인증과 세션 관리 실패",
+      "en": "Authentication and session failures"
+     },
+     "tag": "A07:2025 · CWE-287",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "시도 횟수에 제한이 없거나, 로그인 뒤에도 같은 세션 번호를 쓰거나, 쿠키에 보호 속성이 없습니다.",
+        "en": "There is no limit on attempts, the session id stays the same after login, or the cookie has no protection."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "계정과 로그인 상태.",
+        "en": "Accounts and sign-in state."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "응답의 `Set-Cookie`에 `HttpOnly`, `Secure`, `SameSite`가 없습니다.",
+        "en": "`Set-Cookie` in the response has no `HttpOnly`, `Secure` or `SameSite`."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "계정 탈취, 세션 훔치기.",
+        "en": "Account takeover and stolen sessions."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "시도 제한과 MFA. 로그인하면 세션 번호를 새로 만들고, 쿠키에 세 속성을 붙입니다.",
+        "en": "Limit attempts and use MFA. Issue a new session id at login and set the three attributes."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "응답 헤더에서 속성을 읽고, 로그아웃한 쿠키로 다시 들어가지지 않는지 봅니다.",
+        "en": "Read the attributes in the header, and check that a logged-out cookie no longer works."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "WEAK_COOKIE = \"sid={}; Path=/\"",
+       "fixed": "FIXED_COOKIE = \"sid={}; Path=/; HttpOnly; Secure; SameSite=Strict\""
+      },
+      {
+       "t": "runs",
+       "items": [
+        {
+         "run": "12-cookie-weak",
+         "does": {
+          "ko": "로그인 응답의 헤더만 봅니다.",
+          "en": "Shows only the headers of the login response."
+         },
+         "says": {
+          "ko": "`Path`뿐입니다. 스크립트가 읽을 수 있고, HTTP로도 보내집니다.",
+          "en": "Only `Path`. Scripts can read it and it also travels over HTTP."
+         },
+         "mark": "bad"
+        },
+        {
+         "run": "12-cookie-fixed",
+         "does": {
+          "ko": "고친 주소에 같은 요청을 보냅니다.",
+          "en": "Sends the same request to the fixed page."
+         },
+         "says": {
+          "ko": "세 속성이 모두 있습니다.",
+          "en": "All three attributes are there."
+         },
+         "mark": "ok"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "misconfig",
+     "name": {
+      "ko": "보안 설정 오류 (Security Misconfiguration)",
+      "en": "Security misconfiguration"
+     },
+     "tag": "A02:2025 · CWE-16",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "기본값 그대로 두거나, 필요 없는 기능과 자세한 정보를 켜 둡니다.",
+        "en": "Defaults are left as they are, or unneeded features and details stay on."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "서버 전체.",
+        "en": "The whole server."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "응답 헤더에 버전이 있고, `Content-Security-Policy` 같은 보안 헤더가 없습니다.",
+        "en": "The headers show a version and no security header such as `Content-Security-Policy`."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "그 자체로 뚫리기보다, 다른 문제를 찾기 쉽고 크게 만듭니다.",
+        "en": "Rarely a break-in by itself, but it makes other problems easier to find and worse."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "디렉터리 리스팅, 기본 계정, 디버그 화면을 끄고 보안 헤더를 붙입니다. 설정을 파일로 관리합니다.",
+        "en": "Switch off directory listing, default accounts and debug pages; add security headers; keep the settings in files."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "같은 명령으로 헤더를 다시 봅니다. KSC의 웹 점검이 하는 일입니다.",
+        "en": "Read the headers again with the same command. This is what KSC's web check does."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "runs",
+       "items": [
+        {
+         "run": "12-headers",
+         "does": {
+          "ko": "응답의 헤더만 봅니다.",
+          "en": "Shows only the response headers."
+         },
+         "says": {
+          "ko": "보안 헤더가 없습니다. `Server`는 이 연습 서버가 지어낸 값이라, 버전은 근거가 되지 못합니다.",
+          "en": "No security headers. `Server` is made up by this practice server, so the version proves nothing."
+         },
+         "mark": "bad"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "supply",
+     "name": {
+      "ko": "소프트웨어 공급망 위험 (Supply Chain)",
+      "en": "Software supply chain failures"
+     },
+     "tag": "A03:2025 · CWE-1357",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "내가 쓴 코드가 아니라, 가져다 쓴 라이브러리와 빌드 과정에 문제가 있습니다.",
+        "en": "The problem is not in your code but in the libraries and build steps you use."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "제품과 그 제품을 쓰는 모든 사람.",
+        "en": "The product and everyone who uses it."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "의존성 목록의 버전이 알려진 취약점의 범위에 듭니다. 실제로 그 기능을 쓰는지는 따로 봅니다.",
+        "en": "A version in the dependency list is in the range of a known weakness. Whether you use that part is a separate question."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "한 곳의 문제가 많은 제품으로 퍼집니다.",
+        "en": "One problem spreads to many products."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "버전과 해시를 고정하고, 목록(SBOM)을 만들고, 바뀐 것을 검사한 뒤 올립니다.",
+        "en": "Pin versions and hashes, keep a list (SBOM), and check changes before updating."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "올린 뒤 같은 도구로 다시 검사하고, 제품의 시험도 돌립니다.",
+        "en": "After updating, run the same tool again and the product's own tests."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "requests",
+       "fixed": "requests==<version> --hash=sha256:<value from the lock file>"
+      }
+     ]
+    },
+    {
+     "id": "error",
+     "name": {
+      "ko": "예외 처리 실패",
+      "en": "Mishandled exceptions"
+     },
+     "tag": "A10:2025 · CWE-209",
+     "six": [
+      [
+       {
+        "ko": "발생 원리",
+        "en": "How it happens"
+       },
+       {
+        "ko": "오류가 났을 때 안쪽 정보를 그대로 보여 주거나, 확인에 실패했는데 통과시킵니다.",
+        "en": "On an error, internal details are shown, or a failed check lets the request pass."
+       }
+      ],
+      [
+       {
+        "ko": "보호 대상",
+        "en": "What is protected"
+       },
+       {
+        "ko": "내부 구조와 접근 통제.",
+        "en": "Internal structure and access control."
+       }
+      ],
+      [
+       {
+        "ko": "문제의 근거",
+        "en": "Evidence"
+       },
+       {
+        "ko": "응답에 예외 이름, 파일 이름, DB 정보가 있습니다.",
+        "en": "The response contains the exception, file name and database details."
+       }
+      ],
+      [
+       {
+        "ko": "영향",
+        "en": "Impact"
+       },
+       {
+        "ko": "다음 공격에 쓸 정보가 나갑니다. 통과시키는 쪽이면 권한이 뚫립니다.",
+        "en": "It gives away information for the next attack; if it lets requests pass, access control is gone."
+       }
+      ],
+      [
+       {
+        "ko": "예방 및 수정",
+        "en": "Prevention and fix"
+       },
+       {
+        "ko": "사용자에게는 짧은 안내와 번호만, 자세한 것은 서버 로그에. 확인에 실패하면 거부합니다.",
+        "en": "Give users a short message and a reference; keep details in the server log. If a check fails, refuse."
+       }
+      ],
+      [
+       {
+        "ko": "검증",
+        "en": "How to verify"
+       },
+       {
+        "ko": "일부러 오류를 내서 응답에 안쪽 정보가 없는지, 로그에는 남는지 봅니다.",
+        "en": "Cause an error: nothing internal in the response, everything in the log."
+       }
+      ]
+     ],
+     "blocks": [
+      {
+       "t": "code",
+       "weak": "except Exception as e:\n    return f\"{type(e).__name__}: {e}\"",
+       "fixed": "except Exception:\n    log.exception(\"E-1001\")\n    return \"Something went wrong. Reference: E-1001\""
+      },
+      {
+       "t": "runs",
+       "items": [
+        {
+         "run": "12-error-weak",
+         "does": {
+          "ko": "0으로 나누게 해서 일부러 오류를 냅니다.",
+          "en": "Divides by zero to cause an error."
+         },
+         "says": {
+          "ko": "예외 이름과 DB, 계정까지 보입니다.",
+          "en": "The exception, the database and the account are visible."
+         },
+         "mark": "bad"
+        },
+        {
+         "run": "12-error-fixed",
+         "does": {
+          "ko": "고친 주소에 같은 요청을 보냅니다.",
+          "en": "Sends the same request to the fixed page."
+         },
+         "says": {
+          "ko": "번호만 있습니다. 관리자는 이 번호로 로그를 찾습니다.",
+          "en": "Only a reference. The admin finds the log entry with it."
+         },
+         "mark": "ok"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "note": {
+    "ko": "분류는 OWASP Top 10:2025 기준입니다. SQL 인젝션, XSS, CSRF, IDOR, 경로 조작, 쿠키, 설정, 예외 처리는 실제 결과이고, 나머지 네 가지의 코드는 교육용 예시입니다. 예외 처리의 코드는 줄여 적었습니다.",
+    "en": "Categories follow OWASP Top 10:2025. SQL injection, XSS, CSRF, IDOR, path traversal, cookies, configuration and errors show real results; the code of the other four is a teaching example, and the code for errors is shortened."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "KSC의 웹 점검이 볼 수 있는 것과 없는 것",
+    "en": "What KSC's web check can and cannot see"
+   },
+   "head": [
+    {
+     "ko": "항목",
+     "en": "Item"
+    },
+    {
+     "ko": "KSC",
+     "en": "KSC"
+    },
+    {
+     "ko": "까닭",
+     "en": "Why"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "보안 헤더, 쿠키 속성",
+      "en": "Security headers, cookie attributes"
+     },
+     {
+      "ko": "볼 수 있음",
+      "en": "Yes"
+     },
+     {
+      "ko": "정상 요청 하나의 응답에 다 있습니다.",
+      "en": "One normal response shows them."
+     }
+    ],
+    [
+     {
+      "ko": "TLS 버전, 인증서",
+      "en": "TLS versions, certificate"
+     },
+     {
+      "ko": "볼 수 있음",
+      "en": "Yes"
+     },
+     {
+      "ko": "연결을 맺을 때 드러납니다.",
+      "en": "They appear while connecting."
+     }
+    ],
+    [
+     {
+      "ko": "디렉터리 리스팅, 노출된 파일",
+      "en": "Directory listing, exposed files"
+     },
+     {
+      "ko": "일부",
+      "en": "Partly"
+     },
+     {
+      "ko": "정해진 주소만 봅니다.",
+      "en": "Only known addresses are tried."
+     }
+    ],
+    [
+     {
+      "ko": "SQL 인젝션, XSS, 경로 조작",
+      "en": "SQL injection, XSS, path traversal"
+     },
+     {
+      "ko": "보지 않음",
+      "en": "No"
+     },
+     {
+      "ko": "KSC는 공격 입력을 보내지 않습니다. 코드 리뷰와 따로 승인받은 시험으로 찾습니다.",
+      "en": "KSC sends no attack input. Use code review and separately approved tests."
+     }
+    ],
+    [
+     {
+      "ko": "IDOR, 접근 통제",
+      "en": "IDOR, access control"
+     },
+     {
+      "ko": "볼 수 없음",
+      "en": "No"
+     },
+     {
+      "ko": "누가 무엇을 봐도 되는지 도구는 모릅니다. 두 계정으로 사람이 확인합니다.",
+      "en": "A tool does not know who may see what. A person checks with two accounts."
+     }
+    ]
+   ]
+  },
+  {
+   "t": "table",
+   "fold": true,
+   "h": {
+    "ko": "요청과 응답에서 읽는 것",
+    "en": "What to read in a request and a response"
+   },
+   "head": [
+    {
+     "ko": "이름",
+     "en": "Name"
+    },
+    {
+     "ko": "뜻",
+     "en": "Meaning"
+    },
+    {
+     "ko": "보안에서 보는 것",
+     "en": "Security view"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "Method",
+      "en": "Method"
+     },
+     {
+      "ko": "`GET`은 읽기, `POST`는 보내기, `PUT`/`DELETE`는 바꾸기와 지우기.",
+      "en": "`GET` reads, `POST` sends, `PUT`/`DELETE` change and delete."
+     },
+     {
+      "ko": "읽기 주소로 값이 바뀌면 안 됩니다.",
+      "en": "A read address must not change data."
+     }
+    ],
+    [
+     {
+      "ko": "상태 코드",
+      "en": "Status code"
+     },
+     {
+      "ko": "200 성공, 301/302 이동, 401 로그인 필요, 403 권한 없음, 404 없음, 500 서버 오류.",
+      "en": "200 ok, 301/302 moved, 401 sign-in needed, 403 not allowed, 404 not found, 500 server error."
+     },
+     {
+      "ko": "200이라고 정상인 것은 아닙니다. 본문을 함께 봅니다.",
+      "en": "200 does not mean correct. Read the body too."
+     }
+    ],
+    [
+     {
+      "ko": "Header / Body",
+      "en": "Header / body"
+     },
+     {
+      "ko": "설명과 내용.",
+      "en": "Description and content."
+     },
+     {
+      "ko": "헤더도 보내는 사람이 바꿀 수 있는 입력입니다.",
+      "en": "Headers are input too; the sender can change them."
+     }
+    ],
+    [
+     {
+      "ko": "Cookie / Session",
+      "en": "Cookie / session"
+     },
+     {
+      "ko": "브라우저가 들고 다니는 값 / 서버가 기억하는 로그인 상태.",
+      "en": "A value the browser carries / the sign-in state the server remembers."
+     },
+     {
+      "ko": "쿠키를 빼앗기면 로그인도 빼앗깁니다.",
+      "en": "A stolen cookie is a stolen sign-in."
+     }
+    ],
+    [
+     {
+      "ko": "HTTPS와 TLS",
+      "en": "HTTPS and TLS"
+     },
+     {
+      "ko": "오가는 내용을 암호화하고 서버를 확인합니다.",
+      "en": "Encrypts the traffic and verifies the server."
+     },
+     {
+      "ko": "서버 안의 취약점은 막지 못합니다.",
+      "en": "It does not stop flaws inside the server."
+     }
+    ],
+    [
+     {
+      "ko": "Secure · HttpOnly · SameSite",
+      "en": "Secure, HttpOnly, SameSite"
+     },
+     {
+      "ko": "HTTPS로만 / 스크립트가 못 읽게 / 다른 사이트 요청에 안 붙게.",
+      "en": "HTTPS only / not readable by scripts / not sent with other sites' requests."
+     },
+     {
+      "ko": "`SameSite`를 안 쓰면 일부 브라우저만 `Lax`로 봅니다. 직접 적습니다.",
+      "en": "Without `SameSite`, only some browsers assume `Lax`. Set it yourself."
+     }
+    ],
+    [
+     {
+      "ko": "CORS",
+      "en": "CORS"
+     },
+     {
+      "ko": "다른 사이트의 스크립트가 응답을 읽어도 되는지 서버가 정합니다.",
+      "en": "The server decides whether another site's script may read the response."
+     },
+     {
+      "ko": "막는 기능이 아니라 허용하는 기능입니다. CSRF를 막아 주지 않습니다.",
+      "en": "It relaxes a rule; it does not block. It does not stop CSRF."
+     }
+    ],
+    [
+     {
+      "ko": "CSP",
+      "en": "CSP"
+     },
+     {
+      "ko": "이 화면에서 어떤 스크립트가 실행돼도 되는지 정합니다.",
+      "en": "Decides which scripts may run on the page."
+     },
+     {
+      "ko": "XSS의 피해를 줄이는 보조입니다.",
+      "en": "A second layer that limits XSS."
+     }
+    ],
+    [
+     {
+      "ko": "HSTS",
+      "en": "HSTS"
+     },
+     {
+      "ko": "다음부터 HTTPS로만 접속하게 합니다.",
+      "en": "Makes the browser use HTTPS from then on."
+     },
+     {
+      "ko": "HTTP 응답에 붙이면 무시됩니다.",
+      "en": "Ignored when sent over HTTP."
+     }
+    ],
+    [
+     {
+      "ko": "인증 / 인가",
+      "en": "Authentication / authorization"
+     },
+     {
+      "ko": "누구인가 / 해도 되는가.",
+      "en": "Who are you / may you."
+     },
+     {
+      "ko": "IDOR는 인증은 됐고 인가가 빠진 것입니다.",
+      "en": "IDOR is authentication without authorization."
+     }
+    ]
+   ]
+  },
+  {
+   "t": "table",
+   "fold": true,
+   "h": {
+    "ko": "OWASP Top 10과 WSTG는 무엇이 다른가",
+    "en": "OWASP Top 10 and WSTG: what is the difference?"
+   },
+   "head": [
+    {
+     "ko": "문서",
+     "en": "Document"
+    },
+    {
+     "ko": "무엇",
+     "en": "What"
+    },
+    {
+     "ko": "언제 쓰나",
+     "en": "When"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "OWASP Top 10:2025",
+      "en": "OWASP Top 10:2025"
+     },
+     {
+      "ko": "가장 심각한 웹 위험 열 가지. 알리기 위한 문서이고 점검표가 아닙니다.",
+      "en": "The ten most critical web risks. For awareness, not a test checklist."
+     },
+     {
+      "ko": "보고서에서 분류할 때.",
+      "en": "To classify in a report."
+     }
+    ],
+    [
+     {
+      "ko": "OWASP WSTG v4.2",
+      "en": "OWASP WSTG v4.2"
+     },
+     {
+      "ko": "웹을 무엇부터 어떻게 시험하는지 적은 안내서. 정보 수집, 설정, 인증, 권한, 세션, 입력 검증, 오류 처리 등 12장.",
+      "en": "A guide on what to test and how: 12 chapters from information gathering to API testing."
+     },
+     {
+      "ko": "점검 항목을 정할 때.",
+      "en": "To plan the tests."
+     }
+    ]
+   ],
+   "note": {
+    "ko": "KSC 카드에는 2021판 분류도 함께 적혀 있습니다. 2025판에서 SSRF는 A01로 합쳐졌습니다.",
+    "en": "KSC cards also show the 2021 category. In 2025, SSRF was merged into A01."
+   }
+  },
+  {
+   "t": "text",
+   "fold": true,
+   "h": {
+    "ko": "이 연습 서버를 직접 켜는 법",
+    "en": "How to start this practice server yourself"
+   },
+   "body": {
+    "ko": "저장소 폴더에서 `python3 scripts/academy_lab.py`를 실행합니다. 이 컴퓨터(127.0.0.1)에서만 열리고, 자료는 지어낸 것이며, Ctrl+C로 끄면 지워집니다. KSC가 이 서버를 켜거나 요청을 보내는 일은 없습니다.",
+    "en": "Run `python3 scripts/academy_lab.py` in the repository folder. It opens on this computer only (127.0.0.1), uses made-up data and deletes it on Ctrl+C. KSC never starts it or sends requests to it."
+   }
+  }
+ ],
+ "mistake": {
+  "ko": "KSC의 웹 점검에서 인젝션이 안 나왔으니 SQL 인젝션이 없다고 쓰는 것입니다. KSC는 공격 입력을 보내지 않으므로 검사한 적이 없습니다. '검사하지 않음'과 '없음'을 나눠 적습니다.",
+  "en": "Writing 'no SQL injection' because KSC's web check did not report one. KSC sends no attack input, so it was never checked. Keep 'not checked' apart from 'not there'."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "alice로 로그인하고 주소의 `id=1`을 `id=2`로 바꾸니 bob의 주문이 보입니다. 로그인은 정상입니다. 무엇을 고칩니까?",
+    "en": "Signed in as alice, changing `id=1` to `id=2` shows bob's order. Sign-in works. What do you fix?"
+   },
+   "choices": [
+    {
+     "ko": "비밀번호를 더 길게 한다",
+     "en": "Require longer passwords"
+    },
+    {
+     "ko": "서버가 주문의 주인을 요청마다 확인하게 한다",
+     "en": "Make the server check the owner on every request"
+    },
+    {
+     "ko": "주문 번호를 화면에서 숨긴다",
+     "en": "Hide the order number"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "인증은 됐고 인가가 빠졌습니다(IDOR). 고친 코드에 같은 요청을 보내면 'no such order'가 나옵니다.",
+    "en": "Authentication works, authorization is missing (IDOR). The fixed code answers 'no such order'."
+   },
+   "proof": "12-idor-fixed"
+  },
+  {
+   "q": {
+    "ko": "응답에 `<script>alert(1)</script>`가 그대로 들어 있습니다. curl로 확인했습니다. 보고서에 쓸 수 있는 말은?",
+    "en": "The response contains `<script>alert(1)</script>` unchanged, seen with curl. What may the report say?"
+   },
+   "choices": [
+    {
+     "ko": "입력이 HTML에 그대로 들어간다. 브라우저에서 실행되는지는 따로 확인한다",
+     "en": "Input is inserted into HTML as is. Whether a browser runs it is checked separately"
+    },
+    {
+     "ko": "모든 사용자의 쿠키가 유출됐다",
+     "en": "All users' cookies were stolen"
+    },
+    {
+     "ko": "문제없다. curl에서는 실행되지 않았다",
+     "en": "No problem. curl did not run it"
+    }
+   ],
+   "answer": 0,
+   "explain": {
+    "ko": "본 것은 '그대로 들어간다'입니다. 유출은 확인하지 않았습니다. 본 것과 짐작을 나눕니다.",
+    "en": "What was seen is the insertion. A leak was not. Keep facts and guesses apart."
+   },
+   "proof": "12-xss-weak"
+  },
+  {
+   "q": {
+    "ko": "개발자가 SQL 인젝션을 고쳤다며 작은따옴표를 지우는 코드를 넣었습니다. 무엇이라고 답합니까?",
+    "en": "A developer fixed SQL injection by deleting single quotes from input. Your answer?"
+   },
+   "choices": [
+    {
+     "ko": "좋다. 끝났다",
+     "en": "Good, done"
+    },
+    {
+     "ko": "매개변수 쿼리로 바꾸고 같은 요청으로 다시 확인하자",
+     "en": "Use parameterised queries and repeat the same request"
+    },
+    {
+     "ko": "WAF를 사면 된다",
+     "en": "Buy a WAF"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "글자를 지우는 방법은 빠지는 곳이 생기고 정상 이름(O'Brien)도 망가뜨립니다. 값과 문장을 나누는 것이 원인을 고치는 일입니다.",
+    "en": "Deleting characters misses cases and breaks real names (O'Brien). Separating value and statement fixes the cause."
+   },
+   "proof": "12-sqli-fixed"
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"XSS와 CSRF는 어떻게 다릅니까?\"",
+    "en": "\"How do XSS and CSRF differ?\""
+   },
+   "a": {
+    "ko": "XSS는 우리 사이트의 화면에 남의 코드가 들어가 실행되는 것이고, CSRF는 다른 사이트가 로그인한 사용자의 브라우저로 우리 서버에 요청을 보내게 하는 것입니다. XSS는 내보낼 때 글자로 바꿔 막고, CSRF는 토큰과 SameSite로 막습니다. XSS가 있으면 토큰을 읽을 수 있어 CSRF 방어도 무너집니다.",
+    "en": "In XSS, foreign code runs inside our own page. In CSRF, another site makes a signed-in user's browser send a request to our server. Output encoding stops XSS; tokens and SameSite stop CSRF. With XSS an attacker can read the token, so the CSRF defence falls too."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/web",
+   "label": {
+    "ko": "웹 보안",
+    "en": "Web security"
+   },
+   "what": {
+    "ko": "헤더, 쿠키, TLS를 허락받은 대상에서 점검합니다.",
+    "en": "Check headers, cookies and TLS on an approved target."
+   }
+  },
+  {
+   "href": "/kb",
+   "label": {
+    "ko": "취약점 지식 베이스",
+    "en": "Knowledge base"
+   },
+   "what": {
+    "ko": "OWASP와 CWE 분류를 찾아봅니다.",
+    "en": "Look up OWASP and CWE categories."
+   }
+  }
+ ],
+ "easy": [
+  "web"
+ ],
+ "cards": [
+  "vuln-sqli",
+  "concept-http",
+  "vuln-missing-headers",
+  "vuln-cookie-flags",
+  "vuln-info-disclosure",
+  "tool-curl"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "OWASP Top 10:2025",
+    "en": "OWASP Top 10:2025"
+   },
+   "url": "https://top10.owasp.org/2025/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP WSTG: 웹 보안 시험 안내서",
+    "en": "OWASP Web Security Testing Guide"
+   },
+   "url": "https://owasp.org/www-project-web-security-testing-guide/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: SQL 인젝션 막기",
+    "en": "OWASP: SQL injection prevention"
+   },
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: XSS 막기",
+    "en": "OWASP: XSS prevention"
+   },
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: CSRF 막기",
+    "en": "OWASP: CSRF prevention"
+   },
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: IDOR 막기",
+    "en": "OWASP: IDOR prevention"
+   },
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: SSRF 막기",
+    "en": "OWASP: SSRF prevention"
+   },
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: 경로 조작",
+    "en": "OWASP: path traversal"
+   },
+   "url": "https://community.owasp.org/attacks/Path_Traversal",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: 파일 업로드",
+    "en": "OWASP: file upload"
+   },
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "MDN: 쿠키 속성",
+    "en": "MDN: Set-Cookie"
+   },
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "MDN: CORS",
+    "en": "MDN: CORS"
+   },
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "MDN: CSP",
+    "en": "MDN: CSP"
+   },
+   "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+   "read": "2026-12-31"
+  }
+ ]
+}
