@@ -5,6 +5,7 @@
 
 It listens on 127.0.0.1 only and holds made-up data only. Every start builds a new database and a new folder.
 Each weakness has two addresses with the same request: /weak/... and /fixed/...
+Even the weak half cannot reach a real file, and a web page of another site cannot use this server (guard() and lab_only()).
 The weak half is wrong on purpose: never copy it, and never open this server to a network.
 KSC itself never starts this server and never sends requests to it.
 """
@@ -79,6 +80,14 @@ WEAK_COOKIE = "sid={}; Path=/"
 FIXED_COOKIE = "sid={}; Path=/; HttpOnly; Secure; SameSite=Strict"
 
 
+# --- Not part of the lesson: what keeps the weak half harmless --------------------------------------------------
+def lab_only(root, name):
+    """../secret.txt (made up) stays readable for the lesson. A real file of this computer never is."""
+    if not (root / name).resolve().is_relative_to(root.parent.resolve()):
+        raise PermissionError(name)
+    return name
+
+
 class Lab(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -124,12 +133,19 @@ class Handler(BaseHTTPRequestHandler):
         cookie = dict(p.strip().split("=", 1) for p in self.headers.get("Cookie", "").split(";") if "=" in p)
         return self.server.sessions.get(cookie.get("sid", ""))
 
+    def guard(self):
+        """Only this computer's own requests: a page of another site could send the weak half a script (XSS) and read the answer."""
+        ok = self.headers.get("Host") in (f"{HOST}:{self.server.server_port}", f"localhost:{self.server.server_port}")
+        if ok and self.headers.get("Sec-Fetch-Site", "none") in ("none", "same-origin"):
+            return True
+        self.send(403, "open this practice server directly, not from another site\n")
+
     def do_GET(self):
-        self.answer({k: v[0] for k, v in parse_qs(urlsplit(self.path).query).items()})
+        self.guard() and self.answer({k: v[0] for k, v in parse_qs(urlsplit(self.path).query).items()})
 
     def do_POST(self):
         size = min(int(self.headers.get("Content-Length") or 0), 10_000)
-        self.answer({k: v[0] for k, v in parse_qs(self.rfile.read(size).decode("utf-8", "replace")).items()})
+        self.guard() and self.answer({k: v[0] for k, v in parse_qs(self.rfile.read(size).decode("utf-8", "replace")).items()})
 
     def answer(self, q):
         half, _, page = urlsplit(self.path).path.strip("/").partition("/")
@@ -150,7 +166,7 @@ class Handler(BaseHTTPRequestHandler):
                 row = (weak_order if weak else fixed_order)(srv.db, me["user"], q.get("id", ""))
                 return self.send(200, "order {} owner={} item={}\n".format(*row)) if row else self.send(404, "no such order\n")
             if page == "file":
-                return self.send(200, (weak_file if weak else fixed_file)(srv.root, q.get("name", "")))
+                return self.send(200, (weak_file if weak else fixed_file)(srv.root, lab_only(srv.root, q.get("name", ""))))
             if page == "email" and self.command == "POST":
                 if not me:
                     return self.send(401, "log in first\n")
