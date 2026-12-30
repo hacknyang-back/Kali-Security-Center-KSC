@@ -1,0 +1,492 @@
+{
+ "why": {
+  "ko": "보안 제품은 이름이 비슷해서 외우기 어렵습니다. 각각은 앞의 것으로 막지 못한 문제가 있어서 나왔습니다. '어디에서 무엇을 보는가'로 나누면 무엇이 필요한지, 무엇을 못 막는지 말할 수 있습니다.",
+  "en": "Security products have similar names. Each appeared because the earlier ones left a problem unsolved. Sort them by where they sit and what they look at, and you can say what is needed and what still gets through."
+ },
+ "viz": [
+  "secmap",
+  "grow"
+ ],
+ "blocks": [
+  {
+   "t": "table",
+   "h": {
+    "ko": "풀려고 한 문제로 나눠 보기",
+    "en": "Sorted by the problem they solve"
+   },
+   "head": [
+    {
+     "ko": "기술",
+     "en": "Technology"
+    },
+    {
+     "ko": "왜 나왔나",
+     "en": "Why it appeared"
+    },
+    {
+     "ko": "무엇을 보나",
+     "en": "What it looks at"
+    },
+    {
+     "ko": "못 하는 것",
+     "en": "What it cannot do"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "방화벽 (Firewall)",
+      "en": "Firewall"
+     },
+     {
+      "ko": "네트워크가 이어지자 아무나 아무 포트에 닿았다",
+      "en": "Once networks were joined, anyone could reach any port"
+     },
+     {
+      "ko": "주소, 포트, 연결 상태",
+      "en": "Address, port, connection state"
+     },
+     {
+      "ko": "허용한 포트로 들어온 공격을 가려내기",
+      "en": "Judge an attack inside an allowed port"
+     }
+    ],
+    [
+     {
+      "ko": "VPN",
+      "en": "VPN"
+     },
+     {
+      "ko": "밖에서도 회사망에 안전하게 닿아야 했다",
+      "en": "People needed safe access from outside"
+     },
+     {
+      "ko": "암호화된 통로",
+      "en": "An encrypted path"
+     },
+     {
+      "ko": "감염된 PC가 들어오는 것",
+      "en": "An infected PC coming in"
+     }
+    ],
+    [
+     {
+      "ko": "IDS / IPS",
+      "en": "IDS / IPS"
+     },
+     {
+      "ko": "허용한 통신 안에 공격이 섞였다",
+      "en": "Attacks hid in allowed traffic"
+     },
+     {
+      "ko": "패킷의 내용과 행동. IDS는 알리고 IPS는 막는다",
+      "en": "Packet content and behaviour. IDS alerts, IPS blocks"
+     },
+     {
+      "ko": "암호화된 내용, 처음 보는 공격",
+      "en": "Encrypted content, unknown attacks"
+     }
+    ],
+    [
+     {
+      "ko": "WAF",
+      "en": "WAF"
+     },
+     {
+      "ko": "웹 취약점은 정상 포트로 들어온다",
+      "en": "Web attacks use the normal port"
+     },
+     {
+      "ko": "HTTP 요청",
+      "en": "HTTP requests"
+     },
+     {
+      "ko": "코드의 결함을 고치기. 권한 문제(IDOR) 알아보기",
+      "en": "Fix the code; recognise access control flaws (IDOR)"
+     }
+    ],
+    [
+     {
+      "ko": "Antivirus → EDR",
+      "en": "Antivirus, then EDR"
+     },
+     {
+      "ko": "알려진 악성 파일만으로는 부족했다",
+      "en": "Known bad files were not enough"
+     },
+     {
+      "ko": "파일 → 프로그램의 행동과 기록",
+      "en": "Files, then program behaviour"
+     },
+     {
+      "ko": "설치되지 않은 장비",
+      "en": "Devices without the agent"
+     }
+    ],
+    [
+     {
+      "ko": "SIEM",
+      "en": "SIEM"
+     },
+     {
+      "ko": "기록이 장비마다 흩어져 있었다",
+      "en": "Records were scattered"
+     },
+     {
+      "ko": "여러 곳의 로그를 함께",
+      "en": "Logs from many places together"
+     },
+     {
+      "ko": "들어오지 않은 로그, 사람의 판단",
+      "en": "Logs it never receives; human judgement"
+     }
+    ],
+    [
+     {
+      "ko": "SOAR / XDR",
+      "en": "SOAR / XDR"
+     },
+     {
+      "ko": "경보가 너무 많고 대응이 느렸다",
+      "en": "Too many alerts, slow response"
+     },
+     {
+      "ko": "정해진 대응을 자동으로 / 여러 지점의 탐지를 하나로",
+      "en": "Automates agreed steps / joins detections"
+     },
+     {
+      "ko": "잘못 만든 규칙을 바로잡기",
+      "en": "Correct a badly made rule"
+     }
+    ],
+    [
+     {
+      "ko": "IAM",
+      "en": "IAM"
+     },
+     {
+      "ko": "서비스와 계정이 늘었다",
+      "en": "More services and accounts"
+     },
+     {
+      "ko": "누가 무엇을 할 수 있는지",
+      "en": "Who may do what"
+     },
+     {
+      "ko": "너무 넓게 준 권한을 스스로 줄이기",
+      "en": "Shrink rights that were given too widely"
+     }
+    ],
+    [
+     {
+      "ko": "Zero Trust",
+      "en": "Zero Trust"
+     },
+     {
+      "ko": "안쪽이라고 믿었더니 하나 뚫리면 다 뚫렸다",
+      "en": "Trusting the inside meant one break opened everything"
+     },
+     {
+      "ko": "위치가 아니라 사용자, 기기, 자원을 접근할 때마다",
+      "en": "User, device and resource at each access, not the location"
+     },
+     {
+      "ko": "제품 하나로 끝내기. 설계 원칙이다",
+      "en": "Be a single product; it is a design principle"
+     }
+    ]
+   ],
+   "note": {
+    "ko": "앞의 것이 사라진 것이 아닙니다. 지금도 방화벽, EDR, IAM을 겹쳐 씁니다.",
+    "en": "The earlier ones did not disappear. Firewalls, EDR and IAM are used together."
+   }
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "왜 로그를 모으나 (SIEM이 푸는 문제)",
+    "en": "Why collect logs (the problem SIEM solves)"
+   },
+   "items": [
+    {
+     "run": "02-one-log",
+     "does": {
+      "ko": "서버 한 대의 기록에서 로그인 실패를 셉니다.",
+      "en": "Counts failed logins in one server's log."
+     },
+     "says": {
+      "ko": "두 번입니다. 비밀번호를 잘못 친 것으로 보입니다.",
+      "en": "Two. It looks like a typo."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "서버 한 대만 보면",
+      "en": "One server alone"
+     },
+     "state": "synthetic"
+    },
+    {
+     "run": "02-all-logs",
+     "does": {
+      "ko": "네 서버의 기록을 모아 어느 주소에서 왔는지 셉니다.",
+      "en": "Joins four logs and counts failures per address."
+     },
+     "says": {
+      "ko": "한 주소가 네 서버를 조금씩 건드렸습니다. 한 대만 봐서는 안 보입니다.",
+      "en": "One address tried a little on all four servers. No single log shows it."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "네 대를 함께 보면",
+      "en": "Four servers together"
+     },
+     "opts": [
+      [
+       "-h",
+       {
+        "ko": "파일 이름을 빼고 보인다",
+        "en": "hides file names"
+       }
+      ],
+      [
+       "uniq -c",
+       {
+        "ko": "같은 줄을 센다",
+        "en": "counts equal lines"
+       }
+      ]
+     ],
+     "state": "synthetic"
+    }
+   ],
+   "intro": {
+    "ko": "로그는 지어낸 것이고, 명령은 실제로 돌렸습니다.",
+    "en": "The logs are made up; the commands were really run."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "요즘의 변화 세 가지",
+    "en": "Three recent changes"
+   },
+   "head": [
+    {
+     "ko": "무엇",
+     "en": "What"
+    },
+    {
+     "ko": "왜",
+     "en": "Why"
+    },
+    {
+     "ko": "조심할 것",
+     "en": "Watch out"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "클라우드 보안",
+      "en": "Cloud security"
+     },
+     {
+      "ko": "서버가 남의 건물에 있고 설정 하나로 공개된다",
+      "en": "Servers run elsewhere and one setting makes them public"
+     },
+     {
+      "ko": "제공자가 다 지켜 주지 않는다. 설정과 권한은 내 책임이다(15단원)",
+      "en": "The provider does not do it all; settings and rights are yours (lesson 15)"
+     }
+    ],
+    [
+     {
+      "ko": "AI를 쓰는 보안 분석",
+      "en": "Security analysis with AI"
+     },
+     {
+      "ko": "기록이 사람이 다 읽을 수 없을 만큼 많다",
+      "en": "More records than people can read"
+     },
+     {
+      "ko": "그럴듯하게 틀릴 수 있다. 근거를 사람이 확인하고, 비밀을 보내지 않는다",
+      "en": "It can be wrong and sound right. A person checks the evidence, and secrets stay out"
+     }
+    ],
+    [
+     {
+      "ko": "양자내성암호 (PQC)",
+      "en": "Post-quantum cryptography (PQC)"
+     },
+     {
+      "ko": "큰 양자컴퓨터가 나오면 RSA와 ECC가 풀릴 수 있다. 오늘 모아 둔 통신을 나중에 풀 수도 있다",
+      "en": "A large quantum computer could break RSA and ECC, and traffic recorded today could be read later"
+     },
+     {
+      "ko": "지금 뚫렸다는 뜻이 아니다. 바꿀 준비를 하는 것이다(6단원)",
+      "en": "It does not mean they are broken today; it means preparing to switch (lesson 6)"
+     }
+    ]
+   ],
+   "fold": true
+  }
+ ],
+ "mistake": {
+  "ko": "'최신 제품을 샀으니 안전하다'고 보는 것입니다. 제품은 자기가 보는 곳만 봅니다. 권한이 너무 넓은 계정이나 고치지 않은 코드는 어떤 제품을 사도 그대로 남습니다.",
+  "en": "Believing a new product makes you safe. Each product sees only its own place. An account with too many rights or unfixed code stays, whatever you buy."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "방화벽에서 443만 열었는데 웹의 SQL 인젝션으로 자료가 나갔습니다. 방화벽이 고장 난 것입니까?",
+    "en": "Only 443 was open on the firewall, yet data left through SQL injection on the website. Was the firewall broken?"
+   },
+   "choices": [
+    {
+     "ko": "그렇다. 막았어야 한다",
+     "en": "Yes, it should have stopped it"
+    },
+    {
+     "ko": "아니다. 허용한 포트 안의 내용은 다른 곳에서 막아야 한다",
+     "en": "No. What is inside an allowed port must be stopped elsewhere"
+    },
+    {
+     "ko": "443을 닫으면 된다",
+     "en": "Just close 443"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "방화벽은 주소와 포트로 정합니다. 원인은 코드이고, 코드를 고치는 것이 먼저입니다. WAF는 고칠 때까지의 보조입니다.",
+    "en": "A firewall decides by address and port. The cause is the code: fix it first. A WAF helps until then."
+   }
+  },
+  {
+   "q": {
+    "ko": "서버 4대에서 각각 로그인 실패가 2번씩 있었습니다. 무엇을 확인합니까?",
+    "en": "Four servers each show two failed logins. What do you check?"
+   },
+   "choices": [
+    {
+     "ko": "두 번은 적으니 넘어간다",
+     "en": "Two is few; ignore it"
+    },
+    {
+     "ko": "같은 주소에서 왔는지 모아서 본다",
+     "en": "Put them together and see whether they share an address"
+    },
+    {
+     "ko": "서버를 모두 끈다",
+     "en": "Switch off all servers"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "모으면 한 주소에서 8번입니다.",
+    "en": "Together it is eight from one address."
+   },
+   "proof": "02-all-logs"
+  },
+  {
+   "q": {
+    "ko": "회사가 Zero Trust를 도입한다며 방화벽을 없애자고 합니다. 맞는 답은?",
+    "en": "A company adopts Zero Trust and wants to remove the firewall. Your answer?"
+   },
+   "choices": [
+    {
+     "ko": "맞다. 필요 없어졌다",
+     "en": "Right, it is no longer needed"
+    },
+    {
+     "ko": "아니다. 위치만 믿지 말자는 것이지 경계를 없애자는 것이 아니다",
+     "en": "No. It means not trusting location alone, not removing the border"
+    },
+    {
+     "ko": "VPN만 있으면 된다",
+     "en": "A VPN is enough"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "Zero Trust는 접근할 때마다 확인하는 원칙입니다. 방화벽은 여전히 닿을 수 있는 곳을 줄입니다.",
+    "en": "Zero Trust is the principle of checking each access. A firewall still limits what can be reached."
+   }
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"IDS와 IPS, WAF는 어떻게 다릅니까?\"",
+    "en": "\"How do IDS, IPS and WAF differ?\""
+   },
+   "a": {
+    "ko": "IDS는 복사된 트래픽을 보고 알리고, IPS는 길 위에 놓여 막을 수 있습니다. WAF는 HTTP 요청만 깊게 봅니다. IPS와 WAF는 오탐이 나면 정상 사용자를 막기 때문에, 먼저 탐지로 돌려 보고 막기로 바꿉니다. 셋 다 취약점 자체를 고치지는 않습니다.",
+    "en": "An IDS watches a copy and alerts; an IPS sits in the path and can block; a WAF reads HTTP requests in depth. A false positive in an IPS or WAF blocks real users, so run it in detection first. None of them fixes the flaw itself."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/tools",
+   "label": {
+    "ko": "도구 센터",
+    "en": "Tool center"
+   },
+   "what": {
+    "ko": "도구마다 무엇을 하고 KSC에서 어떻게 쓰는지 봅니다.",
+    "en": "See what each tool does and how KSC uses it."
+   }
+  },
+  {
+   "href": "/threat",
+   "label": {
+    "ko": "위협 탐지",
+    "en": "Threat detection"
+   },
+   "what": {
+    "ko": "Suricata, Wazuh의 결과를 가져와 봅니다.",
+    "en": "Import results of Suricata and Wazuh."
+   }
+  }
+ ],
+ "cards": [
+  "concept-ids",
+  "tool-suricata",
+  "concept-mfa",
+  "concept-packet"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "NIST SP 800-207: 제로 트러스트",
+    "en": "NIST SP 800-207: Zero Trust Architecture"
+   },
+   "url": "https://csrc.nist.gov/pubs/sp/800/207/final",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Zeek: 무엇을 하고 무엇을 하지 않나",
+    "en": "Zeek: what it does and does not do"
+   },
+   "url": "https://docs.zeek.org/en/master/about.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Wazuh 문서",
+    "en": "Wazuh documentation"
+   },
+   "url": "https://documentation.wazuh.com/current/getting-started/index.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "NIST: 양자내성암호 FAQ",
+    "en": "NIST: post-quantum cryptography FAQ"
+   },
+   "url": "https://csrc.nist.gov/projects/post-quantum-cryptography/faqs",
+   "read": "2026-12-31"
+  }
+ ]
+}
