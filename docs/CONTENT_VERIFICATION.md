@@ -123,3 +123,14 @@ KSC는 강의 보조교재로 쓰이므로 설명마다 **어떻게 확인했는
 
 분야(area)는 새 메뉴를 만들지 않고 기존 11개에서 골랐다: urlscan.io 웹·위협, Netlas 탐색·웹, Blacklight 웹, GrayHatWarfare 컨테이너·클라우드, Forensically 포렌식.
 Epieos·WhatsMyName·Overpass Turbo는 딱 맞는 분야가 없어 "공개된 흔적을 모아 해석한다"는 점이 가장 가까운 디지털 포렌식에 두었다.
+
+## 8. 교육 과정에 이으며 확인한 것 (2026-12-31)
+
+| 항목 | 확인한 방법 | 결과 |
+|---|---|---|
+| Checkov 가져오기 | Checkov 3.4.14로 만든 JSON을 KSC로 가져옴 | 8건이 들어왔다. 파일에 심각도가 없어 모두 `info`로 보인다. 6.4의 "픽스처 확인만"에서 Checkov를 뺀다 |
+| Trivy 가져오기 | Trivy 0.76.2로 만든 JSON을 KSC로 가져옴 | CVE-2020-14343 (PyYAML 5.3.1) 1건 |
+| 카드의 TLS 1.3 문서 | rfc-editor.org | RFC 9846이 RFC 8446을 대신했다. 카드 두 장의 주소를 바꿨다 |
+| 카드 '인증과 인가' | 이 칼리에서 `cat /etc/shadow` 실행 | `Permission denied`, 종료 코드 1. 출입증 비유를 이 예로 바꿨다 |
+
+PingCastle, airodump-ng, Suricata, OpenVAS는 여전히 예시 파일로만 확인했다. 과정 전체의 확인 기록은 `docs/education/EDUCATION_VERIFICATION.md`에 있다.
