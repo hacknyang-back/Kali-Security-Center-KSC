@@ -562,8 +562,8 @@
    ],
    "answer": 1,
    "explain": {
-    "ko": "잠그면 들어올 수 없고, 문제가 생기면 되돌릴 수 있습니다.",
-    "en": "Locked, nobody gets in, and you can undo it if something breaks."
+    "ko": "계정을 잠그면 들어올 수 없고, 문제가 생기면 되돌릴 수 있습니다. 비밀번호만 잠그면(`passwd -l`) SSH 키로는 들어올 수 있으니 계정 만료(`usermod --expiredate 1`)까지 합니다.",
+    "en": "A disabled account lets nobody in, and you can undo it if something breaks. Locking only the password (`passwd -l`) still lets SSH keys in, so expire the account too (`usermod --expiredate 1`)."
    },
    "proof": "13-login"
   }

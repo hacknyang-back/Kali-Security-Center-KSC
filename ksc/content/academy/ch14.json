@@ -480,8 +480,8 @@
      "en": "Fix the 40 one by one"
     },
     {
-     "ko": "그 `GenericAll`을 필요한 권한(비밀번호 초기화)만 남기고 줄인 뒤 다시 찾는다",
-     "en": "Reduce that `GenericAll` to what is needed (password reset) and search again"
+     "ko": "관리 권한이 있는 계정에 걸린 그 `GenericAll`을 없앤 뒤 다시 찾는다",
+     "en": "Remove that `GenericAll` over the privileged account, then search again"
     },
     {
      "ko": "헬프데스크를 없앤다",
@@ -490,8 +490,8 @@
    ],
    "answer": 1,
    "explain": {
-    "ko": "한 곳을 끊으니 길이 0이 됩니다. 헬프데스크의 일은 계속되어야 하므로 필요한 권한은 남깁니다.",
-    "en": "Cutting one place leaves no way. Keep what the help desk needs for its work."
+    "ko": "한 곳을 끊으니 길이 0이 됩니다. 헬프데스크의 비밀번호 초기화는 일반 사용자 계정에만 남깁니다. 관리 권한이 있는 계정의 비밀번호를 바꿀 수 있으면 그 계정을 빼앗을 수 있어서 길이 그대로 남습니다.",
+    "en": "Cutting one place leaves no way. Let the help desk reset passwords of ordinary users only: whoever can reset the password of a privileged account can take it over, so the way would stay open."
    },
    "proof": "14-path-cut"
   },

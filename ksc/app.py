@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 from fastapi.templating import Jinja2Templates
 
-from . import VERSION, agent, agent_mcp, auth, content, db, easy, evidence, findings, gate, i18n, imports, launch, nmap, reports, runner, scope, sysinfo, tools, trust, webtools
+from . import VERSION, academy, agent, agent_mcp, auth, content, db, easy, evidence, findings, gate, i18n, imports, launch, nmap, reports, runner, scope, sysinfo, tools, trust, webtools
 
 BASE = Path(__file__).parent
 
@@ -64,8 +64,8 @@ NAV = [
     ("analyze", [("/traffic", "nav.traffic", "activity", None), ("/threat", "nav.threat", "alert", None),
                  ("/forensics", "nav.forensics", "search", None), ("/crypto", "nav.crypto", "key", None)]),
     ("respond", [("/remediation", "nav.remediation", "wrench", None), ("/reports", "nav.reports", "file", None)]),
-    ("knowledge", [("/learn", "nav.learn", "book", None), ("/kb", "nav.kb", "library", None),
-                   ("/tools", "nav.tools", "toolbox", None)]),
+    ("knowledge", [("/academy", "nav.academy", "cap", None), ("/learn", "nav.learn", "book", None),
+                   ("/kb", "nav.kb", "library", None), ("/tools", "nav.tools", "toolbox", None)]),
     ("system", [("/trust", "nav.trust", "shield", None), ("/settings", "nav.settings", "settings", None), ("/about", "nav.about", "info", None)]),
 ]
 # path prefix -> nav group, for breadcrumbs (longest match wins; "/" only matches itself)
@@ -1268,6 +1268,22 @@ def easy_reset(req: Request, sid: str, project: str = Form("")):
     if p:
         db.run("DELETE FROM easy_progress WHERE project_id=? AND scenario=?", p["id"], sid)
     return RedirectResponse(f"/easy/{sid}?step=0", status_code=303)
+
+
+# ---------- security course ----------
+@app.get("/academy", response_class=HTMLResponse)
+def academy_page(req: Request):
+    return page(req, "academy.html", lessons=academy.outline())
+
+
+@app.get("/academy/{cid}", response_class=HTMLResponse)
+def lesson_page(req: Request, cid: str):
+    c = academy.lesson(cid)
+    if not c:
+        raise HTTPException(404)
+    prev, following = academy.around(cid)
+    return page(req, "lesson.html", c=c, lessons=academy.outline(), prev=prev, next=following, runs=academy.runs(),
+                drawing=academy.drawing, scen={s["id"]: s for s in easy.SCENARIOS})
 
 
 # ---------- not-yet-built areas: visible, honest placeholders ----------

@@ -133,9 +133,9 @@
  {
   "id": "03-sshd-weak",
   "ch": 3,
-  "cmd": "/usr/sbin/sshd -T -f ./sshd_config -h ./hostkey | grep -i '^passwordauthentication'",
+  "cmd": "/usr/sbin/sshd -T -f ./sshd_config -h ./hostkey | grep -iE '^(password|kbdinteractive)authentication'",
   "kind": "ok",
-  "out": "PasswordAuthentication yes",
+  "out": "PasswordAuthentication yes\nKbdInteractiveAuthentication yes",
   "exit": 0,
   "tool": [
    "openssh-server 1:10.6p2-1"
@@ -146,9 +146,9 @@
  {
   "id": "03-sshd-fixed",
   "ch": 3,
-  "cmd": "/usr/sbin/sshd -T -f ./sshd_config -h ./hostkey | grep -i '^passwordauthentication'",
+  "cmd": "/usr/sbin/sshd -T -f ./sshd_config -h ./hostkey | grep -iE '^(password|kbdinteractive)authentication'",
   "kind": "ok",
-  "out": "PasswordAuthentication no",
+  "out": "PasswordAuthentication no\nKbdInteractiveAuthentication no",
   "exit": 0,
   "tool": [
    "openssh-server 1:10.6p2-1"

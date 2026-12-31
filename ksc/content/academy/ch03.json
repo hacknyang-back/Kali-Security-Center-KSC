@@ -296,12 +296,12 @@
     {
      "run": "03-sshd-fixed",
      "does": {
-      "ko": "설정 한 줄을 바꾼 뒤 같은 명령을 돌립니다.",
-      "en": "The same command after one line changed."
+      "ko": "두 설정을 `no`로 바꾼 뒤 같은 명령을 돌립니다.",
+      "en": "The same command after both settings became `no`."
      },
      "says": {
-      "ko": "포트는 그대로 열려 있지만 비밀번호로는 못 들어옵니다. 노출이 같아도 위험은 줄었습니다.",
-      "en": "The port is still open, but passwords no longer work. Same exposure, less risk."
+      "ko": "포트는 그대로 열려 있지만 비밀번호로는 못 들어옵니다. 노출이 같아도 위험은 줄었습니다. 비밀번호를 묻는 길은 둘이라 `PasswordAuthentication`만 끄면 `KbdInteractiveAuthentication`(PAM)으로 여전히 들어올 수 있습니다.",
+      "en": "The port is still open, but passwords no longer work. Same exposure, less risk. There are two ways to ask for a password: with only `PasswordAuthentication` off, `KbdInteractiveAuthentication` (PAM) may still let one in."
      },
      "mark": "ok",
      "name": {

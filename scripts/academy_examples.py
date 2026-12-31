@@ -139,9 +139,9 @@ EXAMPLES = [
     {"id": "03-listen-local", "ch": 3, "ns": LISTEN.format(a="127.0.0.1"), "tools": ["iproute2"], "cmd": "ss -ltn", "expect": [r"127\.0\.0\.1:3306"], "absent": [r"0\.0\.0\.0:3306"]},
     {"id": "03-listen-all", "ch": 3, "ns": LISTEN.format(a="0.0.0.0"), "tools": ["iproute2"], "cmd": "ss -ltn", "expect": [r"0\.0\.0\.0:3306"]},
     {"id": "03-sshd-weak", "ch": 3, "needs": ["ssh-keygen"], "tools": ["openssh-server"], "setup": SSHD + "echo 'PasswordAuthentication yes' > sshd_config",
-     "cmd": "/usr/sbin/sshd -T -f ./sshd_config -h ./hostkey | grep -i '^passwordauthentication'", "expect": ["(?i)^passwordauthentication yes"]},
-    {"id": "03-sshd-fixed", "ch": 3, "needs": ["ssh-keygen"], "tools": ["openssh-server"], "setup": SSHD + "echo 'PasswordAuthentication no' > sshd_config",
-     "cmd": "/usr/sbin/sshd -T -f ./sshd_config -h ./hostkey | grep -i '^passwordauthentication'", "expect": ["(?i)^passwordauthentication no"]},
+     "cmd": "/usr/sbin/sshd -T -f ./sshd_config -h ./hostkey | grep -iE '^(password|kbdinteractive)authentication'", "expect": ["(?i)^passwordauthentication yes", "(?i)^kbdinteractiveauthentication yes"]},
+    {"id": "03-sshd-fixed", "ch": 3, "needs": ["ssh-keygen"], "tools": ["openssh-server"], "setup": SSHD + "printf 'PasswordAuthentication no\\nKbdInteractiveAuthentication no\\n' > sshd_config",
+     "cmd": "/usr/sbin/sshd -T -f ./sshd_config -h ./hostkey | grep -iE '^(password|kbdinteractive)authentication'", "expect": ["(?i)^passwordauthentication no", "(?i)^kbdinteractiveauthentication no"]},
     # 04 --------------------------------------------------------------------------------------------------------
     {"id": "04-handshake", "ch": 4, "ns": WEB + CAPTURE.format(do="curl -s http://127.0.0.1:8080/ >/dev/null"), "needs": ["dumpcap", "tshark"], "tools": ["tshark"], "varies": True,
      "cmd": "tshark -r web.pcapng 2>/dev/null -Y 'tcp.flags.syn==1 || tcp.seq==1 && tcp.len==0' -T fields -e ip.src -e tcp.srcport -e tcp.dstport -e tcp.flags.str | head -3",

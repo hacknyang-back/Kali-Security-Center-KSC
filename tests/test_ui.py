@@ -9,13 +9,27 @@ from ksc import i18n
 STATIC = Path(appmod.__file__).parent / "static"
 
 
+MENU_BEFORE_THE_COURSE = """/ /easy /ai /projects /assets /jobs /discovery /vulns /web /system /ad /container /wireless /traffic /threat
+    /forensics /crypto /remediation /reports /learn /kb /tools /trust /settings /about""".split()
+
+
+def test_the_course_took_no_menu_away(client):
+    paths = [p for _, items in appmod.NAV for p, *_ in items]
+    assert len(MENU_BEFORE_THE_COURSE) == 25 and [p for p in paths if p != "/academy"] == MENU_BEFORE_THE_COURSE
+    html = client.get("/").text
+    for p in paths:
+        assert f'href="{p}"' in html, p
+        assert client.get(p, follow_redirects=False).status_code == 200, p
+
+
 def test_every_menu_once_and_group_breadcrumb():
     paths = [p for _, items in appmod.NAV for p, *_ in items]
-    assert len(paths) == len(set(paths)) == 25
+    assert len(paths) == len(set(paths)) == 26
     assert set(appmod.AREA_KEYS) <= {p.strip("/") for p in paths}
     assert appmod.nav_group("/") == "overview"
     assert appmod.nav_group("/discovery") == "assess"
     assert appmod.nav_group("/learn/port-ssh") == "knowledge"
+    assert appmod.nav_group("/academy/ch11") == "knowledge"
     assert appmod.nav_group("/tools/compare/burp-zap") == "knowledge"
     assert appmod.nav_group("/traffic") == "analyze"
     assert appmod.nav_group("/jobs/3") == "ops"
@@ -50,7 +64,7 @@ def test_shell_renders_and_csp_unchanged(client):
     assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html), "inline scripts would break the CSP"
     # the menu, the project with its scope, and the sign-out form are in the page itself: they work before (and without) the shared frame
     plain = html[html.index("data-plain"):html.index("data-shell")]
-    assert plain.count("<a href=") >= 25 and 'data-logout' in plain and 'name="csrf"' in plain and "data-version" in plain
+    assert plain.count("<a href=") >= 26 and 'data-logout' in plain and 'name="csrf"' in plain and "data-version" in plain
 
 
 def test_every_screen_shows_the_scope_of_the_selected_project(client):
