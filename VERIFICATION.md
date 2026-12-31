@@ -1,6 +1,6 @@
 # VERIFICATION
 
-실제로 실행해 확인한 결과만 기록한다. 환경: Kali 2026.4, kernel 7.2.15, Python 3.14.10, nmap 7.991, VMware VM (eth0 192.168.111.200/24).
+실제로 실행해 확인한 결과만 기록한다. 환경: Kali 2026.4, kernel 7.2.15, Python 3.14.10, nmap 7.991, VMware VM.
 
 ## 2026-12-05 — M0/M1
 | 항목 | 방법 | 결과 |
@@ -89,7 +89,7 @@
 ## 2026-12-05 — 1.2 (Easy Center)
 - 자동: `pytest` 117 passed (Easy Center 11건: 시나리오→카드·도구·시각화 참조, 전 단계 ko/en 렌더, 범위 밖 선택 거부, 진행 저장·작업 연결·초기화,
   next 리다이렉트 제한, 사설 대역만 제안, -sn 옵션 제거, 서비스 힌트, 노드 대역 필터, Lynis 경로)
-- 브라우저(Chromium, 실제 도구, 192.168.111.0/24 VMware 실습망): 프로젝트 원클릭 생성 → 대역 범위 추가 → nmap -sn(4대, arp-response)
+- 브라우저(Chromium, 실제 도구, 사설 대역 VMware 실습망): 프로젝트 원클릭 생성 → 대역 범위 추가 → nmap -sn(4대, arp-response)
   → 노드 선택 → -sT -sV(8088 SimpleHTTPServer) → 서비스 카드 → 웹: curl 헤더(발견 5) · WhatWeb → 암호 실습 → 포렌식 업로드·무결성 확인
   → 패킷: dumpcap 30초 + tshark(HTTP 24·평문 HTTP 발견) → 시스템: Lynis(255 점검) — 콘솔·HTTP 오류 0
 - ui_check: 40개 화면 × ko/en × dark/light 통과, 카드 넘침·세로 글자 0, 390/768px 가로 스크롤 0 (첫 실행에서 /forensics 1건 발견→수정)
@@ -264,3 +264,21 @@
 | 화면 감사 | `scripts/ui_audit.py`를 디자인별로 나눠 동시에 | 83개 화면 × 30개 조합(클래식은 3개 폭 × 밝기 × 언어, 나머지 셋은 밝게 한국어와 어둡게 영어) = 2,490회. 콘솔 · HTTP 오류 0. 글자가 칸을 넘는 곳 3군데를 찾아 고침(아레나 대시보드의 보안 도구 칸, CPU · 메모리 숫자, 긴 Nmap 버전 단추). ✅ 고친 화면을 30개 조합에서 다시 확인. 도는 중에 시험용 파일을 바꿔 넣어 생긴 500 1건은 그 화면을 다시 돌려 없음을 확인 |
 
 **NOT TESTED**: 실제 Kali, 실제 AI 세션(가짜 CLI 시험만), WhatWeb(컨테이너의 Ruby 환경 때문에 켜지지 않음), Chromium 외 브라우저, 실제 휴대폰, ZAP · Bandit · pip-audit · Gitleaks · Semgrep. Kali에서의 전체 자동 시험은 발행할 때 돌리고 결과를 `memory/LOG.md`에 적는다.
+
+## 2026-12-31 — 1.8.0 발행 전 (정보보안 교육 과정, 아직 발행하지 않음)
+
+환경: 실제 Kali 가상 머신, 커널 7.2, Python 3.14, 메모리 2GB, Chromium(Playwright). 점검한 대상은 그 안의 연습 서버(127.0.0.1)뿐이다. 브랜치 `feat/v1.8.0-academy`.
+
+| 항목 | 방법 | 결과 |
+|---|---|---|
+| 전체 자동 시험 | 메뉴와 주소를 붙인 뒤 `pytest -q` | ✅ 978 통과, 실패 0. **그 뒤 단원 글 세 곳과 예제 2개를 고쳤고, 전체는 다시 돌리지 않았다** |
+| 글을 고친 뒤 | `tests/test_academy.py`, `tests/test_academy_pages.py` | ✅ 50 통과 |
+| 기존 메뉴 25개 | 이름을 하나씩 적어 순서와 주소를 견주고 열어 봄(`tests/test_ui.py`) | ✅ 모두 그대로. 새 메뉴 1개를 더해 26개 |
+| 단원 화면 | 진짜 앱에서 19단원을 두 언어로 열고, 단원 안의 KSC 링크를 모두 열어 봄. 로그인 안 한 사람, 없는 단원 | ✅ 모두 열림. 로그인 화면으로 보냄, 404. 단원을 열어도 작업이 생기지 않음 |
+| 단원의 명령과 결과 | `scripts/academy_runs.py check` | ✅ 정상 98 · 예상한 실패 6 · 정답 2 모두 맞음. NOT RUN 4(Bandit · Gitleaks · ClamAV · Suricata가 없음). 그 뒤 명령을 고친 SSH 예제 2개는 `make`로 다시 돌려 맞음 |
+| 실제 앱의 흐름 | `./run.sh`로 켜고 `scripts/ui_check.py`(연습 서버 포함) | ✅ Nmap · 웹 점검(http · https) · sslscan · WhatWeb · Nikto · Nuclei · dumpcap → TShark, 결과 파일 가져오기, 고친 뒤 "재검증: 재현 안 됨". 첫 번째는 임시 연습 서버가 본문 길이를 보내지 않아 판단이 보류됐고(KSC의 규칙대로), 서버를 고쳐 처음부터 다시 돌림 |
+| 화면 감사 | `scripts/ui_audit.py`를 디자인별로 하나씩 | ✅ 93개 화면 × 30개 조합 = 2,790회, 콘솔 · HTTP 오류와 넘침 0. 네 개를 한꺼번에 돌렸을 때는 VM이 느려져 시간 초과로 멈췄다 |
+| 업그레이드 | v1.7.2 코드가 만든 자료 폴더(점검 2개, 발견 6개)를 새 코드로 열기 | ✅ 자료의 수가 같고 53개 화면 모두 200 |
+| 바뀐 곳의 보안 점검 | `/security-review`, 직접 읽기 | 악용할 수 있는 코드 약점 0. 틀리거나 모자란 보안 설명 3개를 찾아 고침([기록](docs/security/2026-12-31-academy-review.md)) |
+
+**아직 하지 않음**: 글을 고친 뒤의 전체 자동 시험과 전체 `academy_runs.py check`, 새로 받아 설치해 보기. **NOT TESTED**: 실제 AI 세션, Chromium 외 브라우저, 실제 휴대폰, ZAP · Bandit · pip-audit · Gitleaks · Semgrep.

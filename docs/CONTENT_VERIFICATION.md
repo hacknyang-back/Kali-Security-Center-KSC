@@ -5,7 +5,7 @@ KSC는 강의 보조교재로 쓰이므로 설명마다 **어떻게 확인했는
 | 표시 | 의미 |
 |---|---|
 | **원문 확인** | 이번 검증에서 공식 문서 원문을 직접 열어 대조함 |
-| **실행 확인** | 이 Kali(VMware 실습망 192.168.111.0/24)에서 KSC로 실제 실행해 출력으로 확인함 |
+| **실행 확인** | 이 Kali(VMware 실습망 사설 대역)에서 KSC로 실제 실행해 출력으로 확인함 |
 | **대조(재확인 필요)** | 표준·공식 문서 내용과 일치한다고 판단했으나, 이번 회차에 원문을 다시 열지는 않음 |
 | **미확인** | 추가 검토 대상 |
 
@@ -26,11 +26,11 @@ KSC는 강의 보조교재로 쓰이므로 설명마다 **어떻게 확인했는
 
 | 설명 | 실제 결과 |
 |---|---|
-| `nmap -sn`은 같은 네트워크에서는 ARP로 장비를 찾는다 (concept-ip, viz discover, ex.nmap.sn) | 192.168.111.0/24 스윕: 4대 발견. XML의 `reason`은 `arp-response` 3건, `localhost-response` 1건. 일반 사용자로 실행했고, Kali nmap의 `cap_net_raw`로 동작했다. |
+| `nmap -sn`은 같은 네트워크에서는 ARP로 장비를 찾는다 (concept-ip, viz discover, ex.nmap.sn) | 사설 대역 스윕: 4대 발견. XML의 `reason`은 `arp-response` 3건, `localhost-response` 1건. 일반 사용자로 실행했고, Kali nmap의 `cap_net_raw`로 동작했다. |
 | `-sn`은 포트를 스캔하지 않는다 | 결과 XML에 포트가 없다. 빌더도 `-sV/-p/-O/-Pn`을 제거한다(테스트로 고정). |
-| `-sT -sV`는 열린 포트에서 응답하는 프로그램을 식별한다 | 192.168.111.200:8088 → `http`, `SimpleHTTPServer 0.6 Python 3.14.10` |
+| `-sT -sV`는 열린 포트에서 응답하는 프로그램을 식별한다 | 이 VM:8088 → `http`, `SimpleHTTPServer 0.6 Python 3.14.10` |
 | HTTP 응답 헤더로 보안 헤더 누락을 판단한다 (curl 한 번, 리다이렉트 미추적) | HSTS·CSP·XFO·nosniff·Referrer-Policy·Permissions-Policy 없음 → 발견 사항 5건(Server 헤더 노출 Info, 평문 HTTP Medium 포함) |
-| 평문 HTTP는 캡처에서 내용이 보이고, HTTPS는 SNI만 보인다 (viz plaintls, concept-plaintext) | dumpcap 30초 캡처(`host 192.168.111.200`) → tshark: HTTP 24, TLSv1.2 13, QUIC 17. HTTP Host `192.168.111.200:8088` 12회, TLS SNI `update.googleapis.com`(HTTPS는 이름만 보임). 평문 HTTP 발견 사항이 생성됐다. |
+| 평문 HTTP는 캡처에서 내용이 보이고, HTTPS는 SNI만 보인다 (viz plaintls, concept-plaintext) | dumpcap 30초 캡처(`host 이 VM`) → tshark: HTTP 24, TLSv1.2 13, QUIC 17. HTTP Host `이 VM:8088` 12회, TLS SNI `update.googleapis.com`(HTTPS는 이름만 보임). 평문 HTTP 발견 사항이 생성됐다. |
 | 증거 파일은 접수 시 해시를 기록하고 분석 후 다시 비교한다 (viz integrity) | 업로드 → SHA-256 기록, 0444 보관 → exiftool 분석 → '지금 무결성 확인' 결과 일치 |
 | Lynis `--pentest`는 일반 사용자로 일부 점검을 수행한다 | Lynis 3.1.7, 수행 점검 255, 경고 1, 제안 53, Hardening index 58 |
 | 해시·Salt 실습(scrypt) | 같은 입력에 Salt를 달리하면 해시값이 달라진다(실습 화면) |
