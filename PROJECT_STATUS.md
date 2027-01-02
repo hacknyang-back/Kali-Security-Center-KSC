@@ -6,7 +6,9 @@ Version: see `VERSION` · Updated: 2027-01-02
 
 공개 최신판 v1.7.2와 Academy 개발 계보를 유지합니다. 교실 후보에서는 결과 비교, 정상 기능 확인, 학습 기록과 학생 보고서를 검증했습니다. [단원별 시험과 남은 범위](docs/education/SCOUT_CLASSROOM_VERIFICATION.md)를 기준으로 발행 검토를 진행합니다.
 
-## 이어서 할 일: v1.8.0 정보보안 교육 과정 (2026-12-31에 멈춤, 아직 발행 전)
+현재 작업 브랜치 `feat/scout-classroom-final`은 19단원을 포함한 Academy의 후속입니다. 제품 코드 `2d36300`에서 975건과 별도 격리 2건, Chromium 수업 965회, 화면 검사 2,640건을 통과했습니다. [검증 기록](VERIFICATION.md)과 [검토 범위](docs/security/2027-01-02-classroom-review.md)를 참조하세요. 아래는 당시의 인수 기록입니다.
+
+## v1.8.0 정보보안 교육 과정 · 2026-12-31 기록
 
 브랜치 `feat/v1.8.0-academy`. main 병합, 태그, Release는 하지 않았다. 공개된 최신 버전은 v1.7.2 그대로다.
 

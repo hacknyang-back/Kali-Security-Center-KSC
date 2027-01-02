@@ -1,6 +1,6 @@
 # 사람이 확인할 것 (v1.8.0)
 
-v1.8.0(아직 발행 전)은 정보보안 교육 과정을 더한 버전이고 진단 코드는 v1.7.2와 같습니다. 발행 전에 **실제 Kali 가상 머신**에서 `scripts/ui_check.py`로 연습 서버(127.0.0.1)를 진단했습니다([검증 기록](../VERIFICATION.md)의 1.8.0 절). 아래 표에서 그때 확인한 것은 "지금까지" 칸에 적었습니다. 나머지는 그대로 남아 있습니다. 교육 과정에서 확인하지 못한 것은 맨 아래 7번에 있습니다.
+v1.8.0(아직 발행 전)은 정보보안 교육 과정을 더하고 결과 해석과 재검증 기준을 보강한 버전입니다. 발행 전에 **실제 Kali 가상 머신**에서 `scripts/ui_check.py`로 연습 서버(127.0.0.1)를 진단했습니다([검증 기록](../VERIFICATION.md)의 1.8.0 절). 아래 표에서 그때 확인한 것은 "지금까지" 칸에 적었습니다. 나머지는 그대로 남아 있습니다. 교육 과정에서 확인하지 못한 것은 맨 아래 7번에 있습니다.
 
 v1.7.2는 저장소 전체를 점검해 약점 43개를 고친 버전입니다([점검 기록](security/2026-12-26-full-review.md)). Ubuntu 24.04 컨테이너에서 그 안의 연습 서버만 점검했습니다. 아래 항목은 **아직 확인하지 않은 것**이고, 확인하지 않았다고 고장이라는 뜻은 아닙니다.
 
@@ -93,7 +93,7 @@ Epieos의 무료 · 유료 범위와 운영자, WhatsMyName의 운영자 표기�
 
 | 할 일 | 합격 기준 | 지금까지 |
 |---|---|---|
-| Bandit · Gitleaks · ClamAV · Suricata가 있는 Kali에서 `.venv/bin/python scripts/academy_runs.py make 10-sast 10-secret 10-malware 16-suricata` | 네 결과가 저장되고 화면에서 "실행하지 않음"이 사라짐 | NOT RUN. 도구가 없었음 |
+| Bandit · Gitleaks · ClamAV · Suricata가 있는 Kali에서 `.venv/bin/python scripts/academy_runs.py make 10-sast 10-secret 10-malware 16-suricata` | 네 결과가 저장되고 화면에서 "실행하지 않음"이 사라짐 | 기존 기록 4개는 미실시로 유지. [별도 실행](education/SCOUT_CLASSROOM_VERIFICATION.md)에서 4개 도구와 자체 교육 자료를 검증함 |
 | PingCastle · BloodHound · airodump-ng · OpenVAS의 진짜 결과를 가져오기 | 단원에 적은 것과 화면이 같음 | 지어낸 예시 파일로만 확인. 단원 맨 위에 적혀 있음 |
 | 13단원의 Windows 명령 | Windows에서 적은 대로 나옴 | NOT RUN |
 | 학습 카드 88장의 문장을 원문과 대조 | 틀린 문장 0 | 단원에 이은 것까지만 |
