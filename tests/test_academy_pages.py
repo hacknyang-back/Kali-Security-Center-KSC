@@ -46,3 +46,42 @@ def test_unknown_lesson_and_visitor_without_login(client):
     for p in PATHS:
         r = guest.get(p, follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"].startswith("/login"), p
+
+
+def test_workshop_prediction_retry_and_persistence(client):
+    from ksc import i18n
+
+    data = {k: f"anonymous-{k}" for k in academy.WORK_FIELDS}
+    t = lambda key: i18n.t("ko", key)
+    url = "/academy/ch11?case=2"
+    assert academy.comparisons()["2"]["why"]["ko"] not in client.get(url).text
+    data.update(mode="example", case="2", verdict="not_reproduced")
+    r = client.post("/academy/ch11/work?job=7&compare=5", data=data)
+    assert t("work.retry") in r.text and "anonymous-prediction" in r.text
+    assert "/jobs/7?compare=5" in r.text
+    data["verdict"] = "held"
+    r = client.post("/academy/ch11/work", data=data)
+    assert t("work.complete") in r.text
+    assert academy.comparisons()["2"]["why"]["ko"] in client.get(url).text
+    assert academy.comparisons()["2"]["why"]["ko"] not in client.get(url + "&lecture=1").text
+
+
+def test_student_print_escapes_notes_and_is_user_bound(client):
+    from ksc import auth
+
+    data = {k: k for k in academy.WORK_FIELDS}
+    data.update(mode="not_run", scope="Asset A only", evidence_one="<script>alert(1)</script>")
+    assert client.post("/academy/ch19/work", data=data).status_code == 200
+    report = "/academy/ch19/student/print"
+    r = client.get(report)
+    assert r.headers["cache-control"] == "no-store"
+    assert "Asset A only" in r.text and "&lt;script&gt;alert(1)&lt;/script&gt;" in r.text and "<script>" not in r.text
+    second = TestClient(app, base_url="http://127.0.0.1:8000")
+    password = "an-example-password-for-class"
+    db.run("INSERT INTO users(username,pw_hash,must_change) VALUES('student',?,0)", auth.hash_pw(password))
+    try:
+        assert second.post("/login", data={"username": "student", "password": password}, follow_redirects=False).status_code == 303
+        assert second.get(report, follow_redirects=False).headers["location"] == "/academy/ch19#workshop"
+        assert "Asset A only" not in second.get("/academy/ch19").text
+    finally:
+        db.run("DELETE FROM users WHERE username='student'")

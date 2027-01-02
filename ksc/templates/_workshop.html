@@ -1,0 +1,55 @@
+<section class="hn-panel card" id="workshop">
+  <h2>{{ t('work.title') }}</h2>
+  <p>{{ t('work.intro') }}</p>
+  {% if c.no in (1, 19) %}<p><b>{{ t('work.question') }}</b></p>{% endif %}
+  {% if job %}<p><a href="/jobs/{{ job }}{% if compare %}?compare={{ compare }}{% endif %}">{{ t('work.return') }} #{{ job }}</a></p>{% endif %}
+  {% if c.no == 11 %}
+    <p>{{ t('work.synthetic') }}</p>
+    <nav aria-label="{{ t('work.cases') }}" class="work-cases">
+    {% for row in cases.values() %}<a class="hn-btn btn sm" href="?case={{ row.id }}&amp;lecture={{ lecture|int }}&amp;job={{ job }}&amp;compare={{ compare }}#workshop"{% if row.id == case.id %} aria-current="true"{% endif %}>{{ L(row.title) }}</a>{% endfor %}
+    </nav>
+    <div class="ac-two work-facts">
+      <p><strong>{{ t('work.before') }}</strong><br>{{ L(case.before) }}</p>
+      <p><strong>{{ t('work.after') }}</strong><br>{{ L(case.facts) }}</p>
+    </div>
+  {% endif %}
+  {% set previous = work if c.no != 11 or work.case == case.id else {} %}
+  <form method="post" action="/academy/{{ c.id }}/work?job={{ job }}&amp;compare={{ compare }}&amp;lecture={{ lecture|int }}"
+        data-work-draft="{{ sess.user_id }}/{{ c.id }}/{{ case.id if c.no == 11 else '' }}">
+    <input type="hidden" name="csrf" value="{{ sess.csrf }}">
+    {% if c.no == 11 %}
+      <input type="hidden" name="case" value="{{ case.id }}">
+      <div class="field"><label for="work-verdict">{{ t('work.verdict') }}</label>
+      <select required id="work-verdict" name="verdict" data-draft>
+        <option value="">{{ t('work.choose') }}</option>
+        {% for key in verdicts %}<option value="{{ key }}"{% if previous.verdict == key %} selected{% endif %}>{{ t('work.' ~ key) }}</option>{% endfor %}
+      </select></div>
+    {% endif %}
+    {% if c.no == 11 %}<input type="hidden" name="mode" value="example">
+    {% else %}
+    <div class="field"><label for="work-mode">{{ t('work.source') }}</label>
+      <select id="work-mode" name="mode" data-draft>
+        {% for key in modes %}<option value="{{ key }}"{% if previous.mode == key %} selected{% endif %}>{{ t('work.' ~ key) }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    {% if c.no == 19 %}
+    <div class="field"><label for="work-scope">{{ t('work.scope') }}</label>
+      <textarea name="scope" id="work-scope" maxlength="400" rows="2" data-draft>{{ previous.scope or '' }}</textarea>
+    </div>
+    {% endif %}
+    {% for key in fields %}
+    <div class="field"><label for="work-{{ key }}">{{ t('work.' ~ key) }}</label>
+      <textarea id="work-{{ key }}" name="{{ key }}" maxlength="400" rows="2" data-draft>{{ previous.get(key, '') }}</textarea>
+    </div>
+    {% endfor %}
+    <button class="hn-btn btn primary" type="submit">{{ t('work.save') }}</button>
+  </form>
+  {% if previous %}
+    <p role="status">{{ t('work.complete' if previous.complete else 'work.saved') }}</p>
+    {% if c.no == 11 and not lecture %}
+      {% if previous.correct %}<p><b>{{ L(case.why) }}</b></p>{% else %}<p>{{ t('work.retry') }}</p>{% endif %}
+    {% endif %}
+    {% if c.no == 19 %}<a class="hn-btn btn" href="/academy/ch19/student/print">{{ t('work.print') }}</a>{% endif %}
+  {% endif %}
+</section>

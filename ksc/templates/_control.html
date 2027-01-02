@@ -1,0 +1,26 @@
+{% set ko = lang == 'ko' %}
+{% set imported = j.action == 'import' %}
+<section class="hn-panel card">
+  <h2>{{ '결과 읽기' if ko else 'Reading the evidence' }} · <a href="/academy/ch11?job={{ j.id }}&amp;compare={{ compare }}#workshop">{{ t('nav.academy') }} 11 →</a></h2>
+  <p>{{ '반입 자료' if ko and imported else 'Imported evidence' if imported else '저장된 실행 기록' if ko else 'Recorded run' }} · {{ fmt_ts(j.created) }} · {{ j.tool }} · {{ '실행 당시 버전은 원문에서 확인하세요. 없으면 미상입니다.' if ko else 'Check the original for the version at run time. Otherwise unknown.' }}</p>
+  {% if tool_info %}<p>{{ L(tool_info.purpose) }}</p>{% endif %}
+  <p><b>{{ t('job.' ~ j.status) }}</b> · {{ t('job.exit') }} {{ j.exit_code if j.exit_code is not none else '—' }} · <a href="#job-out">output.txt</a></p>
+  <p>{{ '종료 코드와 보안 판정을 구분하세요. 원문에서 대상과 근거를 찾고, 해당 항목에 조치를 기록한 뒤 같은 범위와 기준으로 정상 기능까지 다시 확인하세요.' if ko else 'Read the exit code and the security verdict separately. Check the target and evidence in the original, document the change on the finding, then check normal service and repeat with the same scope and criteria.' }}</p>
+  {% if request.query_params.get('held') %}<p role="alert">{{ '기록하지 않았습니다. 프로젝트, 최신 기록, 응답을 확인하세요.' if ko else 'Not recorded. Check project, latest event and response.' }}</p>{% endif %}
+  {% if j.summary and j.summary.control_pending %}
+    <p>{{ t('evr.service_unknown') }}</p>
+    {% if pending %}
+    <form method="post" action="/jobs/{{ j.id }}/control">
+      <input type="hidden" name="csrf" value="{{ sess.csrf }}">
+      <p>{{ '수동 확인 · 이 검사 시점에 같은 주소에서 직접 확인한 정상 기능의 고유 문구만 대조하세요. 오류 페이지나 민감한 값은 입력하지 마세요. HTTP 200과 문구 일치가 모두 필요합니다.' if ko else 'Manual control · Compare a distinctive marker from a working function at the same URL at run time. Exclude error pages and sensitive values. Requires HTTP 200 and an exact match.' }}</p>
+      {% for name, label in [('expected','사전 기대 문구' if ko else 'Expected marker'), ('code','HTTP'), ('observed','직접 관측한 문구' if ko else 'Observed marker')] %}
+      <div class="field"><label>{{ label }}<input required autocomplete="off" name="{{ name }}" maxlength="120" minlength="{{ 3 if name == 'code' else 4 }}"></label></div>
+      {% endfor %}
+      <button class="hn-btn btn">{{ '근거 대조 후 판정' if ko else 'Compare and reassess' }}</button>
+    </form>
+    {% endif %}
+  {% elif j.summary and j.summary.service_control %}
+    {% set proof = j.summary.service_control %}
+    <p>{{ '수동 확인 · 정상 문구 일치' if ko else 'Manual control · marker matched' }} · HTTP {{ proof.code }} · {{ proof.actor }} · {{ fmt_ts(proof.ts) }}</p><code style="overflow-wrap:anywhere">SHA-256 {{ proof.sha256 }}</code>
+  {% endif %}
+</section>

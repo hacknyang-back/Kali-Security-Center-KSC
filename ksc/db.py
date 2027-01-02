@@ -16,6 +16,10 @@ CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY, username TEXT UNIQUE, pw_hash TEXT, must_change INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS sessions (
   token TEXT PRIMARY KEY, user_id INTEGER, csrf TEXT, expires REAL);
+CREATE TABLE IF NOT EXISTS academy_work (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  lesson TEXT NOT NULL, record TEXT NOT NULL,
+  PRIMARY KEY(user_id, lesson));
 CREATE TABLE IF NOT EXISTS projects (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, purpose TEXT, description TEXT,
   status TEXT DEFAULT 'active', created REAL);

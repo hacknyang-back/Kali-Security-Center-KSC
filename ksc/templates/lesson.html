@@ -2,12 +2,16 @@
 {% block title %}{{ '%02d' % c.no }} {{ L(c.title) }}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="/static/academy.css?v={{ version }}">
+<div{% if lecture %} class="ac-lecture"{% endif %}>
 <div class="page-head ac-head"><div class="grow">
   <div class="crumb"><a href="/academy">{{ t('nav.academy') }}</a> {{ m.icon('chevron','sm') }} {{ t('ac.part', n=c.part) }} · {{ t('ac.part' ~ c.part) }}</div>
   <h1><span class="mono ac-no">{{ '%02d' % c.no }}</span> {{ L(c.title) }}{{ m.tr_badge(c.why) }}</h1>
   <p class="ac-can"><b>{{ t('ac.can') }}</b> {{ L(c.can) }}</p></div>
   <label class="ac-jump"><span class="sr-only">{{ t('ac.list') }}</span><select data-lesson-jump aria-label="{{ t('ac.list') }}">{% for x in lessons if x.ready %}<option value="/academy/{{ x.id }}"{% if x.id == c.id %} selected{% endif %}>{{ '%02d' % x.no }} {{ L(x.title) }}</option>{% endfor %}</select></label>
 </div>
+<p><a href="?lecture={{ 0 if lecture else 1 }}&amp;job={{ job }}&amp;compare={{ compare }}&amp;case={{ case.id }}">{{ t('work.standard' if lecture else 'work.lecture') }}</a></p>
+{% include '_workshop.html' %}
+
 {% if untranslated(c.why) %}<div class="alert">{{ m.icon('info') }}<span>{{ t('ac.tr') }}</span></div>{% endif %}
 {% if c.warn %}<div class="alert warn">{{ m.icon('lock') }}<span><b>{{ b.tx(c.warn) }}</b></span></div>{% endif %}
 {% if c.unverified %}<div class="alert warn" data-unverified>{{ m.icon('alert') }}<span>{{ b.state('unverified') }} {{ b.tx(c.unverified) }}</span></div>{% endif %}
@@ -35,7 +39,7 @@
   </section>
 </div>
 
-<section class="hn-panel card"><div class="hn-panel-head card-head">{{ m.icon('cap') }}<h2>{{ t('ac.quiz') }}</h2><span class="spacer"></span><span class="help" style="margin:0">{{ t('ac.quiz.d') }}</span></div>
+{% if not lecture %}<section class="hn-panel card"><div class="hn-panel-head card-head">{{ m.icon('cap') }}<h2>{{ t('ac.quiz') }}</h2><span class="spacer"></span><span class="help" style="margin:0">{{ t('ac.quiz.d') }}</span></div>
   <div class="ac-quiz">
   {% for q in c.quiz %}<div class="quiz" data-answer="{{ q.answer }}">
     <b>Q{{ loop.index }}. {{ b.tx(q.q) }}</b>
@@ -46,6 +50,7 @@
   </div>
 </section>
 
+{% endif %}
 <details class="hn-panel card ac-fold"><summary><b>{{ t('ac.more') }} · {{ t('ac.refs') }}</b> <span class="help">{{ (c.more or []) | map(attribute='h') | map(attribute=lang) | select | join(' · ') }}</span></summary>
   {% for x in c.more or [] %}<h3>{{ b.tx(x.h) }}</h3>{{ b.inner(x) }}{% endfor %}
   <h3>{{ t('ac.refs') }}</h3>
@@ -59,5 +64,6 @@
   {% if next %}<a class="hn-btn btn primary" href="/academy/{{ next.id }}" rel="next">{{ t('ac.next') }}: {{ L(next.title) }} →</a>{% endif %}
 </nav>
 <dialog class="ac-dialog" data-big-dialog aria-label="{{ t('ac.big') }}"><div data-big-slot></div><button type="button" class="hn-btn btn sm" data-big-close>{{ t('ac.big.close') }}</button></dialog>
+</div>
 <script src="/static/academy.js?v={{ version }}" defer></script>
 {% endblock %}

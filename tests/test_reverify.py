@@ -31,7 +31,7 @@ NIKTO_VULN = {"id": "001", "method": "GET", "msg": "Directory indexing found.", 
 NIKTO_FAIL = {"id": "FAIL", "method": "GET", "msg": "Unable to connect to 127.0.0.1:8099.", "url": "/", "references": ""}
 
 
-def run(pid, tool, url, opts=None, files=None, status="success", code=0, src=None, action="url", argv="[]"):
+def run(pid, tool, url, opts=None, files=None, status="success", code=0, src=None, action="url", argv="[]", control=True):
     """Store a job row and hand the tool's output to its parser the way the runner does."""
     o = {**{s["name"]: s["default"] for s in webtools.TOOLS[tool].OPTIONS}, "_ip": "127.0.0.1", **(opts or {})} if tool in webtools.TOOLS else {}
     jid = db.run("INSERT INTO jobs(project_id,tool,action,target,argv,options,status,created) VALUES(?,?,?,?,?,?,'running',?)",
@@ -43,6 +43,9 @@ def run(pid, tool, url, opts=None, files=None, status="success", code=0, src=Non
     parser = webtools.TOOLS[tool].parse if tool in webtools.TOOLS else imports.LYNIS.parse
     summary = parser({**db.one("SELECT * FROM jobs WHERE id=?", jid), "status": status, "exit_code": code}, out)
     db.run("UPDATE jobs SET status=?, summary=? WHERE id=?", status, json.dumps(summary), jid)
+    if control and summary.get("control_pending"):
+        # Existing scope tests assume a functioning site. Supply the independent control explicitly.
+        webtools.confirm_service(pid, jid, 200, "lesson ready", "lesson ready", "teacher")
     return jid, summary
 
 
@@ -422,3 +425,91 @@ def test_a_finding_from_a_run_stopped_in_its_first_seconds_can_be_reverified(pro
     findings.set_status(only(project)["id"], "resolved", "removed", "admin")
     nuclei(project, out=json.dumps({"requests": "9000", "errors": "3", "templates": str(now)}))
     assert only(project)["status"] == status
+
+
+@pytest.mark.parametrize("tool", ["nikto", "nuclei"])
+def test_zero_without_function_check_never_closes(project, tool):
+    def sample(hit):
+        if tool == "nuclei":
+            return nuclei(project, [HIT] if hit else [], control=False)
+        return run(project, tool, URL, files={"nikto.json": nikto_json(*([NIKTO_VULN] if hit else [])),
+                                              "output.txt": NIKTO_OK}, control=False)
+    sample(True)
+    fid = only(project)["id"]
+    findings.set_status(fid, "resolved", "changed", "admin")
+    jid, _ = sample(False)
+    assert only(project)["status"] == "resolved"
+    for code, body in [(503, "maintenance"), (200, "maintenance"), (0, "")]:
+        assert not webtools.confirm_service(project, jid, code, "lesson ready", body, "teacher")
+        assert only(project)["status"] == "resolved"
+    assert webtools.confirm_service(project, jid, 200, "lesson ready", "lesson ready", "teacher")
+    assert only(project)["status"] == "reverified"
+    assert not webtools.confirm_service(project, jid, 200, "lesson ready", "lesson ready", "teacher")
+
+
+def test_control_through_job_is_project_bound_and_cannot_override_new_evidence(client, fixed):
+    pid, fid = fixed
+    jid, _ = nuclei(pid, control=False)
+    path = f"/jobs/{jid}"
+    data = {"code": 200, "expected": "ready", "observed": "ready"}
+    other_project = db.run("INSERT INTO projects(name,created) VALUES('other',0)")
+    use_project(client, other_project)
+    assert "held=1" in client.post(path + "/control", data=data, follow_redirects=False).headers["location"]
+    use_project(client, pid)
+    assert 'name="observed"' in client.get(path).text
+    client.post(f"/findings/{fid}/status", data={"status": "reverified"})
+    assert only(pid)["status"] == "resolved"
+    nuclei(pid, [HIT])
+    client.post(path + "/control", data=data)
+    assert only(pid)["status"] == "needs_review"
+
+
+def test_nikto_changed_shape_does_not_look_empty(project):
+    _, summary = run(project, "nikto", URL, files={"nikto.json": '{"items":[]}', "output.txt": NIKTO_OK})
+    assert summary["error"] == "json_incomplete"
+
+
+def test_fixed_local_service_distinguishes_real_ready_response_from_error(project):
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    import subprocess
+    import threading
+
+    class FixedResponse(BaseHTTPRequestHandler):
+        def do_GET(self):
+            ready = self.path == "/ready"
+            body = b"lesson ready" if ready else b"maintenance"
+            self.send_response(200 if ready or self.path == "/maintenance" else 503)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    with HTTPServer(("127.0.0.1", 0), FixedResponse) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            for route, wanted in [("/unavailable", False), ("/maintenance", False), ("/ready", True)]:
+                url = f"http://127.0.0.1:{server.server_port}{route}"
+                p = project if route == "/ready" else db.run("INSERT INTO projects(name,created) VALUES('sample',0)")
+                nuclei(p, [HIT], url=url, control=False)
+                findings.set_status(only(p)["id"], "resolved", "recorded action", "teacher")
+                jid, _ = nuclei(p, url=url, control=False)
+                body, code = subprocess.run(["curl", "-q", "--noproxy", "*", "-sS", "--max-time", "3",
+                                              "-w", "\n%{http_code}", url], check=True,
+                                            text=True, capture_output=True).stdout.rsplit("\n", 1)
+                assert webtools.confirm_service(p, jid, int(code), "lesson ready", body, "teacher") is wanted
+                assert only(p)["status"] == ("reverified" if wanted else "resolved")
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def test_job_comparison_reports_condition_changes_and_keeps_project_boundary(client, project):
+    use_project(client, project)
+    client.cookies.set("lang", "en")
+    a, _ = nuclei(project, control=False)
+    b, _ = nuclei(project, opts={"profile": "cve"}, control=False)
+    assert "stored target or run settings differ" in client.get(f"/jobs/{b}?compare={a}").text
+    other = db.run("INSERT INTO projects(name,created) VALUES('other',0)")
+    c, _ = nuclei(other, url="http://different.example/", control=False)
+    body = client.get(f"/jobs/{b}?compare={c}").text
+    assert "Choose a record for this project and tool." in body and "different.example" not in body

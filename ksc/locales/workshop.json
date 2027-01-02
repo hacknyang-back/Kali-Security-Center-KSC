@@ -1,0 +1,162 @@
+{
+  "work.title": [
+    "학습 기록",
+    "Worksheet"
+  ],
+  "work.intro": [
+    "예상을 적고 아래 자료를 대조하세요. 민감한 값 대신 자산 A와 같은 별칭을 쓰세요.",
+    "Write a prediction and compare the evidence below. Use aliases such as Asset A and omit sensitive details."
+  ],
+  "work.question": [
+    "어제 3건, 오늘 0건입니다. 기능이 멈추거나 점검 조건이 달라졌다면 무엇을 보고할까요?",
+    "Yesterday: three findings. Today: zero. What would you report if the service stopped or the check changed?"
+  ],
+  "work.return": [
+    "비교 중인 작업으로 돌아가기",
+    "Return to recorded job"
+  ],
+  "work.synthetic": [
+    "합성 수업 자료 · 실제 실행 이력과 별개",
+    "Synthetic classroom evidence"
+  ],
+  "work.cases": [
+    "비교 상황",
+    "Comparison cases"
+  ],
+  "work.verdict": [
+    "예상 판정",
+    "Predicted verdict"
+  ],
+  "work.choose": [
+    "선택하세요",
+    "Choose a verdict"
+  ],
+  "work.source": [
+    "자료 구분",
+    "Evidence source"
+  ],
+  "work.example": [
+    "합성 예시",
+    "Synthetic example"
+  ],
+  "work.observed": [
+    "이번 수업 직접 관측",
+    "Observed in this session"
+  ],
+  "work.not_run": [
+    "미실시",
+    "Not run"
+  ],
+  "work.prediction": [
+    "판단 한 줄",
+    "Verdict in one line"
+  ],
+  "work.evidence_one": [
+    "첫 번째 근거와 위치",
+    "First observation and its location"
+  ],
+  "work.evidence_two": [
+    "두 번째 근거와 위치",
+    "Second observation and its location"
+  ],
+  "work.alternative": [
+    "반대 가설 한 가지",
+    "One alternative explanation"
+  ],
+  "work.next_check": [
+    "다음 확인 한 가지",
+    "One next check"
+  ],
+  "work.scope": [
+    "점검 범위 · 미실시 · 재확인 상태",
+    "Scope, checks omitted and recheck status"
+  ],
+  "work.save": [
+    "기록 저장",
+    "Save worksheet"
+  ],
+  "work.complete": [
+    "기록 완료",
+    "Worksheet complete"
+  ],
+  "work.saved": [
+    "초안 저장",
+    "Draft saved"
+  ],
+  "work.retry": [
+    "다시 시도하세요. 범위, 응답 상태, 정상 문구를 각각 확인하세요.",
+    "Try again. Check the scope, response status and expected marker."
+  ],
+  "work.print": [
+    "학생 보고서 열기",
+    "Open student report"
+  ],
+  "work.report": [
+    "학생 검증 보고서",
+    "Student verification report"
+  ],
+  "work.back": [
+    "학습 기록으로 돌아가기",
+    "Return to worksheet"
+  ],
+  "work.print_hint": [
+    "브라우저에서 A4 인쇄 또는 PDF로 저장하세요. 직접 적은 문장을 인쇄 전에 검토하세요.",
+    "Use the browser to print on A4 or save to PDF. Review your notes before printing."
+  ],
+  "work.lecture": [
+    "강의 보기",
+    "Classroom view"
+  ],
+  "work.standard": [
+    "기본 보기",
+    "Standard view"
+  ],
+  "work.not_reproduced": [
+    "이 조건에서 재현되지 않음",
+    "Did not recur under these conditions"
+  ],
+  "work.held": [
+    "정상 기능 미확인 · 판정 유보",
+    "Function unconfirmed · hold verdict"
+  ],
+  "work.different": [
+    "부분 비교 또는 비교 불가",
+    "Partial or incompatible comparison"
+  ],
+  "work.missing": [
+    "미실시 또는 미완료",
+    "Not run or incomplete"
+  ],
+  "work.persists": [
+    "같은 항목 지속",
+    "Item persists"
+  ],
+  "work.new": [
+    "이번 점검에서 새로 관측",
+    "New observation in this run"
+  ],
+  "work.before": [
+    "이전 관측",
+    "Before"
+  ],
+  "work.after": [
+    "이번 관측",
+    "After"
+  ],
+  "work.recorded": [
+    "날짜가 있는 기존 기록",
+    "Dated prior record"
+  ],
+  "work.compare.same": [
+    "저장된 대상과 실행 설정이 같습니다. 서비스 정상 여부와 확인한 기준은 원문에서 대조하세요.",
+    "The stored target and settings match. Compare functional status and criteria in the original evidence."
+  ],
+  "work.compare.diff": [
+    "저장된 대상 또는 실행 설정이 다릅니다. 겹치는 점검 범위를 확인하세요.",
+    "The stored target or run settings differ. Identify the overlapping scope."
+  ],
+  "work.compare.unavailable": [
+    "같은 프로젝트·도구의 비교 기록을 선택하세요.",
+    "Choose a record for this project and tool."
+  ]
+}

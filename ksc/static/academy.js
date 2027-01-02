@@ -24,3 +24,20 @@
   });
   document.querySelector('[data-lesson-jump]')?.addEventListener('change', e => { location.href = e.target.value; });
 })();
+
+(() => {
+  const form = document.querySelector('[data-work-draft]');
+  if (!form) return;
+  const key = 'ksc.academy.draft.' + form.dataset.workDraft;
+  const fields = [...form.querySelectorAll('[data-draft]')];
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(key) || '{}');
+    fields.forEach(field => {
+      if (typeof draft[field.name] === 'string') field.value = draft[field.name];
+    });
+    form.addEventListener('input', () => {
+      sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(fields.map(field => [field.name, field.value]))));
+    });
+    form.addEventListener('submit', () => sessionStorage.removeItem(key));
+  } catch { /* Browser storage is optional. The saved worksheet is still available. */ }
+})();

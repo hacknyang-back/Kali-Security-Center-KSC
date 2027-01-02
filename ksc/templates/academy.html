@@ -17,7 +17,7 @@
   <ol class="ac-list">
   {% for c in group %}<li>
     {% if c.ready %}<a class="ac-item" href="/academy/{{ c.id }}">{% else %}<span class="ac-item soon">{% endif %}
-      <span class="ac-no mono">{{ '%02d' % c.no }}</span><span class="grow"><b>{{ L(c.title) }}</b><span>{{ L(c.can) }}</span></span>
+      <span class="ac-no mono">{{ '%02d' % c.no }}</span><span class="grow"><b>{{ L(c.title) }}</b><span>{{ L(c.can) }}{% if c.id in completed %} · {{ t('work.complete') }}{% endif %}</span></span>
       {% if not c.ready %}<span class="hn-badge badge plain">{{ t('ac.soon') }}</span>{% else %}{{ m.icon('chevron','sm') }}{% endif %}
     {% if c.ready %}</a>{% else %}</span>{% endif %}
   </li>{% endfor %}

@@ -100,3 +100,9 @@ a.ac-item:hover { border-color: var(--primary); }
 }
 @media print { .ac-big, .ac-jump, .ac-nav, .ac-dialog { display: none; } .ac-out { max-height: none; } }
 .ac-cards .chip { white-space: normal; }
+
+.work-facts { border-inline-start: .25rem solid currentColor; padding-inline-start: .75rem; }
+.work-cases { display: flex; flex-wrap: wrap; gap: .5rem; }
+.work-cases [aria-current] { text-decoration: underline; }
+#workshop textarea { width: 100%; resize: vertical; }
+.ac-lecture .ac-text, .ac-lecture .ac-can, .ac-lecture #workshop { font-size: 1.2rem; }

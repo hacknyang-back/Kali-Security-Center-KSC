@@ -38,3 +38,13 @@ def runs() -> dict:
 
 def drawing(name: str) -> dict | None:
     return _file("viz.json").get(name)
+
+
+@cache
+def comparisons():
+    return {row["id"]: row for row in _file("workshop.json")}
+
+
+WORK_FIELDS = ("prediction", "evidence_one", "evidence_two", "alternative", "next_check")
+WORK_MODES = ("example", "recorded", "observed", "not_run")
+VERDICTS = ("not_reproduced", "held", "different", "missing", "persists", "new")

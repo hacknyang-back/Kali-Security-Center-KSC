@@ -1,0 +1,6 @@
+@page { size: A4; margin: 16mm; }
+body { margin: auto; padding: 1rem; max-width: 178mm; font: 1rem/1.55 system-ui, sans-serif; color: #111; background: white; }
+nav { border-bottom: 1px solid #bbb; }
+dt { font-weight: bold; margin-top: .7em; break-after: avoid; }
+dd { margin-left: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media print { body { padding: 0; } nav { display: none; } }

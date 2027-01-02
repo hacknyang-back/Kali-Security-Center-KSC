@@ -172,8 +172,8 @@
   "Made-up data"
  ],
  "ac.st.real": [
-  "실제로 돌린 결과",
-  "Real result"
+  "이전에 실행한 기록",
+  "Prior measured result"
  ],
  "ac.st.imported": [
   "다른 도구에서 가져온 결과",
