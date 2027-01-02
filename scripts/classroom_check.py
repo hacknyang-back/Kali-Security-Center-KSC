@@ -28,6 +28,19 @@ port = int(os.environ.get("SCOUT_PORT", "18771"))
 url = f"http://127.0.0.1:{port}"
 duration = int(os.environ.get("SCOUT_DURATION", "0"))
 min_cycles = int(os.environ.get("SCOUT_CYCLES", "100"))
+
+
+def child_pids(pid):
+    # ChromeDriver can launch Chromium from a worker thread.
+    found = set()
+    for task in Path(f"/proc/{pid}/task").glob("*"):
+        try:
+            found.update((task / "children").read_text().split())
+        except FileNotFoundError:
+            continue
+    return sorted(found)
+
+
 with tempfile.TemporaryDirectory(prefix="scout-repeat-") as folder, contextlib.ExitStack() as stack:
     root = Path(folder)
     config = {**os.environ, "KSC_DATA": str(root), "KSC_BIND": "127.0.0.1", "KSC_PORT": str(port)}
@@ -88,8 +101,7 @@ with tempfile.TemporaryDirectory(prefix="scout-repeat-") as folder, contextlib.E
         proc = Path("/proc") / str(app.pid)
         s = (proc/"status").read_text()
         wal = db_path.with_name(db_path.name + "-wal")
-        children = Path(f"/proc/{driver.service.process.pid}/task/{driver.service.process.pid}/children")
-        pids = children.read_text().split()
+        pids = child_pids(driver.service.process.pid)
         browser_rss = 0
         # ChromeDriver owns the browser, which in turn owns its renderers.
         for pid in pids:
@@ -99,7 +111,7 @@ with tempfile.TemporaryDirectory(prefix="scout-repeat-") as folder, contextlib.E
                 match = re.search(r"VmRSS:\s+(\d+)", status)
                 if match:
                     browser_rss += int(match[1])
-                pids.extend((child / "task" / pid / "children").read_text().split())
+                pids.extend(child_pids(pid))
             except FileNotFoundError:
                 continue
         return {"rss_kib": int(re.search(r"VmRSS:\s+(\d+)", s)[1]),

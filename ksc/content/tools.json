@@ -874,7 +874,7 @@
   "kind": "service",
   "home": "https://suricata.io",
   "learn": "tool-suricata",
-  "planned": "M4",
+  "page": "/threat",
   "purpose": {
    "ko": "시그니처 기반 IDS/IPS. KSC는 eve.json 이벤트 로그 가져오기",
    "en": "Signature-based IDS/IPS. KSC imports eve.json event logs"

@@ -507,8 +507,8 @@
      "en": "In KSC"
     },
     "body": {
-     "ko": "현재 미설치(docs/USER_ACTIONS.md). 시스템 보안 화면은 M4에서 연동합니다.",
-     "en": "Not installed yet (docs/USER_ACTIONS.md). System Security integration is M4."
+     "ko": "시스템 보안 화면에서 설치 상태를 확인하세요. KSC는 설치된 Lynis를 일반 사용자 모드로 실행하고 Lynis 보고서도 가져올 수 있습니다. 반입한 자료와 이 컴퓨터의 점검을 구분합니다.",
+     "en": "Check availability on the System Security page. KSC can run an installed Lynis without root and import Lynis reports. Imported evidence stays separate from local audit results."
     }
    }
   ],
@@ -599,8 +599,8 @@
      "en": "In KSC"
     },
     "body": {
-     "ko": "현재 미설치(docs/USER_ACTIONS.md). 컨테이너·클라우드 화면은 M4에서 연동합니다.",
-     "en": "Not installed (docs/USER_ACTIONS.md). Container & Cloud integration is M4."
+     "ko": "컨테이너·클라우드 화면에서는 Trivy와 Checkov의 JSON 결과를 가져옵니다. 실행 도구, 버전, 대상과 검사 기준은 결과를 만든 환경에서 확인하세요.",
+     "en": "The Container and Cloud page imports JSON results from Trivy and Checkov. Check the tool version, target and criteria where the results were produced."
     }
    }
   ],
@@ -919,11 +919,11 @@
      "en": "Relationship to KSC (grade B)"
     },
     "body": {
-     "ko": "상시 실행 서비스라 KSC가 띄우지 않습니다. Suricata eve.json, Zeek 로그를 가져와 경보를 요약하고, 진단 작업(예: KSC의 Nmap 스캔)이 탐지 로그에 어떻게 보이는지 비교해 보는 학습(M4)을 계획합니다.",
-     "en": "Always-on services; KSC does not start them. Planned (M4): import Suricata eve.json and Zeek logs, summarise alerts, and compare how KSC's own scans appear in detection logs."
+     "ko": "위협 탐지 화면에서 Suricata eve.json을 가져와 관측한 경보를 읽습니다. 수업에서는 합성 EVE를 사용할 수 있습니다. Zeek와 Wazuh는 교육 자료에서 다룹니다. 세 서비스의 실행은 해당 환경에서 별도로 관리합니다.",
+     "en": "Use Threat Detection to import Suricata eve.json and read the observed alerts. A classroom may use synthetic EVE. Zeek and Wazuh are covered in the learning materials. Manage these services in their own environments."
     },
     "cmd": [
-     "jq -c 'select(.event_type==\"alert\") | {ts:.timestamp, src:.src_ip, sig:.alert.signature}' /var/log/suricata/eve.json | head"
+     "jq -c 'select(.event_type==\"alert\") | {ts:.timestamp, src:.src_ip, sig:.alert.signature}' ./eve.json | head"
     ]
    }
   ],
@@ -956,12 +956,12 @@
   "sections": [
    {
     "h": {
-     "ko": "KSC와의 관계 (B등급)",
-     "en": "Relationship to KSC (grade B)"
+     "ko": "KSC와의 관계 (외부 도구)",
+     "en": "Relationship to KSC (external tool)"
     },
     "body": {
-     "ko": "모니터 모드를 지원하는 무선 어댑터와 root 권한이 필요합니다. 현재 VM에는 무선 어댑터가 없습니다. Kismet 로그를 가져와 AP 목록과 암호화 방식(WPA2/WPA3/Open)을 확인하는 흐름(M4)을 계획합니다.",
-     "en": "Needs a monitor-mode adapter and root; this VM has no wireless adapter. Planned (M4): import Kismet logs to list APs and their encryption (WPA2/WPA3/Open)."
+     "ko": "Linux에서 Wi-Fi를 수신하려면 모니터 모드를 지원하는 어댑터와 해당 장치에 대한 권한이 필요합니다. Kismet은 외부 실습 도구로 다룹니다. KSC 무선 화면은 airodump-ng CSV 결과를 가져옵니다.",
+     "en": "Linux Wi-Fi capture needs an adapter with monitor-mode support and permission to use the device. Kismet is covered as an external tool. The KSC Wireless page imports airodump-ng CSV results."
     }
    }
   ],
