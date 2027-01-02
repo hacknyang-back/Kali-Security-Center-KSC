@@ -3,6 +3,7 @@ import json
 import re
 from pathlib import Path
 
+from conftest import use_project
 from ksc import app as appmod
 from ksc import i18n
 
@@ -70,7 +71,7 @@ def test_shell_renders_and_csp_unchanged(client):
 def test_every_screen_shows_the_scope_of_the_selected_project(client):
     from ksc import db, scope
     pid = db.run("INSERT INTO projects(name,created) VALUES('scope-chip',0)")
-    client.cookies.set("project", str(pid))
+    use_project(client, pid)
     try:
         assert 'class="scope-n none"' in client.get("/tools").text
         scope.add_entry(pid, "127.0.0.1")
@@ -85,7 +86,7 @@ def test_dashboard_verdict_waits_for_the_first_finished_check(client):
     """While the first check is still running nothing has been checked yet: "not confirmed", never "everything is normal"."""
     from ksc import db, scope
     pid = db.run("INSERT INTO projects(name,created) VALUES('verdict-first',0)")
-    client.cookies.set("project", str(pid))
+    use_project(client, pid)
     states = lambda: [s for s, _ in re.findall(r'<li data-state="(\w+)" data-value="(\d+)"', client.get("/").text)]
     run = lambda st: db.run("INSERT INTO jobs(project_id,tool,target,status,created) VALUES(?,'nmap','127.0.0.1',?,1)", pid, st)
     try:
@@ -107,7 +108,7 @@ def test_dashboard_verdict_waits_for_the_first_finished_check(client):
 def test_dashboard_verdict_never_calls_an_unchecked_project_ok(client):
     from ksc import db, scope
     pid = db.run("INSERT INTO projects(name,created) VALUES('verdict',0)")
-    client.cookies.set("project", str(pid))
+    use_project(client, pid)
     states = lambda: re.findall(r'<li data-state="(\w+)" data-value="(\d+)"', client.get("/").text)
     try:
         assert [s for s, _ in states()] == ["warn", "unknown", "unknown", "ok"]  # no scope, nothing has run
