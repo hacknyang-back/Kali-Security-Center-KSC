@@ -1,0 +1,701 @@
+{
+ "unverified": {
+  "ko": "Suricata의 진짜 결과로 확인하지 않았습니다. 이 VM에 Suricata가 없습니다. 경보 파일은 지어낸 예시입니다. 패킷은 진짜로 캡처한 것입니다.",
+  "en": "Not checked with real Suricata output: it is not installed here. The alert file is made up. The packets were really captured."
+ },
+ "why": {
+  "ko": "막는 것만으로는 부족합니다. 들어온 것을 알아채야 합니다. 이 단원은 패킷에서 무엇이 보이고, 그것이 어떻게 경보가 되고, 경보를 받은 사람이 무엇을 먼저 하는지 다룹니다.",
+  "en": "Blocking is not enough; you must notice who got in. This lesson covers what packets show, how that becomes an alert, and what the person who gets it does first."
+ },
+ "viz": [
+  "soc",
+  "ir",
+  "ids"
+ ],
+ "viz_more": [
+  "plaintls"
+ ],
+ "blocks": [
+  {
+   "t": "runs",
+   "h": {
+    "ko": "같은 자료, 평문과 암호화",
+    "en": "The same data in plain text and encrypted"
+   },
+   "items": [
+    {
+     "run": "16-plain",
+     "does": {
+      "ko": "저장한 패킷에서 주소와 로그인 정보를 꺼냅니다.",
+      "en": "Takes the address and the sign-in out of saved packets."
+     },
+     "says": {
+      "ko": "길 위에 있는 누구나 비밀번호와 값을 읽습니다.",
+      "en": "Anyone on the way reads the password and the value."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "HTTP를 캡처하면",
+      "en": "Capturing HTTP"
+     },
+     "opts": [
+      [
+       "-r",
+       {
+        "ko": "저장한 파일을 읽는다",
+        "en": "read a saved file"
+       }
+      ],
+      [
+       "-Y",
+       {
+        "ko": "보여 줄 패킷만 고른다",
+        "en": "choose which packets to show"
+       }
+      ],
+      [
+       "-T fields -e",
+       {
+        "ko": "이 칸만 적는다",
+        "en": "print only these fields"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "16-tls",
+     "does": {
+      "ko": "같은 요청을 TLS로 보내고, 파일에서 비밀번호를 찾습니다.",
+      "en": "The same request over TLS, then searches the file for the password."
+     },
+     "says": {
+      "ko": "`Application Data`뿐이고 비밀번호는 0건입니다. 하지만 언제, 어디로, 얼마나 보냈는지는 여전히 보입니다.",
+      "en": "Only `Application Data`, and the password is found 0 times. When, where to and how much are still visible."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "HTTPS를 캡처하면",
+      "en": "Capturing HTTPS"
+     }
+    }
+   ],
+   "intro": {
+    "ko": "다른 곳과 이어지지 않은 네트워크 공간에서 보내고 캡처했습니다.",
+    "en": "Sent and captured in a separate network space."
+   }
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "시그니처와 행위",
+    "en": "Signature and behaviour"
+   },
+   "items": [
+    {
+     "run": "16-sweep",
+     "does": {
+      "ko": "연결을 시작한 패킷에서, 주소마다 몇 개의 포트에 갔는지 셉니다.",
+      "en": "Counts how many different ports each address tried to open."
+     },
+     "says": {
+      "ko": "한 주소가 40개 포트입니다. 패킷 하나하나는 정상이라 글자로 찾는 규칙에는 안 걸립니다. 모양이 이상한 것입니다.",
+      "en": "One address, 40 ports. Each packet is normal, so a text rule finds nothing; the pattern is odd."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "한 컴퓨터가 포트 40개를 두드린다",
+      "en": "One computer tries 40 ports"
+     }
+    },
+    {
+     "run": "16-normal",
+     "does": {
+      "ko": "같은 명령입니다.",
+      "en": "The same command."
+     },
+     "says": {
+      "ko": "포트 하나입니다. 웹을 여러 번 본 정상 사용자입니다.",
+      "en": "One port: a normal user opening a page several times."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "같은 서비스에 다섯 번",
+      "en": "Five visits to one service"
+     }
+    }
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "경보 하나를 받았을 때",
+    "en": "When one alert arrives"
+   },
+   "head": [
+    {
+     "ko": "차례",
+     "en": "Order"
+    },
+    {
+     "ko": "묻는 것",
+     "en": "Ask"
+    },
+    {
+     "ko": "보는 곳",
+     "en": "Look at"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "1. 진짜 있었나?",
+      "en": "1. Did it happen?"
+     },
+     {
+      "ko": "경보를 만든 패킷이나 로그가 있나",
+      "en": "Is there a packet or log behind it?"
+     },
+     {
+      "ko": "원본 PCAP, 서버 로그",
+      "en": "The PCAP, the server's log"
+     }
+    ],
+    [
+     {
+      "ko": "2. 누구인가?",
+      "en": "2. Who?"
+     },
+     {
+      "ko": "우리 스캐너인가, 관리자인가, 밖인가",
+      "en": "Our scanner, an admin, or outside?"
+     },
+     {
+      "ko": "자산 목록, 점검 일정",
+      "en": "Inventory, test schedule"
+     }
+    ],
+    [
+     {
+      "ko": "3. 성공했나?",
+      "en": "3. Did it work?"
+     },
+     {
+      "ko": "막혔나, 응답이 있었나, 그 뒤에 새 접속이 있나",
+      "en": "Blocked, answered, followed by a new connection?"
+     },
+     {
+      "ko": "응답 코드, 이어진 연결",
+      "en": "Response codes, later connections"
+     }
+    ],
+    [
+     {
+      "ko": "4. 어디까지?",
+      "en": "4. How far?"
+     },
+     {
+      "ko": "같은 주소가 다른 서버에도 왔나",
+      "en": "Did it visit other servers?"
+     },
+     {
+      "ko": "같은 시간의 다른 로그",
+      "en": "Other logs of that time"
+     }
+    ],
+    [
+     {
+      "ko": "5. 결정",
+      "en": "5. Decide"
+     },
+     {
+      "ko": "오탐이면 까닭을 적고 규칙을 좁힌다. 사고면 대응을 시작한다",
+      "en": "False alarm: write why and narrow the rule. Incident: start the response"
+     },
+     {
+      "ko": "기록",
+      "en": "Your notes"
+     }
+    ]
+   ],
+   "note": {
+    "ko": "규칙을 통째로 끄지 않습니다. 이유가 있는 주소와 규칙만 짝지어 뺍니다. 끄면 진짜도 못 봅니다.",
+    "en": "Do not switch the rule off. Exclude only this rule for this address with a reason; otherwise you miss the real one too."
+   }
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "DNS와 경보 파일 읽기",
+    "en": "Reading DNS and an alert file"
+   },
+   "items": [
+    {
+     "run": "16-dns",
+     "does": {
+      "ko": "물어본 이름만 모아 봅니다.",
+      "en": "Lists the names that were asked."
+     },
+     "says": {
+      "ko": "뜻 없는 긴 이름이 같은 도메인 아래로 이어집니다. 자료를 이름에 실어 내보내는 것일 수도, 광고나 CDN일 수도 있습니다. 어느 프로그램이 물었는지 확인합니다.",
+      "en": "Long meaningless names under one domain. Data may be leaving inside the names, or it is an ad network or CDN. Find out which program asked."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "이상한 이름의 DNS 질문",
+      "en": "DNS questions with odd names"
+     }
+    },
+    {
+     "run": "16-eve",
+     "does": {
+      "ko": "Suricata의 경보 파일(eve.json)을 KSC의 가져오기로 읽습니다.",
+      "en": "Reads Suricata's alert file (eve.json) with KSC's import."
+     },
+     "says": {
+      "ko": "경보 셋입니다. KSC는 이것을 취약점 목록에 넣지 않습니다. 경보는 '누가 무엇을 했다'이지 '여기가 약하다'가 아닙니다.",
+      "en": "Three alerts. KSC does not list them as vulnerabilities: an alert says 'someone did this', not 'this is weak'."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "Suricata의 경보를 KSC로",
+      "en": "Suricata alerts in KSC"
+     },
+     "state": "synthetic"
+    }
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "비슷한 말 나누기",
+    "en": "Telling similar words apart"
+   },
+   "head": [
+    {
+     "ko": "말",
+     "en": "Term"
+    },
+    {
+     "ko": "하는 일",
+     "en": "What it does"
+    },
+    {
+     "ko": "못 하는 일",
+     "en": "What it does not do"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "IDS",
+      "en": "IDS"
+     },
+     {
+      "ko": "보고 알린다. 복사본을 본다",
+      "en": "Watches a copy and reports"
+     },
+     {
+      "ko": "막지 않는다",
+      "en": "It does not block"
+     }
+    ],
+    [
+     {
+      "ko": "IPS",
+      "en": "IPS"
+     },
+     {
+      "ko": "길 위에 서서 막기도 한다",
+      "en": "Sits in the path and can block"
+     },
+     {
+      "ko": "오탐이면 정상 통신도 막는다",
+      "en": "A false positive blocks real traffic"
+     }
+    ],
+    [
+     {
+      "ko": "Suricata",
+      "en": "Suricata"
+     },
+     {
+      "ko": "규칙에 맞는 통신을 찾는다. IDS로도 IPS로도 쓴다",
+      "en": "Matches traffic against rules, as IDS or IPS"
+     },
+     {
+      "ko": "규칙이 없는 새 공격",
+      "en": "New attacks without a rule"
+     }
+    ],
+    [
+     {
+      "ko": "Zeek",
+      "en": "Zeek"
+     },
+     {
+      "ko": "통신을 기록으로 바꿔 남긴다",
+      "en": "Turns traffic into detailed records"
+     },
+     {
+      "ko": "스스로 막지 않는다",
+      "en": "It does not block"
+     }
+    ],
+    [
+     {
+      "ko": "Wazuh",
+      "en": "Wazuh"
+     },
+     {
+      "ko": "서버마다 에이전트를 두어 로그와 파일 변화를 모으고 본다",
+      "en": "Agents collect logs and file changes from servers"
+     },
+     {
+      "ko": "에이전트가 없는 장비",
+      "en": "Devices without an agent"
+     }
+    ],
+    [
+     {
+      "ko": "SIEM",
+      "en": "SIEM"
+     },
+     {
+      "ko": "여러 곳의 로그를 모아 함께 본다",
+      "en": "Gathers logs and looks at them together"
+     },
+     {
+      "ko": "모으지 않은 로그는 모른다",
+      "en": "Knows nothing about logs it does not get"
+     }
+    ],
+    [
+     {
+      "ko": "SOAR",
+      "en": "SOAR"
+     },
+     {
+      "ko": "정해 둔 대응을 저절로 한다",
+      "en": "Runs prepared responses automatically"
+     },
+     {
+      "ko": "잘못 정하면 잘못을 빠르게 한다",
+      "en": "A wrong rule makes mistakes fast"
+     }
+    ],
+    [
+     {
+      "ko": "AI 분석",
+      "en": "AI analysis"
+     },
+     {
+      "ko": "긴 로그를 줄이고 물어볼 것을 제안한다",
+      "en": "Shortens logs and suggests questions"
+     },
+     {
+      "ko": "틀릴 수 있다. 근거가 된 로그 줄을 사람이 확인한다",
+      "en": "It can be wrong; a person checks the log lines"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "사고 대응: 옛 순서와 새 문서",
+    "en": "Incident response: the old steps and the new document"
+   },
+   "head": [
+    {
+     "ko": "NIST r2의 네 단계 (2012, 철회됨)",
+     "en": "Four phases of r2 (2012, withdrawn)"
+    },
+    {
+     "ko": "NIST r3 (2025) · CSF 2.0",
+     "en": "r3 (2025), by CSF 2.0"
+    },
+    {
+     "ko": "하는 일",
+     "en": "What you do"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "준비",
+      "en": "Preparation"
+     },
+     {
+      "ko": "Govern, Identify, Protect",
+      "en": "Govern, Identify, Protect"
+     },
+     {
+      "ko": "연락망, 백업, 로그, 연습",
+      "en": "Contacts, backups, logs, practice"
+     }
+    ],
+    [
+     {
+      "ko": "탐지와 분석",
+      "en": "Detection and analysis"
+     },
+     {
+      "ko": "Detect, Respond",
+      "en": "Detect, Respond"
+     },
+     {
+      "ko": "진짜인지, 어디까지인지",
+      "en": "Is it real, how far?"
+     }
+    ],
+    [
+     {
+      "ko": "격리 · 제거 · 복구",
+      "en": "Containment, eradication, recovery"
+     },
+     {
+      "ko": "Respond, Recover",
+      "en": "Respond, Recover"
+     },
+     {
+      "ko": "번지지 않게 하고, 없애고, 되살린다",
+      "en": "Stop the spread, remove, restore"
+     }
+    ],
+    [
+     {
+      "ko": "사후 활동",
+      "en": "Post-incident activity"
+     },
+     {
+      "ko": "Identify의 개선(Improvement)",
+      "en": "Improvement, in Identify"
+     },
+     {
+      "ko": "배운 것을 준비로",
+      "en": "Feed lessons back"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "실무에서는 네 단계 이름을 아직 많이 씁니다. r3는 이 단계를 버린 것이 아니라 평소의 위험 관리와 이어서 다시 적었습니다.",
+    "en": "The four names are still widely used. r3 ties them to everyday risk management."
+   }
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "이 VM에서 실행하지 않은 것",
+    "en": "Not run on this machine"
+   },
+   "items": [
+    {
+     "run": "16-suricata",
+     "does": {
+      "ko": "저장한 패킷을 Suricata의 규칙으로 봅니다.",
+      "en": "Checks saved packets with Suricata's rules."
+     },
+     "says": {
+      "ko": "실행하지 않았습니다. 결과를 지어내지 않습니다.",
+      "en": "Not run. We do not make up a result."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "Suricata",
+      "en": "Suricata"
+     }
+    }
+   ],
+   "fold": true
+  },
+  {
+   "t": "text",
+   "h": {
+    "ko": "KSC Scout와 SOC Nexus",
+    "en": "KSC Scout and SOC Nexus"
+   },
+   "body": {
+    "ko": "KSC는 점검하고 배우는 곳입니다. 저장한 패킷과 경보 파일을 하나씩 열어 읽는 법을 익힙니다. 하루 종일 로그를 모으고, 규칙으로 찾고, 대응을 자동으로 하는 일은 SOC Nexus의 일입니다. KSC에 SIEM이나 SOAR를 만들지 않습니다.",
+    "en": "KSC is for checking and learning: you open one capture or alert file and learn to read it. Collecting logs all day, detecting and responding is the job of SOC Nexus. KSC does not become a SIEM or SOAR."
+   },
+   "fold": true
+  }
+ ],
+ "mistake": {
+  "ko": "경보가 없으니 공격이 없다고 보는 것입니다. 로그를 안 모은 서버, 규칙에 없는 방법, 암호화된 내용은 경보가 나지 않습니다. 센서가 살아 있는지부터 확인합니다.",
+  "en": "Taking 'no alerts' as 'no attack'. Servers without logs, methods without rules and encrypted content raise none. Check first that the sensor is alive."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "새벽 3시, 한 내부 주소가 서버 한 대의 포트 40개를 두드렸다는 경보입니다. 가장 먼저 확인할 것은?",
+    "en": "At 3 a.m. an alert says an internal address tried 40 ports of one server. What do you check first?"
+   },
+   "choices": [
+    {
+     "ko": "그 주소를 영원히 막는다",
+     "en": "Block that address forever"
+    },
+    {
+     "ko": "오늘 예정된 점검이 있었는지, 그 주소가 누구 것인지",
+     "en": "Whether a scan was planned and whose address it is"
+    },
+    {
+     "ko": "서버를 끈다",
+     "en": "Switch the server off"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "우리 스캐너일 수 있습니다. 아니라면 내부 컴퓨터가 이미 뚫렸다는 신호라서 더 급합니다.",
+    "en": "It may be our own scanner. If not, an inside computer may already be lost, which is more urgent."
+   },
+   "proof": "16-sweep"
+  },
+  {
+   "q": {
+    "ko": "감염된 것으로 보이는 PC가 있습니다. 메모리 분석을 할 수 있습니다. 어떤 순서가 맞습니까?",
+    "en": "A PC looks infected and memory analysis is possible. Which order?"
+   },
+   "choices": [
+    {
+     "ko": "전원을 끄고 네트워크를 분리한다",
+     "en": "Power off, then unplug the network"
+    },
+    {
+     "ko": "네트워크를 분리하고, 켜 둔 채 메모리를 받고, 그다음 디스크",
+     "en": "Cut the network, keep it on and take the memory, then the disk"
+    },
+    {
+     "ko": "백신으로 바로 치료한다",
+     "en": "Clean it with antivirus at once"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "전원을 끄면 메모리가 사라집니다. 사라지기 쉬운 것부터 받습니다(RFC 3227). 번지는 것이 더 급하면 격리를 먼저 합니다.",
+    "en": "Powering off loses the memory. Collect what disappears first (RFC 3227). If it is spreading, isolate first."
+   }
+  },
+  {
+   "q": {
+    "ko": "AI가 '이 로그는 랜섬웨어 공격입니다'라고 요약했습니다. 무엇을 합니까?",
+    "en": "The AI summary says 'this log shows a ransomware attack'. What do you do?"
+   },
+   "choices": [
+    {
+     "ko": "바로 사고로 선포한다",
+     "en": "Declare an incident"
+    },
+    {
+     "ko": "근거가 된 로그 줄을 찾아 직접 읽는다",
+     "en": "Find the log lines behind it and read them"
+    },
+    {
+     "ko": "무시한다",
+     "en": "Ignore it"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "맞을 수도 있고 틀릴 수도 있습니다. 근거 줄이 없으면 결론으로 쓰지 않습니다.",
+    "en": "It may be right or wrong. Without lines that support it, it is no conclusion."
+   }
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"시그니처 탐지와 행위 탐지의 차이와 단점을 말해 보세요.\"",
+    "en": "\"Compare signature and behaviour detection, with their weak points.\""
+   },
+   "a": {
+    "ko": "시그니처는 알려진 모양과 견주므로 정확하고 까닭을 설명하기 쉽지만 새 공격을 놓칩니다. 행위는 평소와 다른 것을 찾아 새 공격도 잡을 수 있지만 오탐이 많고 평소를 배울 시간이 필요합니다. 그래서 함께 쓰고, 오탐은 까닭을 적어 규칙을 좁힙니다.",
+    "en": "Signatures compare with known patterns: precise and easy to explain, but blind to new attacks. Behaviour looks for what is unusual: it can catch new attacks, but gives more false alarms and needs time to learn what is normal. So use both, and narrow rules with a written reason."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/traffic",
+   "label": {
+    "ko": "패킷·트래픽",
+    "en": "Packets and traffic"
+   },
+   "what": {
+    "ko": "패킷을 캡처하고 분석합니다.",
+    "en": "Capture and analyse packets."
+   }
+  },
+  {
+   "href": "/threat",
+   "label": {
+    "ko": "위협 탐지",
+    "en": "Threat detection"
+   },
+   "what": {
+    "ko": "Suricata, Zeek, Wazuh의 결과를 가져옵니다.",
+    "en": "Import results of Suricata, Zeek and Wazuh."
+   }
+  }
+ ],
+ "easy": [
+  "packet",
+  "threat"
+ ],
+ "cards": [
+  "port-smtp",
+  "port-pop3",
+  "port-imap",
+  "concept-packet",
+  "concept-ids",
+  "tool-tshark",
+  "tool-suricata",
+  "concept-plaintext"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "NIST SP 800-61 Rev. 3",
+    "en": "NIST SP 800-61 Rev. 3"
+   },
+   "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "RFC 3227: 증거를 모으는 순서",
+    "en": "RFC 3227: order of volatility"
+   },
+   "url": "https://www.rfc-editor.org/rfc/rfc3227",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Suricata: 규칙의 구조",
+    "en": "Suricata: rules"
+   },
+   "url": "https://docs.suricata.io/en/latest/rules/intro.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Zeek",
+    "en": "Zeek"
+   },
+   "url": "https://docs.zeek.org/en/master/about.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Wazuh",
+    "en": "Wazuh"
+   },
+   "url": "https://documentation.wazuh.com/current/getting-started/index.html",
+   "read": "2026-12-31"
+  }
+ ]
+}

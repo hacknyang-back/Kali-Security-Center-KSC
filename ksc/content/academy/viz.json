@@ -1,0 +1,3425 @@
+{
+ "cia": {
+  "title": {
+   "ko": "세 가지 보안 속성과 깨진 사례",
+   "en": "Three security properties and how each breaks"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "정보보안은 정보의 세 속성을 지킵니다: 기밀성, 무결성, 가용성.",
+    "en": "Information security protects three properties of information: confidentiality, integrity, availability."
+   },
+   {
+    "ko": "기밀성(Confidentiality): 허락된 사람만 봅니다. 고객 정보가 유출되면 기밀성이 깨진 것입니다.",
+    "en": "Confidentiality: only permitted people see it. A leak of customer data breaks it."
+   },
+   {
+    "ko": "무결성(Integrity): 허락 없이 바뀌지 않습니다. DB 값이 몰래 바뀌면 무결성이 깨진 것입니다.",
+    "en": "Integrity: it is not changed without permission. A secretly changed database breaks it."
+   },
+   {
+    "ko": "가용성(Availability): 필요할 때 쓸 수 있습니다. 웹서버가 멈추면 가용성이 깨진 것입니다.",
+    "en": "Availability: it works when needed. A stopped web server breaks it."
+   },
+   {
+    "ko": "관리자 계정을 빼앗기면 먼저 인증과 접근 통제가 깨지고, 그 뒤 세 속성이 모두 위험해집니다.",
+    "en": "A stolen admin account breaks authentication and access control first; then all three are at risk."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     200,
+     100,
+     120,
+     50
+    ],
+    "text": {
+     "ko": "고객 DB",
+     "en": "Customer DB"
+    },
+    "sub": {
+     "ko": "지킬 정보",
+     "en": "what we protect"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 1,
+    "at": [
+     15,
+     20,
+     150,
+     52
+    ],
+    "text": {
+     "ko": "기밀성",
+     "en": "Confidentiality"
+    },
+    "sub": {
+     "ko": "유출: 남이 봤다",
+     "en": "leak: others saw it"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 2,
+    "at": [
+     355,
+     20,
+     150,
+     52
+    ],
+    "text": {
+     "ko": "무결성",
+     "en": "Integrity"
+    },
+    "sub": {
+     "ko": "변조: 값이 바뀌었다",
+     "en": "tampering: it changed"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 3,
+    "at": [
+     185,
+     190,
+     150,
+     52
+    ],
+    "text": {
+     "ko": "가용성",
+     "en": "Availability"
+    },
+    "sub": {
+     "ko": "장애: 쓸 수 없다",
+     "en": "outage: cannot be used"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 4,
+    "at": [
+     15,
+     150,
+     150,
+     60
+    ],
+    "text": {
+     "ko": "관리자 계정 탈취",
+     "en": "Admin account stolen"
+    },
+    "sub": {
+     "ko": "인증·접근 통제 실패",
+     "en": "access control failed"
+    },
+    "tone": "warn"
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     196,
+     108,
+     150,
+     76
+    ],
+    "tone": "bad"
+   },
+   {
+    "s": 2,
+    "at": [
+     324,
+     108,
+     370,
+     76
+    ],
+    "tone": "bad"
+   },
+   {
+    "s": 3,
+    "at": [
+     260,
+     154,
+     260,
+     186
+    ],
+    "tone": "bad"
+   },
+   {
+    "s": 4,
+    "at": [
+     168,
+     170,
+     206,
+     154
+    ],
+    "tone": "warn"
+   }
+  ]
+ },
+ "secmap": {
+  "title": {
+   "ko": "보안 장비가 놓이는 자리",
+   "en": "Where each defence sits"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "인터넷에서 온 요청이 웹서버와 DB까지 갑니다. 지나는 자리마다 볼 수 있는 것이 다릅니다.",
+    "en": "A request travels from the internet to the web server and database. Each place on the way sees something different."
+   },
+   {
+    "ko": "방화벽(Firewall): 주소와 포트를 보고 통과를 정합니다. 허용한 443 안의 내용은 대개 판단하지 않습니다.",
+    "en": "Firewall: decides by address and port. It usually does not judge what is inside the allowed port 443."
+   },
+   {
+    "ko": "IDS는 복사된 트래픽을 보고 알리기만 합니다. IPS는 길 위에 놓여 막을 수 있습니다.",
+    "en": "An IDS watches a copy and only alerts. An IPS sits in the path and can block."
+   },
+   {
+    "ko": "WAF: 웹 요청의 내용을 봅니다. 코드의 결함을 고치는 것이 아니라 일부 요청을 거릅니다.",
+    "en": "WAF: reads web requests. It filters some of them; it does not fix the flaw in the code."
+   },
+   {
+    "ko": "EDR: 서버와 PC 안의 프로그램 행동을 봅니다.",
+    "en": "EDR: watches what programs do inside servers and PCs."
+   },
+   {
+    "ko": "SIEM: 여러 곳의 로그를 모아 함께 봅니다. XDR은 여러 지점의 탐지와 대응을 묶고, SOAR는 정해진 대응을 자동으로 잇습니다.",
+    "en": "SIEM: collects logs and reads them together. XDR joins detection and response across points; SOAR automates agreed steps."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     8,
+     95,
+     70,
+     46
+    ],
+    "text": {
+     "ko": "인터넷",
+     "en": "Internet"
+    }
+   },
+   {
+    "s": 0,
+    "at": [
+     372,
+     95,
+     64,
+     46
+    ],
+    "text": {
+     "ko": "웹",
+     "en": "Web"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 0,
+    "at": [
+     452,
+     95,
+     60,
+     46
+    ],
+    "text": "DB",
+    "tone": "main"
+   },
+   {
+    "s": 1,
+    "at": [
+     100,
+     95,
+     72,
+     46
+    ],
+    "text": {
+     "ko": "방화벽",
+     "en": "Firewall"
+    },
+    "sub": {
+     "ko": "주소·포트",
+     "en": "IP, port"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     196,
+     95,
+     66,
+     46
+    ],
+    "text": "IPS",
+    "sub": {
+     "ko": "막을 수 있음",
+     "en": "can block"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     196,
+     30,
+     66,
+     40
+    ],
+    "text": "IDS",
+    "sub": {
+     "ko": "알리기만",
+     "en": "alerts only"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 3,
+    "at": [
+     286,
+     95,
+     66,
+     46
+    ],
+    "text": "WAF",
+    "sub": {
+     "ko": "웹 내용",
+     "en": "web content"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 4,
+    "at": [
+     372,
+     30,
+     140,
+     40
+    ],
+    "text": "EDR",
+    "sub": {
+     "ko": "프로그램 행동",
+     "en": "program behaviour"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 5,
+    "at": [
+     100,
+     190,
+     412,
+     42
+    ],
+    "text": "SIEM · XDR · SOAR",
+    "sub": {
+     "ko": "로그를 모아 보고, 묶고, 대응을 잇는다",
+     "en": "collect, connect, respond"
+    },
+    "tone": "main"
+   }
+  ],
+  "lines": [
+   {
+    "s": 0,
+    "at": [
+     80,
+     118,
+     96,
+     118
+    ]
+   },
+   {
+    "s": 1,
+    "at": [
+     174,
+     118,
+     192,
+     118
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     229,
+     92,
+     229,
+     74
+    ],
+    "tone": "warn",
+    "dash": true
+   },
+   {
+    "s": 2,
+    "at": [
+     264,
+     118,
+     282,
+     118
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     354,
+     118,
+     368,
+     118
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     438,
+     118,
+     448,
+     118
+    ]
+   },
+   {
+    "s": 4,
+    "at": [
+     404,
+     92,
+     404,
+     74
+    ],
+    "tone": "ok",
+    "dash": true
+   },
+   {
+    "s": 5,
+    "at": [
+     136,
+     144,
+     136,
+     186
+    ],
+    "tone": "main",
+    "dash": true
+   },
+   {
+    "s": 5,
+    "at": [
+     229,
+     144,
+     229,
+     186
+    ],
+    "tone": "main",
+    "dash": true
+   },
+   {
+    "s": 5,
+    "at": [
+     319,
+     144,
+     319,
+     186
+    ],
+    "tone": "main",
+    "dash": true
+   },
+   {
+    "s": 5,
+    "at": [
+     404,
+     144,
+     404,
+     186
+    ],
+    "tone": "main",
+    "dash": true
+   },
+   {
+    "s": 5,
+    "at": [
+     482,
+     144,
+     482,
+     186
+    ],
+    "tone": "main",
+    "dash": true
+   }
+  ]
+ },
+ "grow": {
+  "title": {
+   "ko": "보호하는 범위가 넓어진 과정",
+   "en": "How the protected area grew"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "처음에는 컴퓨터 한 대의 계정과 권한을 지켰습니다. 지금도 가장 기본입니다.",
+    "en": "First: accounts and permissions on one computer. Still the base today."
+   },
+   {
+    "ko": "컴퓨터가 이어지자 안과 밖의 경계를 지켰습니다: 방화벽, VPN, IDS/IPS.",
+    "en": "Once computers were connected, the border was guarded: firewall, VPN, IDS/IPS."
+   },
+   {
+    "ko": "경계 안으로 들어온 공격을 보려고 PC와 서버 안을 살폈습니다: Antivirus, EDR.",
+    "en": "To see attacks already inside, PCs and servers were watched: antivirus, EDR."
+   },
+   {
+    "ko": "따로 보던 기록을 한곳에 모았습니다: SIEM, SOAR, XDR.",
+    "en": "Separate records were brought together: SIEM, SOAR, XDR."
+   },
+   {
+    "ko": "일과 자료가 클라우드로 나가자 위치 대신 사용자와 자원을 매번 확인합니다: IAM, Zero Trust. 앞의 것이 사라진 것이 아니라 겹쳐 씁니다.",
+    "en": "With work in the cloud, users and resources are checked each time instead of the location: IAM, Zero Trust. The earlier layers did not vanish; they are used together."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     205,
+     96,
+     110,
+     52
+    ],
+    "text": {
+     "ko": "한 대의 컴퓨터",
+     "en": "One computer"
+    },
+    "sub": {
+     "ko": "계정·권한",
+     "en": "accounts"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 1,
+    "at": [
+     165,
+     68,
+     190,
+     108
+    ],
+    "text": {
+     "ko": "네트워크 경계",
+     "en": "Network border"
+    },
+    "tone": "ok",
+    "open": true
+   },
+   {
+    "s": 2,
+    "at": [
+     125,
+     44,
+     270,
+     156
+    ],
+    "text": {
+     "ko": "PC·서버 안 (EDR)",
+     "en": "Inside PCs and servers (EDR)"
+    },
+    "tone": "ok",
+    "open": true
+   },
+   {
+    "s": 3,
+    "at": [
+     75,
+     22,
+     370,
+     200
+    ],
+    "text": {
+     "ko": "중앙 관제 (SIEM · SOAR · XDR)",
+     "en": "Central monitoring (SIEM, SOAR, XDR)"
+    },
+    "tone": "ok",
+    "open": true
+   },
+   {
+    "s": 4,
+    "at": [
+     15,
+     2,
+     490,
+     242
+    ],
+    "text": {
+     "ko": "클라우드와 어디서나 (IAM · Zero Trust)",
+     "en": "Cloud and anywhere (IAM, Zero Trust)"
+    },
+    "tone": "main",
+    "open": true
+   }
+  ],
+  "lines": []
+ },
+ "risk": {
+  "title": {
+   "ko": "자산에서 잔여 위험까지",
+   "en": "From asset to residual risk"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "자산(Asset): 지킬 것. 여기서는 고객 DB.",
+    "en": "Asset: what we protect. Here, the customer database."
+   },
+   {
+    "ko": "위협(Threat): 누군가 계정을 빼앗으려는 일. 취약점(Vulnerability): 약한 인증 정책. 둘이 만나야 사고가 됩니다.",
+    "en": "Threat: someone may try to take over an account. Vulnerability: a weak sign-in policy. An incident needs both."
+   },
+   {
+    "ko": "얼마나 일어날 만한가(발생 가능성)와 일어나면 얼마나 큰가(영향)를 봅니다.",
+    "en": "Look at how likely it is and how much it would hurt."
+   },
+   {
+    "ko": "그 둘을 놓고 위험(Risk)을 판단합니다. 숫자 하나로 모든 조직의 위험이 나오지는 않습니다.",
+    "en": "Judge the risk from both. No single number gives the risk of every organisation."
+   },
+   {
+    "ko": "보호 조치(Control): MFA, 방화벽, 최소 권한.",
+    "en": "Controls: MFA, firewall, least privilege."
+   },
+   {
+    "ko": "조치한 뒤에도 남는 것이 잔여 위험(Residual risk)입니다. 누가 받아들였는지 적어 둡니다.",
+    "en": "What is left after the controls is residual risk. Write down who accepted it."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     10,
+     95,
+     90,
+     50
+    ],
+    "text": {
+     "ko": "자산",
+     "en": "Asset"
+    },
+    "sub": {
+     "ko": "고객 DB",
+     "en": "customer DB"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 1,
+    "at": [
+     125,
+     30,
+     100,
+     50
+    ],
+    "text": {
+     "ko": "위협",
+     "en": "Threat"
+    },
+    "sub": {
+     "ko": "계정 탈취",
+     "en": "account theft"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 1,
+    "at": [
+     125,
+     160,
+     100,
+     50
+    ],
+    "text": {
+     "ko": "취약점",
+     "en": "Vulnerability"
+    },
+    "sub": {
+     "ko": "약한 인증",
+     "en": "weak sign-in"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 2,
+    "at": [
+     250,
+     30,
+     90,
+     50
+    ],
+    "text": {
+     "ko": "가능성",
+     "en": "Likelihood"
+    }
+   },
+   {
+    "s": 2,
+    "at": [
+     250,
+     160,
+     90,
+     50
+    ],
+    "text": {
+     "ko": "영향",
+     "en": "Impact"
+    }
+   },
+   {
+    "s": 3,
+    "at": [
+     362,
+     95,
+     68,
+     50
+    ],
+    "text": {
+     "ko": "위험",
+     "en": "Risk"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 4,
+    "at": [
+     350,
+     185,
+     92,
+     46
+    ],
+    "text": {
+     "ko": "보호 조치",
+     "en": "Controls"
+    },
+    "sub": {
+     "ko": "MFA·방화벽",
+     "en": "MFA, firewall"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 5,
+    "at": [
+     448,
+     95,
+     66,
+     50
+    ],
+    "text": {
+     "ko": "잔여 위험",
+     "en": "Residual"
+    },
+    "tone": "warn",
+    "dash": true
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     102,
+     108,
+     121,
+     74
+    ]
+   },
+   {
+    "s": 1,
+    "at": [
+     102,
+     132,
+     121,
+     164
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     227,
+     55,
+     246,
+     55
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     227,
+     185,
+     246,
+     185
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     342,
+     62,
+     366,
+     92
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     342,
+     178,
+     366,
+     148
+    ]
+   },
+   {
+    "s": 4,
+    "at": [
+     396,
+     182,
+     396,
+     149
+    ],
+    "tone": "ok"
+   },
+   {
+    "s": 5,
+    "at": [
+     432,
+     120,
+     445,
+     120
+    ],
+    "tone": "warn"
+   }
+  ]
+ },
+ "dfd": {
+  "title": {
+   "ko": "작은 웹 서비스의 위협 모델링",
+   "en": "Threat modelling a small web service"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "1. 무엇을 만드나? 브라우저, 웹, DB와 그 사이를 오가는 자료를 그립니다.",
+    "en": "1. What are we working on? Draw the browser, the web server, the database and the data between them."
+   },
+   {
+    "ko": "신뢰 경계(Trust boundary)를 긋습니다. 왼쪽은 우리가 통제하지 못하는 곳이라 들어오는 값을 믿지 않습니다.",
+    "en": "Draw the trust boundary. We do not control the left side, so nothing from there is trusted."
+   },
+   {
+    "ko": "2. 무엇이 잘못될 수 있나? 경계를 넘는 화살표마다 묻습니다: 가짜 사용자, 바뀐 값, 새는 자료.",
+    "en": "2. What can go wrong? Ask at every arrow that crosses: fake users, changed values, leaking data."
+   },
+   {
+    "ko": "3. 무엇을 할 것인가? 로그인과 권한 확인, 매개변수 쿼리, TLS, DB는 웹에서만 접속.",
+    "en": "3. What are we going to do about it? Sign-in and permission checks, parameterised queries, TLS, database reachable only from the web server."
+   },
+   {
+    "ko": "4. 잘했나? 정한 것을 시험으로 확인하고, 구조가 바뀌면 다시 그립니다.",
+    "en": "4. Did we do a good enough job? Test each decision and redraw when the design changes."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     15,
+     95,
+     100,
+     54
+    ],
+    "text": {
+     "ko": "브라우저",
+     "en": "Browser"
+    },
+    "sub": {
+     "ko": "사용자",
+     "en": "user"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 0,
+    "at": [
+     210,
+     95,
+     100,
+     54
+    ],
+    "text": {
+     "ko": "웹",
+     "en": "Web server"
+    },
+    "sub": {
+     "ko": "우리 코드",
+     "en": "our code"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 0,
+    "at": [
+     405,
+     95,
+     100,
+     54
+    ],
+    "text": "DB",
+    "sub": {
+     "ko": "고객 정보",
+     "en": "customer data"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 1,
+    "at": [
+     175,
+     20,
+     340,
+     150
+    ],
+    "text": {
+     "ko": "신뢰 경계 안",
+     "en": "Inside the trust boundary"
+    },
+    "tone": "warn",
+    "open": true,
+    "dash": true
+   },
+   {
+    "s": 2,
+    "at": [
+     15,
+     30,
+     130,
+     40
+    ],
+    "text": {
+     "ko": "가짜 사용자?",
+     "en": "Fake user?"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 2,
+    "at": [
+     15,
+     175,
+     130,
+     40
+    ],
+    "text": {
+     "ko": "바뀐 값?",
+     "en": "Changed value?"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 2,
+    "at": [
+     330,
+     45,
+     150,
+     34
+    ],
+    "text": {
+     "ko": "새는 자료?",
+     "en": "Leaking data?"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 3,
+    "at": [
+     175,
+     182,
+     165,
+     50
+    ],
+    "text": {
+     "ko": "권한 확인 · 쿼리 분리",
+     "en": "Check rights, split query"
+    },
+    "sub": {
+     "ko": "입력을 믿지 않는다",
+     "en": "do not trust input"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 3,
+    "at": [
+     355,
+     182,
+     160,
+     50
+    ],
+    "text": {
+     "ko": "DB는 웹에서만",
+     "en": "DB only from web"
+    },
+    "sub": {
+     "ko": "최소 권한 계정",
+     "en": "least privilege"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 4,
+    "at": [
+     175,
+     2,
+     340,
+     16
+    ],
+    "text": {
+     "ko": "시험으로 확인 → 바뀌면 다시 그린다",
+     "en": "Test it, redraw on change"
+    },
+    "tone": "ok",
+    "open": true
+   }
+  ],
+  "lines": [
+   {
+    "s": 0,
+    "at": [
+     117,
+     115,
+     206,
+     115
+    ],
+    "text": {
+     "ko": "요청",
+     "en": "request"
+    }
+   },
+   {
+    "s": 0,
+    "at": [
+     206,
+     134,
+     117,
+     134
+    ]
+   },
+   {
+    "s": 0,
+    "at": [
+     312,
+     115,
+     401,
+     115
+    ],
+    "text": "SQL"
+   },
+   {
+    "s": 0,
+    "at": [
+     401,
+     134,
+     312,
+     134
+    ]
+   }
+  ]
+ },
+ "expose": {
+  "title": {
+   "ko": "열린 서비스와 방화벽 정책",
+   "en": "An open service and the firewall policy"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "서버에서 SSH(22)와 DB(3306)가 듣고 있습니다. 듣고 있다는 것은 취약하다는 뜻이 아닙니다.",
+    "en": "SSH (22) and the database (3306) are listening on the server. Listening does not mean vulnerable."
+   },
+   {
+    "ko": "관리자 PC는 SSH가 필요합니다. 허용할 이유가 있는 노출입니다.",
+    "en": "The admin PC needs SSH. This exposure has a reason."
+   },
+   {
+    "ko": "인터넷에서도 3306에 닿는다면 이유 없는 노출입니다. 공격 표면(Attack surface)이 필요보다 넓습니다.",
+    "en": "If the internet can reach 3306 too, that exposure has no reason. The attack surface is wider than needed."
+   },
+   {
+    "ko": "방화벽은 기본 거부로 두고 필요한 길만 엽니다. 서비스는 그대로이고 닿는 사람만 줄었습니다.",
+    "en": "The firewall denies by default and opens only what is needed. The service is unchanged; fewer people reach it."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     385,
+     50,
+     125,
+     150
+    ],
+    "text": {
+     "ko": "서버",
+     "en": "Server"
+    },
+    "tone": "main",
+    "open": true
+   },
+   {
+    "s": 0,
+    "at": [
+     400,
+     85,
+     95,
+     36
+    ],
+    "text": "22 SSH"
+   },
+   {
+    "s": 0,
+    "at": [
+     400,
+     145,
+     95,
+     36
+    ],
+    "text": "3306 DB"
+   },
+   {
+    "s": 1,
+    "at": [
+     12,
+     82,
+     105,
+     42
+    ],
+    "text": {
+     "ko": "관리자 PC",
+     "en": "Admin PC"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     12,
+     142,
+     105,
+     42
+    ],
+    "text": {
+     "ko": "인터넷",
+     "en": "Internet"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 3,
+    "at": [
+     215,
+     60,
+     80,
+     140
+    ],
+    "text": {
+     "ko": "방화벽",
+     "en": "Firewall"
+    },
+    "sub": [
+     {
+      "ko": "22: 관리자만",
+      "en": "22: admin only"
+     },
+     {
+      "ko": "나머지 거부",
+      "en": "deny the rest"
+     }
+    ],
+    "tone": "ok"
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     119,
+     103,
+     396,
+     103
+    ],
+    "text": {
+     "ko": "필요한 접속",
+     "en": "needed"
+    },
+    "tone": "ok",
+    "dx": -80
+   },
+   {
+    "s": 2,
+    "at": [
+     119,
+     163,
+     396,
+     163
+    ],
+    "text": {
+     "ko": "이유 없는 노출",
+     "en": "no reason"
+    },
+    "tone": "bad",
+    "dx": -80,
+    "dash": true
+   }
+  ]
+ },
+ "authflow": {
+  "title": {
+   "ko": "로그인부터 접근 허용까지",
+   "en": "From sign-in to access"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "식별(Identification): 나는 alice라고 말합니다. 아직 증명한 것은 없습니다.",
+    "en": "Identification: I say I am alice. Nothing is proven yet."
+   },
+   {
+    "ko": "인증(Authentication): 비밀번호, 패스키 같은 증거로 정말 alice인지 확인합니다.",
+    "en": "Authentication: a password or passkey proves that it really is alice."
+   },
+   {
+    "ko": "세션(Session): 확인이 끝나면 표를 줍니다. 다음 요청마다 이 표를 보여 줍니다.",
+    "en": "Session: after the check, a token is issued and shown with every later request."
+   },
+   {
+    "ko": "인가(Authorization): alice가 이 주문을 봐도 되는지 요청마다 확인합니다. 로그인했다고 다 되는 것이 아닙니다.",
+    "en": "Authorization: may alice see this order? Checked on every request. Being signed in is not enough."
+   },
+   {
+    "ko": "책임 추적(Accounting): 누가 언제 무엇을 했는지 기록합니다.",
+    "en": "Accounting: who did what, and when, is recorded."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     8,
+     40,
+     92,
+     50
+    ],
+    "text": {
+     "ko": "식별",
+     "en": "Identify"
+    },
+    "sub": {
+     "ko": "alice라고 말함",
+     "en": "\"I am alice\""
+    },
+    "tone": "main"
+   },
+   {
+    "s": 1,
+    "at": [
+     120,
+     40,
+     92,
+     50
+    ],
+    "text": {
+     "ko": "인증",
+     "en": "Authenticate"
+    },
+    "sub": {
+     "ko": "증거 확인",
+     "en": "check proof"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 2,
+    "at": [
+     232,
+     40,
+     80,
+     50
+    ],
+    "text": {
+     "ko": "세션",
+     "en": "Session"
+    },
+    "sub": {
+     "ko": "표 발급",
+     "en": "token"
+    }
+   },
+   {
+    "s": 3,
+    "at": [
+     332,
+     40,
+     92,
+     50
+    ],
+    "text": {
+     "ko": "인가",
+     "en": "Authorize"
+    },
+    "sub": {
+     "ko": "이 자료에 권한?",
+     "en": "this resource?"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 3,
+    "at": [
+     332,
+     150,
+     80,
+     44
+    ],
+    "text": {
+     "ko": "허용",
+     "en": "Allow"
+    },
+    "sub": {
+     "ko": "1번 주문",
+     "en": "order 1"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 3,
+    "at": [
+     428,
+     150,
+     84,
+     44
+    ],
+    "text": {
+     "ko": "거부",
+     "en": "Deny"
+    },
+    "sub": {
+     "ko": "bob의 주문",
+     "en": "bob's order"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 4,
+    "at": [
+     120,
+     205,
+     392,
+     34
+    ],
+    "text": {
+     "ko": "기록 (Accounting)",
+     "en": "Log (accounting)"
+    },
+    "tone": "calm"
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     102,
+     65,
+     116,
+     65
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     214,
+     65,
+     228,
+     65
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     314,
+     65,
+     328,
+     65
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     368,
+     93,
+     370,
+     146
+    ],
+    "tone": "ok"
+   },
+   {
+    "s": 3,
+    "at": [
+     400,
+     93,
+     455,
+     146
+    ],
+    "tone": "bad"
+   }
+  ]
+ },
+ "rbac": {
+  "title": {
+   "ko": "사용자, 역할, 권한의 관계",
+   "en": "Users, roles and permissions"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "사용자 세 명과 자료 두 개가 있습니다.",
+    "en": "Three users and two resources."
+   },
+   {
+    "ko": "사람마다 권한을 직접 주면 사람이 늘 때마다 줄이 늘고, 퇴사한 사람의 권한이 남기 쉽습니다.",
+    "en": "Giving rights to each person adds a line per person, and rights of people who left tend to stay."
+   },
+   {
+    "ko": "RBAC: 권한을 역할(Role)에 주고, 사람은 역할에 넣습니다.",
+    "en": "RBAC: rights go to a role, and people go into the role."
+   },
+   {
+    "ko": "ABAC: 역할만이 아니라 시간, 장소, 자료의 소유자 같은 속성(Attribute)까지 보고 정합니다.",
+    "en": "ABAC: decides by attributes too, such as time, place or the owner of the data."
+   },
+   {
+    "ko": "최소 권한: 읽기만 필요하면 읽기만 줍니다.",
+    "en": "Least privilege: if reading is enough, give only reading."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     12,
+     20,
+     90,
+     40
+    ],
+    "text": "alice"
+   },
+   {
+    "s": 0,
+    "at": [
+     12,
+     100,
+     90,
+     40
+    ],
+    "text": "bob"
+   },
+   {
+    "s": 0,
+    "at": [
+     12,
+     180,
+     90,
+     40
+    ],
+    "text": "carol"
+   },
+   {
+    "s": 0,
+    "at": [
+     408,
+     45,
+     104,
+     44
+    ],
+    "text": {
+     "ko": "주문 DB",
+     "en": "Orders DB"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 0,
+    "at": [
+     408,
+     150,
+     104,
+     44
+    ],
+    "text": {
+     "ko": "서버 설정",
+     "en": "Server config"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 2,
+    "at": [
+     190,
+     40,
+     120,
+     46
+    ],
+    "text": {
+     "ko": "역할: 상담",
+     "en": "Role: support"
+    },
+    "sub": {
+     "ko": "alice, bob",
+     "en": "alice, bob"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     190,
+     150,
+     120,
+     46
+    ],
+    "text": {
+     "ko": "역할: 관리자",
+     "en": "Role: admin"
+    },
+    "sub": "carol",
+    "tone": "ok"
+   },
+   {
+    "s": 3,
+    "at": [
+     190,
+     205,
+     120,
+     36
+    ],
+    "text": {
+     "ko": "근무 시간인가?",
+     "en": "Working hours?"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 4,
+    "at": [
+     326,
+     24,
+     72,
+     30
+    ],
+    "text": {
+     "ko": "읽기만",
+     "en": "read only"
+    },
+    "tone": "ok"
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     104,
+     40,
+     404,
+     58
+    ],
+    "tone": "bad",
+    "dash": true
+   },
+   {
+    "s": 1,
+    "at": [
+     104,
+     120,
+     404,
+     72
+    ],
+    "tone": "bad",
+    "dash": true
+   },
+   {
+    "s": 1,
+    "at": [
+     104,
+     200,
+     404,
+     176
+    ],
+    "tone": "bad",
+    "dash": true
+   },
+   {
+    "s": 2,
+    "at": [
+     104,
+     40,
+     186,
+     58
+    ],
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     104,
+     120,
+     186,
+     72
+    ],
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     104,
+     200,
+     186,
+     178
+    ],
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     312,
+     64,
+     404,
+     66
+    ],
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     312,
+     172,
+     404,
+     172
+    ],
+    "tone": "ok"
+   }
+  ]
+ },
+ "four": {
+  "title": {
+   "ko": "인코딩, 암호화, 해시, 서명 견주기",
+   "en": "Encoding, encryption, hashing and signing compared"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "같은 글 hello로 네 가지를 견줍니다.",
+    "en": "The same text, hello, four ways."
+   },
+   {
+    "ko": "인코딩(Encoding): 모양만 바꿉니다. 열쇠가 없고 누구나 되돌립니다. 비밀을 지키지 못합니다.",
+    "en": "Encoding: only the form changes. No key; anyone can undo it. It keeps no secret."
+   },
+   {
+    "ko": "암호화(Encryption): 열쇠를 가진 사람만 되돌립니다. 기밀성을 지킵니다.",
+    "en": "Encryption: only someone with the key can undo it. It protects confidentiality."
+   },
+   {
+    "ko": "해시(Hash): 되돌리는 계산이 없습니다. 같은 글이면 같은 값이라 바뀌었는지 견줄 수 있습니다.",
+    "en": "Hash: there is no way back. The same text gives the same value, so changes can be noticed."
+   },
+   {
+    "ko": "전자서명(Signature): 개인키로 만들고 공개키로 확인합니다. 누가 만들었고 바뀌지 않았다는 것을 보입니다. 내용을 숨기지는 않습니다.",
+    "en": "Signature: made with the private key, checked with the public key. It shows who made it and that it is unchanged. It hides nothing."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     10,
+     100,
+     80,
+     46
+    ],
+    "text": "hello",
+    "tone": "main"
+   },
+   {
+    "s": 1,
+    "at": [
+     140,
+     8,
+     170,
+     48
+    ],
+    "text": {
+     "ko": "인코딩",
+     "en": "Encoding"
+    },
+    "sub": "aGVsbG8=",
+    "tone": "calm"
+   },
+   {
+    "s": 1,
+    "at": [
+     345,
+     8,
+     165,
+     48
+    ],
+    "text": {
+     "ko": "누구나 되돌림",
+     "en": "Anyone undoes it"
+    },
+    "sub": {
+     "ko": "비밀 아님",
+     "en": "not secret"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 2,
+    "at": [
+     140,
+     68,
+     170,
+     48
+    ],
+    "text": {
+     "ko": "암호화",
+     "en": "Encryption"
+    },
+    "sub": {
+     "ko": "열쇠 필요",
+     "en": "needs a key"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     345,
+     68,
+     165,
+     48
+    ],
+    "text": {
+     "ko": "열쇠 있으면 되돌림",
+     "en": "Undone with the key"
+    },
+    "sub": {
+     "ko": "기밀성",
+     "en": "confidentiality"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 3,
+    "at": [
+     140,
+     128,
+     170,
+     48
+    ],
+    "text": {
+     "ko": "해시",
+     "en": "Hash"
+    },
+    "sub": "2cf24dba5fb0…",
+    "tone": "ok"
+   },
+   {
+    "s": 3,
+    "at": [
+     345,
+     128,
+     165,
+     48
+    ],
+    "text": {
+     "ko": "되돌릴 수 없음",
+     "en": "No way back"
+    },
+    "sub": {
+     "ko": "바뀌었는지 비교",
+     "en": "detects change"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 4,
+    "at": [
+     140,
+     188,
+     170,
+     48
+    ],
+    "text": {
+     "ko": "전자서명",
+     "en": "Signature"
+    },
+    "sub": {
+     "ko": "개인키로 만든다",
+     "en": "private key signs"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 4,
+    "at": [
+     345,
+     188,
+     165,
+     48
+    ],
+    "text": {
+     "ko": "공개키로 확인",
+     "en": "Public key verifies"
+    },
+    "sub": {
+     "ko": "누가 · 안 바뀜",
+     "en": "who, unchanged"
+    },
+    "tone": "ok"
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     92,
+     112,
+     136,
+     36
+    ]
+   },
+   {
+    "s": 1,
+    "at": [
+     312,
+     32,
+     341,
+     32
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     92,
+     118,
+     136,
+     96
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     312,
+     92,
+     341,
+     92
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     92,
+     128,
+     136,
+     150
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     312,
+     152,
+     341,
+     152
+    ]
+   },
+   {
+    "s": 4,
+    "at": [
+     92,
+     136,
+     136,
+     208
+    ]
+   },
+   {
+    "s": 4,
+    "at": [
+     312,
+     212,
+     341,
+     212
+    ]
+   }
+  ]
+ },
+ "chain": {
+  "title": {
+   "ko": "인증서 신뢰 사슬",
+   "en": "The certificate chain of trust"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "브라우저에는 믿기로 한 최상위 인증기관(Root CA) 목록이 들어 있습니다.",
+    "en": "The browser holds a list of root CAs it trusts."
+   },
+   {
+    "ko": "Root CA가 중간 CA의 인증서에 서명합니다.",
+    "en": "The root CA signs the certificate of an intermediate CA."
+   },
+   {
+    "ko": "중간 CA가 서버 인증서에 서명합니다. 서버 인증서에는 이름, 공개키, 유효 기간이 있습니다.",
+    "en": "The intermediate CA signs the server's certificate: name, public key, validity."
+   },
+   {
+    "ko": "브라우저는 서버부터 거꾸로 서명을 확인하고, 이름과 기간도 봅니다. 하나라도 틀리면 경고합니다.",
+    "en": "The browser checks the signatures from the server upwards, and the name and dates. One failure means a warning."
+   },
+   {
+    "ko": "자체 서명 인증서는 암호화는 되지만, 상대가 누구인지 확인해 줄 사람이 없습니다.",
+    "en": "A self-signed certificate still encrypts, but nobody vouches for who is on the other side."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     12,
+     20,
+     130,
+     52
+    ],
+    "text": "Root CA",
+    "sub": {
+     "ko": "브라우저가 믿음",
+     "en": "trusted by browser"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 1,
+    "at": [
+     195,
+     20,
+     130,
+     52
+    ],
+    "text": {
+     "ko": "중간 CA",
+     "en": "Intermediate CA"
+    },
+    "sub": {
+     "ko": "Root가 서명",
+     "en": "signed by root"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     378,
+     20,
+     132,
+     52
+    ],
+    "text": {
+     "ko": "서버 인증서",
+     "en": "Server certificate"
+    },
+    "sub": {
+     "ko": "이름·공개키·기간",
+     "en": "name, key, dates"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 3,
+    "at": [
+     195,
+     115,
+     130,
+     46
+    ],
+    "text": {
+     "ko": "브라우저",
+     "en": "Browser"
+    },
+    "sub": {
+     "ko": "서명·이름·기간 확인",
+     "en": "checks all three"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 4,
+    "at": [
+     378,
+     185,
+     132,
+     50
+    ],
+    "text": {
+     "ko": "자체 서명",
+     "en": "Self-signed"
+    },
+    "sub": {
+     "ko": "보증하는 이 없음",
+     "en": "nobody vouches"
+    },
+    "tone": "bad"
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     144,
+     46,
+     191,
+     46
+    ],
+    "text": {
+     "ko": "서명",
+     "en": "signs"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     327,
+     46,
+     374,
+     46
+    ],
+    "text": {
+     "ko": "서명",
+     "en": "signs"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 3,
+    "at": [
+     410,
+     75,
+     328,
+     128
+    ],
+    "tone": "main"
+   },
+   {
+    "s": 3,
+    "at": [
+     260,
+     112,
+     260,
+     76
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     192,
+     128,
+     100,
+     76
+    ]
+   },
+   {
+    "s": 4,
+    "at": [
+     376,
+     205,
+     326,
+     150
+    ],
+    "text": {
+     "ko": "확인 못 함",
+     "en": "cannot verify"
+    },
+    "tone": "bad",
+    "dash": true,
+    "dx": -50,
+    "dy": 26
+   }
+  ]
+ },
+ "rate": {
+  "title": {
+   "ko": "약점 하나를 여러 표준으로 보기",
+   "en": "One weakness seen through several standards"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "약점 하나가 공개되면 CVE 번호가 붙습니다. 이름표이지 점수가 아닙니다.",
+    "en": "A published weakness gets a CVE number. It is a name, not a score."
+   },
+   {
+    "ko": "CWE는 어떤 종류의 실수인지(예: 경로 조작)를 말합니다.",
+    "en": "CWE says what kind of mistake it is, e.g. path traversal."
+   },
+   {
+    "ko": "CVSS는 기술적으로 얼마나 심한가(0~10). 우리 서버에 있는지는 모릅니다.",
+    "en": "CVSS: how severe it is technically (0 to 10). It does not know whether you run it."
+   },
+   {
+    "ko": "EPSS는 앞으로 30일 안에 실제로 악용이 관측될 확률의 추정치(0~1). KEV는 이미 악용이 확인된 목록입니다.",
+    "en": "EPSS estimates the probability that exploitation will be observed in the next 30 days (0 to 1). KEV lists those already exploited."
+   },
+   {
+    "ko": "여기에 우리 상황(쓰고 있나, 밖에서 닿나, 무엇이 걸렸나)을 더해야 우선순위가 나옵니다.",
+    "en": "Add your own situation (do we use it, can it be reached, what is at stake) to get a priority."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     12,
+     100,
+     100,
+     48
+    ],
+    "text": "CVE",
+    "sub": {
+     "ko": "이름표",
+     "en": "a name"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 1,
+    "at": [
+     150,
+     12,
+     110,
+     46
+    ],
+    "text": "CWE",
+    "sub": {
+     "ko": "실수의 종류",
+     "en": "kind of mistake"
+    }
+   },
+   {
+    "s": 2,
+    "at": [
+     150,
+     75,
+     110,
+     46
+    ],
+    "text": "CVSS",
+    "sub": {
+     "ko": "심각도",
+     "en": "severity"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 3,
+    "at": [
+     150,
+     138,
+     110,
+     46
+    ],
+    "text": "EPSS",
+    "sub": {
+     "ko": "30일 악용 확률",
+     "en": "30-day probability"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 3,
+    "at": [
+     150,
+     198,
+     110,
+     46
+    ],
+    "text": "KEV",
+    "sub": {
+     "ko": "이미 악용됨",
+     "en": "already exploited"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 4,
+    "at": [
+     300,
+     165,
+     100,
+     56
+    ],
+    "text": {
+     "ko": "우리 상황",
+     "en": "Our situation"
+    },
+    "sub": [
+     {
+      "ko": "쓰나? 닿나?",
+      "en": "used? reachable?"
+     }
+    ],
+    "tone": "ok"
+   },
+   {
+    "s": 4,
+    "at": [
+     420,
+     95,
+     92,
+     56
+    ],
+    "text": {
+     "ko": "우선순위",
+     "en": "Priority"
+    },
+    "sub": {
+     "ko": "사람이 판단",
+     "en": "a person decides"
+    },
+    "tone": "main"
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     114,
+     112,
+     146,
+     40
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     114,
+     120,
+     146,
+     100
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     114,
+     130,
+     146,
+     158
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     114,
+     140,
+     146,
+     214
+    ]
+   },
+   {
+    "s": 4,
+    "at": [
+     262,
+     98,
+     416,
+     115
+    ]
+   },
+   {
+    "s": 4,
+    "at": [
+     262,
+     160,
+     416,
+     128
+    ]
+   },
+   {
+    "s": 4,
+    "at": [
+     402,
+     180,
+     440,
+     155
+    ]
+   }
+  ]
+ },
+ "confusion": {
+  "title": {
+   "ko": "참과 거짓, 양성과 음성의 네 칸",
+   "en": "Four boxes: true/false, positive/negative"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "가로는 실제로 문제가 있는지, 세로는 도구가 문제라고 했는지입니다.",
+    "en": "Across: is there really a problem? Down: did the tool say so?"
+   },
+   {
+    "ko": "정탐(True Positive): 문제가 있고 도구도 찾았습니다. 고칩니다.",
+    "en": "True positive: a real problem, and the tool found it. Fix it."
+   },
+   {
+    "ko": "오탐(False Positive): 문제가 없는데 있다고 했습니다. 근거를 보고 오탐으로 기록합니다.",
+    "en": "False positive: no problem, but reported. Read the evidence and record it as such."
+   },
+   {
+    "ko": "미탐(False Negative): 문제가 있는데 못 찾았습니다. 화면에는 아무것도 안 나오므로 가장 놓치기 쉽습니다.",
+    "en": "False negative: a real problem that was missed. The screen stays empty, so this is the easiest to overlook."
+   },
+   {
+    "ko": "정상(True Negative): 문제가 없고 도구도 조용합니다. 미탐과 화면이 똑같습니다. 그래서 0개만 보고 안전하다고 할 수 없습니다.",
+    "en": "True negative: no problem and no report. It looks exactly like a false negative, so zero findings never prove safety."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     130,
+     6,
+     180,
+     30
+    ],
+    "text": {
+     "ko": "실제로 문제 있음",
+     "en": "Really a problem"
+    }
+   },
+   {
+    "s": 0,
+    "at": [
+     325,
+     6,
+     180,
+     30
+    ],
+    "text": {
+     "ko": "실제로 문제 없음",
+     "en": "Really no problem"
+    }
+   },
+   {
+    "s": 0,
+    "at": [
+     10,
+     55,
+     105,
+     70
+    ],
+    "text": {
+     "ko": "도구: 있다",
+     "en": "Tool: yes"
+    }
+   },
+   {
+    "s": 0,
+    "at": [
+     10,
+     145,
+     105,
+     70
+    ],
+    "text": {
+     "ko": "도구: 조용",
+     "en": "Tool: silent"
+    }
+   },
+   {
+    "s": 1,
+    "at": [
+     130,
+     55,
+     180,
+     70
+    ],
+    "text": {
+     "ko": "정탐 (TP)",
+     "en": "True positive"
+    },
+    "sub": {
+     "ko": "고친다",
+     "en": "fix it"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 2,
+    "at": [
+     325,
+     55,
+     180,
+     70
+    ],
+    "text": {
+     "ko": "오탐 (FP)",
+     "en": "False positive"
+    },
+    "sub": {
+     "ko": "근거를 보고 기록",
+     "en": "check and record"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 3,
+    "at": [
+     130,
+     145,
+     180,
+     70
+    ],
+    "text": {
+     "ko": "미탐 (FN)",
+     "en": "False negative"
+    },
+    "sub": {
+     "ko": "화면에 안 나온다",
+     "en": "nothing on screen"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 4,
+    "at": [
+     325,
+     145,
+     180,
+     70
+    ],
+    "text": {
+     "ko": "정상 (TN)",
+     "en": "True negative"
+    },
+    "sub": {
+     "ko": "미탐과 화면이 같다",
+     "en": "looks like FN"
+    },
+    "tone": "ok"
+   }
+  ],
+  "lines": []
+ },
+ "outcome": {
+  "title": {
+   "ko": "검사 성공, 실패, 미검증의 갈림길",
+   "en": "Checked, failed or not verified"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "도구가 끝났습니다. 먼저 물을 것은 '몇 개 나왔나'가 아니라 '정말 검사했나'입니다.",
+    "en": "The tool has finished. The first question is not how many, but: did it really check?"
+   },
+   {
+    "ko": "대상이 답하지 않았거나 도구가 멈췄으면 검사 실패입니다. 0개는 결과가 아닙니다.",
+    "en": "No answer, or the tool stopped: the check failed. Zero is not a result."
+   },
+   {
+    "ko": "답은 왔지만 일부만 봤거나 조건이 달랐으면 미검증입니다. 본 만큼만 말합니다.",
+    "en": "It answered, but only part was checked or the conditions differed: not verified. Say only what was seen."
+   },
+   {
+    "ko": "끝까지 봤고 문제가 나왔으면 근거를 읽고 판단합니다.",
+    "en": "Checked to the end and something was reported: read the evidence and judge."
+   },
+   {
+    "ko": "끝까지 봤고 안 나왔으면 '이 범위에서 안 나왔다'까지만 말합니다.",
+    "en": "Checked to the end and nothing came: say only 'not found in this scope'."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     10,
+     100,
+     95,
+     50
+    ],
+    "text": {
+     "ko": "도구가 끝남",
+     "en": "Tool ended"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 0,
+    "at": [
+     130,
+     100,
+     100,
+     50
+    ],
+    "text": {
+     "ko": "대상이 답했나?",
+     "en": "Did it answer?"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 1,
+    "at": [
+     130,
+     190,
+     100,
+     48
+    ],
+    "text": {
+     "ko": "검사 실패",
+     "en": "Failed"
+    },
+    "sub": {
+     "ko": "아무 말도 못 함",
+     "en": "says nothing"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 2,
+    "at": [
+     255,
+     100,
+     100,
+     50
+    ],
+    "text": {
+     "ko": "같은 조건, 끝까지?",
+     "en": "Same scope, to the end?"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 2,
+    "at": [
+     255,
+     190,
+     100,
+     48
+    ],
+    "text": {
+     "ko": "미검증",
+     "en": "Not verified"
+    },
+    "sub": {
+     "ko": "본 만큼만",
+     "en": "only what was seen"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 3,
+    "at": [
+     390,
+     40,
+     120,
+     50
+    ],
+    "text": {
+     "ko": "발견 있음",
+     "en": "Reported"
+    },
+    "sub": {
+     "ko": "근거를 읽는다",
+     "en": "read evidence"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 4,
+    "at": [
+     390,
+     150,
+     120,
+     50
+    ],
+    "text": {
+     "ko": "이 범위에서 없음",
+     "en": "None in this scope"
+    },
+    "sub": {
+     "ko": "안전 증명 아님",
+     "en": "not proof of safety"
+    },
+    "tone": "ok"
+   }
+  ],
+  "lines": [
+   {
+    "s": 0,
+    "at": [
+     107,
+     125,
+     126,
+     125
+    ]
+   },
+   {
+    "s": 1,
+    "at": [
+     180,
+     153,
+     180,
+     186
+    ],
+    "text": {
+     "ko": "아니오",
+     "en": "no"
+    },
+    "tone": "bad",
+    "dx": 22
+   },
+   {
+    "s": 2,
+    "at": [
+     232,
+     125,
+     251,
+     125
+    ],
+    "text": {
+     "ko": "예",
+     "en": "yes"
+    }
+   },
+   {
+    "s": 2,
+    "at": [
+     305,
+     153,
+     305,
+     186
+    ],
+    "text": {
+     "ko": "아니오",
+     "en": "no"
+    },
+    "tone": "warn",
+    "dx": 22
+   },
+   {
+    "s": 3,
+    "at": [
+     357,
+     115,
+     386,
+     72
+    ],
+    "tone": "bad"
+   },
+   {
+    "s": 4,
+    "at": [
+     357,
+     135,
+     386,
+     168
+    ],
+    "tone": "ok"
+   }
+  ]
+ },
+ "session": {
+  "title": {
+   "ko": "쿠키와 세션, 다른 사이트에서 온 요청",
+   "en": "Cookies, sessions and a request from another site"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "로그인하면 서버가 세션 쿠키를 줍니다.",
+    "en": "After sign-in the server sends a session cookie."
+   },
+   {
+    "ko": "브라우저는 그 서버로 가는 요청마다 쿠키를 붙입니다. 서버는 쿠키로 누구인지 압니다.",
+    "en": "The browser adds the cookie to every request to that server. That is how the server knows who it is."
+   },
+   {
+    "ko": "CSRF: 다른 사이트가 내 브라우저에게 요청을 보내게 하면, 쿠키가 따라붙어 내가 한 것처럼 보입니다.",
+    "en": "CSRF: another site makes my browser send a request. The cookie goes along, so it looks like me."
+   },
+   {
+    "ko": "SameSite는 다른 사이트에서 온 요청에 쿠키를 붙이지 않게 하고, CSRF 토큰은 우리 화면에서 온 요청인지 확인합니다.",
+    "en": "SameSite keeps the cookie off requests from other sites; a CSRF token proves the request came from our own page."
+   },
+   {
+    "ko": "HttpOnly는 스크립트가 쿠키를 읽지 못하게 하고, Secure는 HTTPS로만 보냅니다.",
+    "en": "HttpOnly stops scripts from reading the cookie; Secure sends it over HTTPS only."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     15,
+     40,
+     120,
+     54
+    ],
+    "text": {
+     "ko": "내 브라우저",
+     "en": "My browser"
+    },
+    "sub": "sid=…",
+    "tone": "main"
+   },
+   {
+    "s": 0,
+    "at": [
+     385,
+     40,
+     120,
+     54
+    ],
+    "text": {
+     "ko": "쇼핑몰 서버",
+     "en": "Shop server"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 2,
+    "at": [
+     15,
+     175,
+     120,
+     50
+    ],
+    "text": {
+     "ko": "다른 사이트",
+     "en": "Another site"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 3,
+    "at": [
+     205,
+     120,
+     130,
+     50
+    ],
+    "text": "SameSite",
+    "sub": {
+     "ko": "+ CSRF 토큰",
+     "en": "+ CSRF token"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 4,
+    "at": [
+     205,
+     190,
+     130,
+     46
+    ],
+    "text": "HttpOnly · Secure",
+    "tone": "ok"
+   }
+  ],
+  "lines": [
+   {
+    "s": 0,
+    "at": [
+     381,
+     56,
+     139,
+     56
+    ],
+    "text": "Set-Cookie: sid=…",
+    "tone": "ok",
+    "dy": -2
+   },
+   {
+    "s": 1,
+    "at": [
+     139,
+     80,
+     381,
+     80
+    ],
+    "text": "Cookie: sid=…",
+    "tone": "main",
+    "dy": 20
+   },
+   {
+    "s": 2,
+    "at": [
+     60,
+     172,
+     60,
+     98
+    ],
+    "text": {
+     "ko": "요청 시키기",
+     "en": "triggers"
+    },
+    "tone": "bad",
+    "dx": 42
+   },
+   {
+    "s": 2,
+    "at": [
+     137,
+     92,
+     381,
+     92
+    ],
+    "tone": "bad",
+    "dash": true
+   }
+  ]
+ },
+ "soc": {
+  "title": {
+   "ko": "로그에서 대응까지",
+   "en": "From logs to response"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "서버, 네트워크, 로그인 기록이 생깁니다. 하나하나는 이벤트(Event)입니다.",
+    "en": "Servers, networks and sign-ins write records. Each one is an event."
+   },
+   {
+    "ko": "SIEM이 한곳에 모으고 시간을 맞춥니다.",
+    "en": "A SIEM gathers them and lines up the times."
+   },
+   {
+    "ko": "규칙에 맞으면 경보(Alert)가 됩니다. 경보는 사고가 아니라 확인해 달라는 신호입니다.",
+    "en": "A matching rule makes an alert. An alert is not an incident; it asks someone to look."
+   },
+   {
+    "ko": "사람이 근거를 보고 오탐인지 사고(Incident)인지 정합니다.",
+    "en": "A person reads the evidence and decides: false alarm or incident."
+   },
+   {
+    "ko": "사고면 대응하고, 배운 것으로 규칙을 고칩니다.",
+    "en": "If it is an incident, respond, then improve the rules with what was learned."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     10,
+     20,
+     95,
+     40
+    ],
+    "text": {
+     "ko": "서버 로그",
+     "en": "Server logs"
+    }
+   },
+   {
+    "s": 0,
+    "at": [
+     10,
+     90,
+     95,
+     40
+    ],
+    "text": {
+     "ko": "네트워크",
+     "en": "Network"
+    }
+   },
+   {
+    "s": 0,
+    "at": [
+     10,
+     160,
+     95,
+     40
+    ],
+    "text": {
+     "ko": "로그인",
+     "en": "Sign-ins"
+    }
+   },
+   {
+    "s": 1,
+    "at": [
+     140,
+     80,
+     80,
+     60
+    ],
+    "text": "SIEM",
+    "sub": {
+     "ko": "모으기",
+     "en": "collect"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 2,
+    "at": [
+     250,
+     80,
+     80,
+     60
+    ],
+    "text": {
+     "ko": "경보",
+     "en": "Alert"
+    },
+    "sub": {
+     "ko": "규칙에 맞음",
+     "en": "rule matched"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 3,
+    "at": [
+     360,
+     80,
+     66,
+     60
+    ],
+    "text": {
+     "ko": "사람",
+     "en": "Analyst"
+    },
+    "sub": {
+     "ko": "근거 확인",
+     "en": "evidence"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 4,
+    "at": [
+     445,
+     30,
+     68,
+     48
+    ],
+    "text": {
+     "ko": "대응",
+     "en": "Respond"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 4,
+    "at": [
+     445,
+     145,
+     68,
+     48
+    ],
+    "text": {
+     "ko": "오탐 기록",
+     "en": "False alarm"
+    },
+    "tone": "ok"
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     107,
+     40,
+     137,
+     92
+    ]
+   },
+   {
+    "s": 1,
+    "at": [
+     107,
+     110,
+     136,
+     110
+    ]
+   },
+   {
+    "s": 1,
+    "at": [
+     107,
+     180,
+     137,
+     130
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     222,
+     110,
+     246,
+     110
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     332,
+     110,
+     356,
+     110
+    ]
+   },
+   {
+    "s": 4,
+    "at": [
+     420,
+     78,
+     442,
+     64
+    ],
+    "tone": "bad"
+   },
+   {
+    "s": 4,
+    "at": [
+     420,
+     142,
+     442,
+     160
+    ],
+    "tone": "ok"
+   },
+   {
+    "s": 4,
+    "at": [
+     445,
+     205,
+     290,
+     145
+    ],
+    "text": {
+     "ko": "규칙을 고친다",
+     "en": "improve the rule"
+    },
+    "tone": "ok",
+    "dash": true,
+    "dy": 34
+   }
+  ]
+ },
+ "ir": {
+  "title": {
+   "ko": "사고 대응 순서",
+   "en": "The order of incident response"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "준비: 연락망, 백업, 로그, 권한을 평소에 갖춥니다.",
+    "en": "Preparation: contacts, backups, logs and rights are ready beforehand."
+   },
+   {
+    "ko": "탐지와 분석: 경보가 진짜인지, 어디까지 번졌는지 봅니다. 여기서 증거를 남깁니다.",
+    "en": "Detection and analysis: is it real, and how far has it spread? Keep evidence here."
+   },
+   {
+    "ko": "격리: 번지지 않게 네트워크에서 떼어 냅니다. 전원을 끄면 메모리의 증거가 사라집니다.",
+    "en": "Containment: cut it off the network so it does not spread. Powering off loses what was in memory."
+   },
+   {
+    "ko": "제거: 악성 파일, 훔친 계정, 들어온 구멍을 없앱니다.",
+    "en": "Eradication: remove the malware, the stolen accounts and the way in."
+   },
+   {
+    "ko": "복구: 깨끗한 백업으로 되살리고 정상인지 지켜봅니다.",
+    "en": "Recovery: restore from a clean backup and watch that it stays normal."
+   },
+   {
+    "ko": "사후 정리: 무엇을 배웠는지 적어 준비로 되돌립니다.",
+    "en": "Post-incident: write down what was learned and feed it back into preparation."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     10,
+     30,
+     145,
+     54
+    ],
+    "text": {
+     "ko": "1. 준비",
+     "en": "1. Preparation"
+    },
+    "sub": {
+     "ko": "평소에",
+     "en": "beforehand"
+    },
+    "tone": "main"
+   },
+   {
+    "s": 1,
+    "at": [
+     188,
+     30,
+     145,
+     54
+    ],
+    "text": {
+     "ko": "2. 탐지와 분석",
+     "en": "2. Detect, analyse"
+    },
+    "sub": {
+     "ko": "증거를 남긴다",
+     "en": "keep evidence"
+    },
+    "tone": "warn"
+   },
+   {
+    "s": 2,
+    "at": [
+     366,
+     30,
+     145,
+     54
+    ],
+    "text": {
+     "ko": "3. 격리",
+     "en": "3. Contain"
+    },
+    "sub": {
+     "ko": "끄지 말고 떼어 낸다",
+     "en": "isolate, not power off"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 3,
+    "at": [
+     366,
+     150,
+     145,
+     54
+    ],
+    "text": {
+     "ko": "4. 제거",
+     "en": "4. Eradicate"
+    },
+    "sub": {
+     "ko": "원인까지",
+     "en": "including the cause"
+    },
+    "tone": "bad"
+   },
+   {
+    "s": 4,
+    "at": [
+     188,
+     150,
+     145,
+     54
+    ],
+    "text": {
+     "ko": "5. 복구",
+     "en": "5. Recover"
+    },
+    "sub": {
+     "ko": "깨끗한 백업",
+     "en": "clean backup"
+    },
+    "tone": "ok"
+   },
+   {
+    "s": 5,
+    "at": [
+     10,
+     150,
+     145,
+     54
+    ],
+    "text": {
+     "ko": "6. 사후 정리",
+     "en": "6. Lessons"
+    },
+    "sub": {
+     "ko": "배운 것",
+     "en": "what we learned"
+    },
+    "tone": "ok"
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     157,
+     57,
+     184,
+     57
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     335,
+     57,
+     362,
+     57
+    ]
+   },
+   {
+    "s": 3,
+    "at": [
+     438,
+     87,
+     438,
+     146
+    ]
+   },
+   {
+    "s": 4,
+    "at": [
+     362,
+     177,
+     337,
+     177
+    ]
+   },
+   {
+    "s": 5,
+    "at": [
+     184,
+     177,
+     159,
+     177
+    ]
+   },
+   {
+    "s": 5,
+    "at": [
+     82,
+     147,
+     82,
+     88
+    ],
+    "tone": "ok",
+    "dash": true
+   }
+  ]
+ },
+ "project": {
+  "title": {
+   "ko": "프로젝트 열 걸음",
+   "en": "The ten steps of the project"
+  },
+  "h": 250,
+  "captions": [
+   {
+    "ko": "1~3 계획: 목적과 범위를 정하고, 서버를 파악하고, 도구를 고릅니다.",
+    "en": "1-3 Plan: purpose and scope, find the servers, choose tools."
+   },
+   {
+    "ko": "4~6 진단: 검사하고, 결과를 가려내고, 위험을 평가합니다.",
+    "en": "4-6 Assess: run the checks, sort the results, rate the risk."
+   },
+   {
+    "ko": "7~8 조치: 고치고, 같은 조건으로 다시 검사합니다. 재현되면 되돌아갑니다.",
+    "en": "7-8 Fix: repair, then check again under the same conditions. If it comes back, go back."
+   },
+   {
+    "ko": "9~10 설명: 보고서를 쓰고 발표합니다. 확인하지 못한 것도 적습니다.",
+    "en": "9-10 Explain: write the report and present it, including what was not checked."
+   }
+  ],
+  "boxes": [
+   {
+    "s": 0,
+    "at": [
+     8,
+     30,
+     110,
+     120
+    ],
+    "text": {
+     "ko": "계획",
+     "en": "Plan"
+    },
+    "sub": [
+     {
+      "ko": "1 목적·범위",
+      "en": "1 purpose, scope"
+     },
+     {
+      "ko": "2 자산 파악",
+      "en": "2 assets"
+     },
+     {
+      "ko": "3 도구 선정",
+      "en": "3 tools"
+     }
+    ],
+    "tone": "main"
+   },
+   {
+    "s": 1,
+    "at": [
+     140,
+     30,
+     110,
+     120
+    ],
+    "text": {
+     "ko": "진단",
+     "en": "Assess"
+    },
+    "sub": [
+     {
+      "ko": "4 검사",
+      "en": "4 checks"
+     },
+     {
+      "ko": "5 결과 분석",
+      "en": "5 analysis"
+     },
+     {
+      "ko": "6 위험 평가",
+      "en": "6 risk"
+     }
+    ],
+    "tone": "warn"
+   },
+   {
+    "s": 2,
+    "at": [
+     272,
+     30,
+     110,
+     120
+    ],
+    "text": {
+     "ko": "조치",
+     "en": "Fix"
+    },
+    "sub": [
+     {
+      "ko": "7 고치기",
+      "en": "7 repair"
+     },
+     {
+      "ko": "8 재검증",
+      "en": "8 re-check"
+     }
+    ],
+    "tone": "ok"
+   },
+   {
+    "s": 3,
+    "at": [
+     404,
+     30,
+     110,
+     120
+    ],
+    "text": {
+     "ko": "설명",
+     "en": "Explain"
+    },
+    "sub": [
+     {
+      "ko": "9 보고서",
+      "en": "9 report"
+     },
+     {
+      "ko": "10 발표",
+      "en": "10 talk"
+     }
+    ],
+    "tone": "main"
+   },
+   {
+    "s": 3,
+    "at": [
+     8,
+     190,
+     506,
+     40
+    ],
+    "text": {
+     "ko": "걸음마다 증거를 남긴다",
+     "en": "Every step leaves evidence"
+    },
+    "tone": "calm"
+   }
+  ],
+  "lines": [
+   {
+    "s": 1,
+    "at": [
+     120,
+     90,
+     136,
+     90
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     252,
+     90,
+     268,
+     90
+    ]
+   },
+   {
+    "s": 2,
+    "at": [
+     310,
+     153,
+     205,
+     153
+    ],
+    "text": {
+     "ko": "다시 나타나면",
+     "en": "if it comes back"
+    },
+    "tone": "bad",
+    "dash": true,
+    "dy": 22
+   },
+   {
+    "s": 3,
+    "at": [
+     384,
+     90,
+     400,
+     90
+    ]
+   }
+  ]
+ }
+}

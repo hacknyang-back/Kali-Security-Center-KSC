@@ -1,0 +1,607 @@
+{
+ "why": {
+  "ko": "점검 결과는 대부분 '누가 어느 주소의 어느 포트에 보냈고 무엇이 돌아왔나'입니다. 패킷이 지나는 길을 알면 결과가 왜 그렇게 나왔는지, 어느 장비가 무엇을 볼 수 있는지 설명할 수 있습니다.",
+  "en": "Most results say who sent something to which address and port, and what came back. Knowing the path of a packet explains the result, and which device can see what."
+ },
+ "viz": [
+  "encap",
+  "tcp"
+ ],
+ "viz_more": [
+  "dns"
+ ],
+ "blocks": [
+  {
+   "t": "runs",
+   "h": {
+    "ko": "패킷으로 확인하기",
+    "en": "See it in packets"
+   },
+   "items": [
+    {
+     "run": "04-handshake",
+     "does": {
+      "ko": "저장한 패킷에서 연결을 시작하는 세 개만 골라 보냅니다.",
+      "en": "Picks the three packets that start the connection from a saved capture."
+     },
+     "says": {
+      "ko": "`S`(SYN) → `A··S`(SYN/ACK) → `A`(ACK). 두 번째에서 보낸 쪽 포트가 8080이면 그 포트가 열려 있다는 뜻입니다.",
+      "en": "`S` (SYN), `A··S` (SYN/ACK), `A` (ACK). The second one comes from port 8080: that port is open."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "연결의 시작: 3-Way Handshake",
+      "en": "The start of a connection: 3-way handshake"
+     },
+     "opts": [
+      [
+       "-r",
+       {
+        "ko": "저장한 파일을 읽는다",
+        "en": "read a saved file"
+       }
+      ],
+      [
+       "-Y",
+       {
+        "ko": "이 조건의 패킷만",
+        "en": "only packets that match"
+       }
+      ],
+      [
+       "-T fields -e",
+       {
+        "ko": "고른 값만 보인다",
+        "en": "show only these fields"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "04-arp",
+     "does": {
+      "ko": "이 컴퓨터가 알아낸 이웃의 MAC 주소를 봅니다.",
+      "en": "Shows the MAC addresses this computer has learned."
+     },
+     "says": {
+      "ko": "같은 네트워크에서는 MAC 주소로 보냅니다. 거짓 답을 믿으면 통신이 딴 곳으로 갑니다(ARP 스푸핑).",
+      "en": "Inside one network, delivery uses the MAC address. Believing a false answer sends traffic elsewhere (ARP spoofing)."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "ARP: IP로 MAC 찾기",
+      "en": "ARP: from IP to MAC"
+     }
+    },
+    {
+     "run": "04-route",
+     "does": {
+      "ko": "목적지마다 어디로 보내는지 봅니다.",
+      "en": "Shows where each destination is sent."
+     },
+     "says": {
+      "ko": "`192.0.2.0/24`는 바로 보내고, 나머지는 `default`인 공유기로 보냅니다.",
+      "en": "`192.0.2.0/24` is delivered directly; everything else goes to the `default` router."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "라우팅: 어디로 보낼까",
+      "en": "Routing: where to send it"
+     }
+    },
+    {
+     "run": "04-cidr",
+     "does": {
+      "ko": "주소 범위에 주소가 몇 개인지 셉니다.",
+      "en": "Counts the addresses in a range."
+     },
+     "says": {
+      "ko": "`/24`는 256개, `/28`은 16개, `/32`는 하나입니다. 점검 범위를 적을 때 한 글자가 대상 수를 바꿉니다.",
+      "en": "`/24` is 256, `/28` is 16, `/32` is one. One digit changes how many targets a scope has."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "CIDR: 범위의 크기",
+      "en": "CIDR: how big a range is"
+     }
+    }
+   ],
+   "intro": {
+    "ko": "다른 컴퓨터와 이어지지 않은 네트워크 공간에서 했습니다. 주소는 문서용(192.0.2.0/24)입니다.",
+    "en": "Done in a separate network space not connected to any other computer. The addresses are for documentation (192.0.2.0/24)."
+   }
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "방화벽 규칙 하나로 달라지는 것",
+    "en": "What one firewall rule changes"
+   },
+   "items": [
+    {
+     "run": "04-fw-open",
+     "does": {
+      "ko": "8080 포트에 연결해 보고 까닭을 적습니다.",
+      "en": "Connects to port 8080 and prints the reason."
+     },
+     "says": {
+      "ko": "`syn-ack`가 돌아왔습니다. 열려 있습니다.",
+      "en": "`syn-ack` came back: the port is open."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "규칙 없음",
+      "en": "No rule"
+     },
+     "opts": [
+      [
+       "--reason",
+       {
+        "ko": "왜 그렇게 판단했는지 보인다",
+        "en": "shows why"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "04-fw-drop",
+     "does": {
+      "ko": "방화벽이 8080으로 온 패킷을 버리게 한 뒤 같은 명령을 돌립니다.",
+      "en": "The same command after the firewall drops packets to 8080."
+     },
+     "says": {
+      "ko": "`no-response`: 답이 없습니다. 웹서버는 그대로 켜져 있습니다. `filtered`는 꺼졌다는 뜻이 아닙니다.",
+      "en": "`no-response`. The web server is still running. `filtered` does not mean it is off."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "8080을 버리는 규칙",
+      "en": "A rule that drops 8080"
+     }
+    }
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "층마다 무엇을 보나",
+    "en": "What each layer looks at"
+   },
+   "head": [
+    {
+     "ko": "OSI",
+     "en": "OSI"
+    },
+    {
+     "ko": "TCP/IP",
+     "en": "TCP/IP"
+    },
+    {
+     "ko": "보이는 것",
+     "en": "What is visible"
+    },
+    {
+     "ko": "이 층을 보는 것",
+     "en": "Who looks here"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "7~5 응용·표현·세션",
+      "en": "7-5 application, presentation, session"
+     },
+     {
+      "ko": "응용",
+      "en": "Application"
+     },
+     {
+      "ko": "HTTP 요청, DNS 질문. TLS면 내용은 안 보인다",
+      "en": "HTTP requests, DNS queries; hidden by TLS"
+     },
+     {
+      "ko": "WAF, 프록시, IDS의 일부",
+      "en": "WAF, proxy, partly IDS"
+     }
+    ],
+    [
+     {
+      "ko": "4 전송",
+      "en": "4 transport"
+     },
+     {
+      "ko": "전송",
+      "en": "Transport"
+     },
+     {
+      "ko": "TCP/UDP 포트, 연결 상태",
+      "en": "TCP/UDP ports, connection state"
+     },
+     {
+      "ko": "방화벽, Nmap",
+      "en": "Firewall, Nmap"
+     }
+    ],
+    [
+     {
+      "ko": "3 네트워크",
+      "en": "3 network"
+     },
+     {
+      "ko": "인터넷",
+      "en": "Internet"
+     },
+     {
+      "ko": "IP 주소, TTL",
+      "en": "IP addresses, TTL"
+     },
+     {
+      "ko": "라우터, 방화벽",
+      "en": "Router, firewall"
+     }
+    ],
+    [
+     {
+      "ko": "2~1 데이터링크·물리",
+      "en": "2-1 data link, physical"
+     },
+     {
+      "ko": "네트워크 접근",
+      "en": "Network access"
+     },
+     {
+      "ko": "MAC 주소, VLAN / 신호",
+      "en": "MAC addresses, VLAN / signals"
+     },
+     {
+      "ko": "스위치, 무선 AP",
+      "en": "Switch, access point"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "점검에서 자주 만나는 말",
+    "en": "Words you meet in an assessment"
+   },
+   "head": [
+    {
+     "ko": "말",
+     "en": "Word"
+    },
+    {
+     "ko": "뜻",
+     "en": "Meaning"
+    },
+    {
+     "ko": "점검에서",
+     "en": "In an assessment"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "TCP / UDP",
+      "en": "TCP / UDP"
+     },
+     {
+      "ko": "연결을 맺고 확인하며 보낸다 / 그냥 보낸다",
+      "en": "Connects and confirms / just sends"
+     },
+     {
+      "ko": "UDP는 답이 없어도 열려 있을 수 있어 `open|filtered`로 나온다",
+      "en": "UDP may be open without answering, so you see `open|filtered`"
+     }
+    ],
+    [
+     {
+      "ko": "포트 / 소켓",
+      "en": "Port / socket"
+     },
+     {
+      "ko": "프로그램을 가리키는 번호 / 주소와 포트로 만든 연결의 끝",
+      "en": "A number for a program / one end of a connection, address plus port"
+     },
+     {
+      "ko": "같은 443이라도 연결마다 소켓이 다르다",
+      "en": "Port 443 is one, its sockets are many"
+     }
+    ],
+    [
+     {
+      "ko": "IPv6 이웃 탐색 (NDP)",
+      "en": "IPv6 neighbour discovery (NDP)"
+     },
+     {
+      "ko": "IPv6에서 ARP가 하던 일을 한다",
+      "en": "Does for IPv6 what ARP does for IPv4"
+     },
+     {
+      "ko": "IPv4만 점검하면 IPv6로 열린 길을 놓친다",
+      "en": "Checking only IPv4 misses paths open on IPv6"
+     }
+    ],
+    [
+     {
+      "ko": "DNS",
+      "en": "DNS"
+     },
+     {
+      "ko": "이름을 IP로 바꾼다",
+      "en": "Turns a name into an IP"
+     },
+     {
+      "ko": "이름이 가리키는 IP가 바뀔 수 있다. KSC는 실행 직전에 다시 확인한다",
+      "en": "The IP behind a name can change; KSC checks again right before a run"
+     }
+    ],
+    [
+     {
+      "ko": "NAT",
+      "en": "NAT"
+     },
+     {
+      "ko": "안쪽 주소를 바깥 주소로 바꿔 보낸다",
+      "en": "Rewrites inside addresses to an outside one"
+     },
+     {
+      "ko": "밖에서 보면 여러 대가 한 주소로 보인다. 방화벽을 대신하지 않는다",
+      "en": "From outside, many computers look like one. It does not replace a firewall"
+     }
+    ],
+    [
+     {
+      "ko": "네트워크 분리 (Segmentation)",
+      "en": "Segmentation"
+     },
+     {
+      "ko": "서버, 사무실, 손님용을 나눈다",
+      "en": "Separates servers, office and guests"
+     },
+     {
+      "ko": "하나가 뚫려도 옆으로 번지지 않게 한다",
+      "en": "Keeps one break-in from spreading"
+     }
+    ],
+    [
+     {
+      "ko": "신뢰 경계 (Trust Boundary)",
+      "en": "Trust boundary"
+     },
+     {
+      "ko": "믿는 정도가 달라지는 선",
+      "en": "The line where trust changes"
+     },
+     {
+      "ko": "경계를 넘는 값은 다시 확인한다",
+      "en": "Check everything that crosses it"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "방화벽이 패킷을 처리하는 세 가지 답",
+    "en": "Three answers of a firewall"
+   },
+   "head": [
+    {
+     "ko": "처리",
+     "en": "Action"
+    },
+    {
+     "ko": "보낸 쪽이 보는 것",
+     "en": "What the sender sees"
+    },
+    {
+     "ko": "Nmap",
+     "en": "Nmap"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "허용 (ACCEPT)",
+      "en": "ACCEPT"
+     },
+     {
+      "ko": "서버의 답이 온다",
+      "en": "The server's answer"
+     },
+     {
+      "ko": "`open` 또는 `closed`",
+      "en": "`open` or `closed`"
+     }
+    ],
+    [
+     {
+      "ko": "버림 (DROP)",
+      "en": "DROP"
+     },
+     {
+      "ko": "아무 답도 없다",
+      "en": "Nothing"
+     },
+     {
+      "ko": "`filtered`",
+      "en": "`filtered`"
+     }
+    ],
+    [
+     {
+      "ko": "거절 (REJECT)",
+      "en": "REJECT"
+     },
+     {
+      "ko": "ICMP 오류나 RST가 온다",
+      "en": "An ICMP error or a RST"
+     },
+     {
+      "ko": "ICMP면 `filtered`, RST면 `closed`로 보인다",
+      "en": "`filtered` for ICMP; a RST looks `closed`"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "요즘 방화벽은 연결 상태를 기억합니다(Stateful). 안에서 시작한 연결의 답은 따로 열지 않아도 들어옵니다.",
+    "en": "Modern firewalls remember connections (stateful): replies to a connection started inside come back without an extra rule."
+   }
+  }
+ ],
+ "mistake": {
+  "ko": "`filtered`를 '꺼진 포트'로 읽는 것입니다. 답이 없다는 것만 압니다. 방화벽 뒤에서 서비스가 잘 돌고 있을 수 있고, 다른 위치에서 보면 열려 있을 수 있습니다.",
+  "en": "Reading `filtered` as 'off'. All you know is that nothing answered. The service may be running behind a firewall and may be open from another place."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "SYN을 보냈더니 바로 RST가 돌아왔습니다. 무엇입니까?",
+    "en": "You sent a SYN and a RST came straight back. What is it?"
+   },
+   "choices": [
+    {
+     "ko": "컴퓨터는 켜져 있고 그 포트는 닫혀 있다",
+     "en": "The computer is up and that port is closed"
+    },
+    {
+     "ko": "컴퓨터가 꺼져 있다",
+     "en": "The computer is off"
+    },
+    {
+     "ko": "방화벽이 반드시 있다",
+     "en": "There must be a firewall"
+    }
+   ],
+   "answer": 0,
+   "explain": {
+    "ko": "답을 했으니 켜져 있습니다. 보통은 닫힌 포트의 답입니다. 방화벽이 RST로 거절하도록 정한 때도 똑같이 보입니다.",
+    "en": "It answered, so it is up. This is the normal answer of a closed port. A firewall set to reject with RST looks the same."
+   },
+   "proof": "08-states"
+  },
+  {
+   "q": {
+    "ko": "HTTPS로 온 공격을 IDS가 못 봤습니다. 가장 그럴듯한 까닭은?",
+    "en": "An IDS missed an attack that came over HTTPS. The most likely reason?"
+   },
+   "choices": [
+    {
+     "ko": "IDS는 웹을 볼 수 없다",
+     "en": "An IDS cannot see the web"
+    },
+    {
+     "ko": "내용이 암호화되어 있어 주소와 크기 정도만 보였다",
+     "en": "The content was encrypted; it saw little more than addresses and sizes"
+    },
+    {
+     "ko": "443은 안전한 포트라서",
+     "en": "443 is a safe port"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "암호화는 가운데 있는 장비에게도 내용을 숨깁니다. TLS를 푸는 곳(웹서버, 프록시)의 로그를 함께 봅니다.",
+    "en": "Encryption hides content from devices in between too. Use the logs of the place where TLS ends."
+   }
+  },
+  {
+   "q": {
+    "ko": "점검 범위를 `192.0.2.7/24`로 적으려고 합니다. 허락받은 것은 7번 서버 하나입니다. 어떻게 씁니까?",
+    "en": "You are about to write the scope as `192.0.2.7/24`. Only server 7 was approved. What should it say?"
+   },
+   "choices": [
+    {
+     "ko": "그대로 둔다",
+     "en": "Leave it"
+    },
+    {
+     "ko": "`192.0.2.7/32`",
+     "en": "`192.0.2.7/32`"
+    },
+    {
+     "ko": "`192.0.2.0/16`",
+     "en": "`192.0.2.0/16`"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "`/24`는 256개를 모두 가리킵니다. 하나면 `/32`입니다.",
+    "en": "`/24` covers all 256 addresses. One address is `/32`."
+   },
+   "proof": "04-cidr"
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"3-Way Handshake를 설명하고, 보안 점검과 어떤 관계가 있는지 말해 보세요.\"",
+    "en": "\"Explain the 3-way handshake and how it relates to a scan.\""
+   },
+   "a": {
+    "ko": "클라이언트가 SYN을 보내고, 서버가 SYN/ACK로 답하고, 클라이언트가 ACK를 보내면 연결됩니다. 포트 스캔은 이 두 번째 답을 봅니다. SYN/ACK면 열림, RST면 닫힘, 답이 없으면 필터링됨입니다. `-sS`는 마지막 ACK를 보내지 않아서 연결을 끝까지 맺지 않습니다.",
+    "en": "The client sends SYN, the server answers SYN/ACK, the client sends ACK. A port scan looks at the second step: SYN/ACK is open, RST is closed, no answer is filtered. `-sS` never sends the last ACK, so the connection is not completed."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/traffic",
+   "label": {
+    "ko": "패킷·트래픽",
+    "en": "Packets and traffic"
+   },
+   "what": {
+    "ko": "패킷을 캡처하거나 파일을 올려 봅니다.",
+    "en": "Capture packets or upload a file."
+   }
+  },
+  {
+   "href": "/discovery",
+   "label": {
+    "ko": "네트워크 탐색",
+    "en": "Network discovery"
+   },
+   "what": {
+    "ko": "허락받은 대상에서 열린 포트를 봅니다.",
+    "en": "See open ports on an approved target."
+   }
+  }
+ ],
+ "easy": [
+  "packet"
+ ],
+ "cards": [
+  "port-dns",
+  "port-https",
+  "tool-dig",
+  "concept-tcp-udp",
+  "concept-ip",
+  "concept-packet",
+  "concept-dns",
+  "tool-tshark",
+  "tool-nmap"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "RFC 9293: TCP",
+    "en": "RFC 9293: TCP"
+   },
+   "url": "https://www.rfc-editor.org/rfc/rfc9293",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Nmap: 포트 상태 여섯 가지",
+    "en": "Nmap: the six port states"
+   },
+   "url": "https://nmap.org/book/man-port-scanning-basics.html",
+   "read": "2026-12-31"
+  }
+ ]
+}

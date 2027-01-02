@@ -41,6 +41,7 @@ SHOTS = {
     "ksc-ai-center": ("lab", "/ai", "ko", "dark", None), "ksc-ai-center-light": ("lab", "/ai", "ko", "light", None), "ksc-ai-center-en": ("lab", "/ai", "en", "dark", None),
     "ksc-about": ("lab", "/about", "ko", "dark", None), "ksc-about-light": ("lab", "/about", "ko", "light", None),
     "ksc-assets": ("lab", "/assets", "ko", "dark", None), "ksc-jobs-audit": ("lab", "/jobs", "ko", "dark", None),
+    "ksc-academy": ("lab", "/academy/ch12", "ko", "dark", "[data-pick]"),
     "ksc-learning-center": ("lab", "/learn", "ko", "dark", None), "ksc-tool-discovery": ("lab", "/tools", "ko", "dark", None),
     "ksc-trust": ("lab", "/trust", "ko", "dark", None),
     "ksc-osint": ("lab", "/tools?q=osint", "ko", "light", None), "ksc-evidence-trail": ("lab", "finding:reverified", "ko", "light", "[data-component=evidence-trail]"),

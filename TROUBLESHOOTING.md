@@ -14,3 +14,9 @@
 | `scripts/ui_check.py`: `Cannot find module '/usr/share/nodejs/playwright/cli.js'` | Kali `python3-playwright` 패키지에 node 드라이버가 없음 | `.venv/bin/pip install playwright` 후 `.venv/bin/python scripts/ui_check.py` (브라우저는 시스템 `/usr/bin/chromium`, 다운로드 불필요) |
 | Playwright MCP: `chrome not found` | MCP 플러그인이 Google Chrome 채널 사용 | `scripts/ui_check.py`(시스템 chromium) 사용 |
 | SYN 스캔 선택 불가 | nmap에 cap_net_raw 없음 | docs/USER_ACTIONS.md 참고, 또는 -sT 사용 |
+
+## 교실 자료 백업과 복구
+
+교실 데이터를 복사하기 전에 해당 KSC 인스턴스를 정상 종료합니다. 첨부 근거를 포함한 데이터 디렉터리를 통째로 보관합니다. SQLite의 변경 사항은 WAL 파일에도 있을 수 있으므로 DB 파일만 바꿔 끼우면 백업과 현재 기록이 섞일 수 있습니다.
+
+업데이트가 실패하면 보관본을 새 디렉터리에 풀고 검증한 버전을 그 경로의 `KSC_DATA`로 기동합니다. 기존 사용 폴더는 복구가 확인될 때까지 별도로 보관합니다. 다시 로그인해 대표 작업, 첨부, 학생 보고서를 확인합니다.

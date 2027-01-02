@@ -1,0 +1,1112 @@
+{
+ "warn": {
+  "ko": "내가 직접 만든 실습 환경이나 글로 허락받은 곳에서만 합니다. 회사나 학교 서버를 허락 없이 대상으로 삼지 않습니다.",
+  "en": "Use only a lab you built or one you have written approval for. Never target a company's or school's servers without it."
+ },
+ "why": {
+  "ko": "앞의 18단원을 하나로 잇습니다. 수업에서 만든 서버와 직접 짠 프로그램을 점검하고, 고치고, 다시 확인하고, 설명합니다. 취약점을 몇 개 찾았는지가 아니라 근거가 맞는지로 평가합니다.",
+  "en": "This joins the 18 lessons. You check the servers and the software you built, fix them, check again and explain. You are graded on evidence, not on how many flaws you find."
+ },
+ "viz": [
+  "project",
+  "fix"
+ ],
+ "blocks": [
+  {
+   "t": "table",
+   "h": {
+    "ko": "예시 회사",
+    "en": "The example company"
+   },
+   "head": [
+    {
+     "ko": "대상",
+     "en": "Target"
+    },
+    {
+     "ko": "하는 일",
+     "en": "Role"
+    },
+    {
+     "ko": "볼 단원",
+     "en": "Lessons"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "Linux 서버, 관리용 SSH",
+      "en": "Linux server, SSH for admins"
+     },
+     {
+      "ko": "서비스를 돌린다",
+      "en": "Runs the services"
+     },
+     {
+      "ko": "08, 13",
+      "en": "08, 13"
+     }
+    ],
+    [
+     {
+      "ko": "Docker 웹서비스 (직접 만든 쇼핑몰)",
+      "en": "Web shop in Docker, written by us"
+     },
+     {
+      "ko": "손님이 접속한다",
+      "en": "Used by customers"
+     },
+     {
+      "ko": "10, 12, 15",
+      "en": "10, 12, 15"
+     }
+    ],
+    [
+     {
+      "ko": "MariaDB 서버",
+      "en": "MariaDB server"
+     },
+     {
+      "ko": "주문과 고객 정보",
+      "en": "Orders and customer data"
+     },
+     {
+      "ko": "03, 08",
+      "en": "03, 08"
+     }
+    ],
+    [
+     {
+      "ko": "방화벽",
+      "en": "Firewall"
+     },
+     {
+      "ko": "닿을 수 있는 곳을 정한다",
+      "en": "Decides who reaches what"
+     },
+     {
+      "ko": "04, 08",
+      "en": "04, 08"
+     }
+    ],
+    [
+     {
+      "ko": "Windows Server 또는 AD (선택)",
+      "en": "Windows Server or AD (optional)"
+     },
+     {
+      "ko": "계정 관리",
+      "en": "Accounts"
+     },
+     {
+      "ko": "14",
+      "en": "14"
+     }
+    ],
+    [
+     {
+      "ko": "Kali Linux와 KSC Scout",
+      "en": "Kali Linux and KSC Scout"
+     },
+     {
+      "ko": "점검하는 쪽",
+      "en": "The assessor"
+     },
+     {
+      "ko": "07, 11",
+      "en": "07, 11"
+     }
+    ]
+   ],
+   "intro": {
+    "ko": "지어낸 회사입니다. 서버 수나 주소를 정해 두지 않았습니다. 가진 것이 한 대뿐이면 한 대로 합니다. 컴퓨터가 없으면 12단원의 연습 서버 하나로도 끝까지 할 수 있습니다.",
+    "en": "A made-up company. No number of machines or addresses is fixed; one machine is enough. Without any, the practice server of lesson 12 is enough to finish."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "열 걸음과 남길 것",
+    "en": "Ten steps and what to keep"
+   },
+   "head": [
+    {
+     "ko": "걸음",
+     "en": "Step"
+    },
+    {
+     "ko": "하는 일",
+     "en": "What you do"
+    },
+    {
+     "ko": "남길 것",
+     "en": "What to keep"
+    },
+    {
+     "ko": "KSC에서",
+     "en": "In KSC"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "1. 계획",
+      "en": "1. Plan"
+     },
+     {
+      "ko": "목적, 대상, 제외, 허용된 방법, 승인",
+      "en": "Purpose, targets, exclusions, allowed methods, approval"
+     },
+     {
+      "ko": "점검 계획서와 승인",
+      "en": "Assessment plan and approval"
+     },
+     {
+      "ko": "프로젝트·범위",
+      "en": "Projects and scope"
+     }
+    ],
+    [
+     {
+      "ko": "2. 자산 파악",
+      "en": "2. Assets"
+     },
+     {
+      "ko": "서버, 서비스, 네트워크 그림, 노출",
+      "en": "Servers, services, network map, exposure"
+     },
+     {
+      "ko": "서버 목록, 네트워크 구성도",
+      "en": "Server list, network map"
+     },
+     {
+      "ko": "네트워크 탐색, 자산",
+      "en": "Discovery, assets"
+     }
+    ],
+    [
+     {
+      "ko": "3. 도구 선정",
+      "en": "3. Tools"
+     },
+     {
+      "ko": "질문마다 도구를 고르고 못 보는 것을 적는다",
+      "en": "A tool per question, and its blind spots"
+     },
+     {
+      "ko": "도구 선택표",
+      "en": "Tool table"
+     },
+     {
+      "ko": "도구 센터",
+      "en": "Tool center"
+     }
+    ],
+    [
+     {
+      "ko": "4. 검사",
+      "en": "4. Check"
+     },
+     {
+      "ko": "범위 안에서 실행. 밖의 도구는 결과를 가져온다",
+      "en": "Run inside the scope; import outside results"
+     },
+     {
+      "ko": "실행 기록: 명령, 시각, 원본 출력",
+      "en": "Run record: commands, times, raw output"
+     },
+     {
+      "ko": "진단 화면, 가져오기",
+      "en": "Assessment screens, import"
+     }
+    ],
+    [
+     {
+      "ko": "5. 분석",
+      "en": "5. Analyse"
+     },
+     {
+      "ko": "여섯 가지로 나눈다 (아래 표)",
+      "en": "Sort into six kinds (table below)"
+     },
+     {
+      "ko": "취약점과 오탐의 구분, 근거",
+      "en": "Real or false, with evidence"
+     },
+     {
+      "ko": "취약점 분석",
+      "en": "Vulnerabilities"
+     }
+    ],
+    [
+     {
+      "ko": "6. 위험 평가",
+      "en": "6. Rate risk"
+     },
+     {
+      "ko": "심각도, 중요도, 피해, 있는 보호 조치로 순서를 정한다",
+      "en": "Severity, importance, damage, existing protection"
+     },
+     {
+      "ko": "위험 평가표",
+      "en": "Risk table"
+     },
+     {
+      "ko": "취약점 분석",
+      "en": "Vulnerabilities"
+     }
+    ],
+    [
+     {
+      "ko": "7. 조치",
+      "en": "7. Fix"
+     },
+     {
+      "ko": "관리자가 운영 도구나 승인된 명령으로 고친다. KSC는 바꾸지 않는다",
+      "en": "The administrator fixes it with operations tools. KSC changes nothing"
+     },
+     {
+      "ko": "변경 전후 설정, 되돌리는 법",
+      "en": "Settings before and after, how to undo"
+     },
+     {
+      "ko": "조치 및 재검증",
+      "en": "Fix and re-check"
+     }
+    ],
+    [
+     {
+      "ko": "8. 재검증",
+      "en": "8. Re-check"
+     },
+     {
+      "ko": "같은 조건, 도구 정상, 문제 사라짐, 서비스 정상",
+      "en": "Same conditions, tool finished, problem gone, service works"
+     },
+     {
+      "ko": "진단 전후 비교, 기능 검증 결과",
+      "en": "Before and after, function test"
+     },
+     {
+      "ko": "조치 및 재검증",
+      "en": "Fix and re-check"
+     }
+    ],
+    [
+     {
+      "ko": "9. 보고서",
+      "en": "9. Report"
+     },
+     {
+      "ko": "아래 아홉 가지를 모두 적는다",
+      "en": "All nine parts below"
+     },
+     {
+      "ko": "최종 보고서",
+      "en": "The final report"
+     },
+     {
+      "ko": "보고서",
+      "en": "Reports"
+     }
+    ],
+    [
+     {
+      "ko": "10. 발표",
+      "en": "10. Present"
+     },
+     {
+      "ko": "일곱 질문에 내 말로 답한다",
+      "en": "Answer the seven questions in your own words"
+     },
+     {
+      "ko": "발표 자료",
+      "en": "Slides"
+     },
+     {
+      "ko": "-",
+      "en": "-"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "5걸음: 결과를 여섯 가지로 나누기",
+    "en": "Step 5: six kinds of result"
+   },
+   "head": [
+    {
+     "ko": "나눔",
+     "en": "Kind"
+    },
+    {
+     "ko": "예",
+     "en": "Example"
+    },
+    {
+     "ko": "근거",
+     "en": "Evidence"
+    },
+    {
+     "ko": "할 일",
+     "en": "Do"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "실제 취약점",
+      "en": "Real vulnerability"
+     },
+     {
+      "ko": "주문 번호를 바꾸면 남의 주문이 보인다",
+      "en": "Changing the order number shows someone else's order"
+     },
+     {
+      "ko": "두 계정으로 보낸 요청과 응답",
+      "en": "Requests and answers with two accounts"
+     },
+     {
+      "ko": "고친다",
+      "en": "Fix"
+     }
+    ],
+    [
+     {
+      "ko": "설정 문제",
+      "en": "Configuration"
+     },
+     {
+      "ko": "root로 도는 컨테이너",
+      "en": "A container running as root"
+     },
+     {
+      "ko": "설정 파일과 도구의 규칙 번호",
+      "en": "Settings file and the rule id"
+     },
+     {
+      "ko": "고친다",
+      "en": "Fix"
+     }
+    ],
+    [
+     {
+      "ko": "단순 노출",
+      "en": "Plain exposure"
+     },
+     {
+      "ko": "관리자 PC에서만 닿는 SSH",
+      "en": "SSH reachable only from the admin PC"
+     },
+     {
+      "ko": "방화벽 규칙, 밖에서 본 결과",
+      "en": "Firewall rule and the view from outside"
+     },
+     {
+      "ko": "이유를 적고 둔다",
+      "en": "Write the reason, keep it"
+     }
+    ],
+    [
+     {
+      "ko": "오탐",
+      "en": "False positive"
+     },
+     {
+      "ko": "배너는 옛 판인데 패치가 들어 있다",
+      "en": "Old version in the banner, already patched"
+     },
+     {
+      "ko": "패키지 판과 배포판의 보안 공지",
+      "en": "Package version and the distribution's advisory"
+     },
+     {
+      "ko": "까닭을 적고 닫는다",
+      "en": "Close with the reason"
+     }
+    ],
+    [
+     {
+      "ko": "추가 확인 필요",
+      "en": "Needs a closer look"
+     },
+     {
+      "ko": "EPSS가 높은 CVE인데 그 기능을 쓰는지 모른다",
+      "en": "A CVE with high EPSS, unknown whether that part is used"
+     },
+     {
+      "ko": "아직 없음",
+      "en": "None yet"
+     },
+     {
+      "ko": "누가 언제까지 볼지 정한다",
+      "en": "Set who checks, and by when"
+     }
+    ],
+    [
+     {
+      "ko": "미검증",
+      "en": "Not checked"
+     },
+     {
+      "ko": "Nuclei가 도중에 멈췄다",
+      "en": "Nuclei stopped halfway"
+     },
+     {
+      "ko": "작업 기록의 실패",
+      "en": "The failed job"
+     },
+     {
+      "ko": "다시 하거나 보고서에 적는다",
+      "en": "Run again or write it in the report"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "8걸음: 재검증의 예",
+    "en": "Step 8: an example of a re-check"
+   },
+   "items": [
+    {
+     "run": "12-idor-weak",
+     "does": {
+      "ko": "alice의 로그인으로 2번 주문을 요청합니다.",
+      "en": "Requests order 2 with alice's sign-in."
+     },
+     "says": {
+      "ko": "bob의 주문이 나옵니다. 스캐너가 아니라 사람이 두 계정으로 찾았습니다.",
+      "en": "It returns bob's order. A person found it with two accounts, not a scanner."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "고치기 전: 우리가 만든 코드",
+      "en": "Before: our own code"
+     }
+    },
+    {
+     "run": "12-idor-fixed",
+     "does": {
+      "ko": "같은 명령을 고친 쪽에 보냅니다.",
+      "en": "The same command to the fixed half."
+     },
+     "says": {
+      "ko": "남의 주문은 나오지 않습니다.",
+      "en": "The other person's order is no longer returned."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "고친 뒤: 같은 요청",
+      "en": "After: the same request"
+     }
+    },
+    {
+     "run": "05-own",
+     "does": {
+      "ko": "alice가 자기 주문을 요청합니다.",
+      "en": "alice requests her own order."
+     },
+     "says": {
+      "ko": "자기 주문은 그대로 보입니다. 이것까지 봐야 해결입니다.",
+      "en": "Her own order still works. Only with this is it solved."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "정상 기능도 확인",
+      "en": "And the normal function"
+     }
+    }
+   ],
+   "intro": {
+    "ko": "12단원의 연습 서버에서 실제로 돌린 결과입니다. 세 번째가 빠지면 '다 막아서 안 보이는 것'과 구분할 수 없습니다.",
+    "en": "Real results from the practice server of lesson 12. Without the third you cannot tell a fix from a service that blocks everyone."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "평가 기준 100점",
+    "en": "Grading: 100 points"
+   },
+   "head": [
+    {
+     "ko": "항목",
+     "en": "Item"
+    },
+    {
+     "ko": "점수",
+     "en": "Points"
+    },
+    {
+     "ko": "높은 점수를 받는 모습",
+     "en": "What earns a high mark"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "점검 계획과 승인 범위",
+      "en": "Plan and approved scope"
+     },
+     {
+      "ko": "10",
+      "en": "10"
+     },
+     {
+      "ko": "제외한 것과 그 이유까지 적었다",
+      "en": "Exclusions with reasons"
+     }
+    ],
+    [
+     {
+      "ko": "자산 및 서비스 분석",
+      "en": "Assets and services"
+     },
+     {
+      "ko": "10",
+      "en": "10"
+     },
+     {
+      "ko": "서비스마다 왜 열려 있는지 안다",
+      "en": "Knows why each service is open"
+     }
+    ],
+    [
+     {
+      "ko": "검사 방법 선정",
+      "en": "Choice of method"
+     },
+     {
+      "ko": "15",
+      "en": "15"
+     },
+     {
+      "ko": "도구가 못 보는 것을 함께 적었다",
+      "en": "States what each tool cannot see"
+     }
+    ],
+    [
+     {
+      "ko": "발견 사항의 정확성",
+      "en": "Accuracy of findings"
+     },
+     {
+      "ko": "20",
+      "en": "20"
+     },
+     {
+      "ko": "오탐과 미검증을 숨기지 않았다",
+      "en": "Shows false positives and unchecked items"
+     }
+    ],
+    [
+     {
+      "ko": "근거와 증거의 신뢰성",
+      "en": "Reliability of evidence"
+     },
+     {
+      "ko": "15",
+      "en": "15"
+     },
+     {
+      "ko": "다른 사람이 같은 명령으로 같은 결과를 얻는다",
+      "en": "Someone else gets the same result"
+     }
+    ],
+    [
+     {
+      "ko": "보안 조치 및 재검증",
+      "en": "Fix and re-check"
+     },
+     {
+      "ko": "20",
+      "en": "20"
+     },
+     {
+      "ko": "같은 조건으로 다시 보고 서비스도 확인했다",
+      "en": "Same conditions, service checked"
+     }
+    ],
+    [
+     {
+      "ko": "보고서와 설명 능력",
+      "en": "Report and explanation"
+     },
+     {
+      "ko": "10",
+      "en": "10"
+     },
+     {
+      "ko": "보안을 모르는 사람도 무엇을 할지 안다",
+      "en": "A non-expert knows what to do next"
+     }
+    ],
+    [
+     {
+      "ko": "합계",
+      "en": "Total"
+     },
+     {
+      "ko": "100",
+      "en": "100"
+     },
+     {
+      "ko": "발견 개수와 공격 성공 횟수는 점수가 아니다",
+      "en": "The number of findings or successful attacks does not count"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "list",
+   "fold": true,
+   "h": {
+    "ko": "9걸음: 보고서에 들어갈 아홉 가지",
+    "en": "Step 9: nine parts of the report"
+   },
+   "items": [
+    {
+     "ko": "점검 목적",
+     "en": "Purpose"
+    },
+    {
+     "ko": "점검 대상 및 범위",
+     "en": "Targets and scope"
+    },
+    {
+     "ko": "검사 방법과 도구 (판까지)",
+     "en": "Methods and tools, with versions"
+    },
+    {
+     "ko": "실제 검사 결과",
+     "en": "Actual results"
+    },
+    {
+     "ko": "발견 사항과 근거",
+     "en": "Findings with evidence"
+    },
+    {
+     "ko": "위험 평가",
+     "en": "Risk assessment"
+    },
+    {
+     "ko": "개선 내역",
+     "en": "What was fixed"
+    },
+    {
+     "ko": "재검증 결과",
+     "en": "Re-check results"
+    },
+    {
+     "ko": "미검증 항목과 알려진 한계",
+     "en": "What was not checked, and known limits"
+    }
+   ]
+  },
+  {
+   "t": "list",
+   "fold": true,
+   "h": {
+    "ko": "10걸음: 발표에서 답할 일곱 질문",
+    "en": "Step 10: seven questions to answer"
+   },
+   "items": [
+    {
+     "ko": "무엇을 검사했는가?",
+     "en": "What did you check?"
+    },
+    {
+     "ko": "왜 해당 도구를 사용했는가?",
+     "en": "Why these tools?"
+    },
+    {
+     "ko": "무엇이 실제 보안 문제인가?",
+     "en": "What is a real problem?"
+    },
+    {
+     "ko": "어떤 증거로 판단했는가?",
+     "en": "On what evidence?"
+    },
+    {
+     "ko": "어떻게 수정했는가?",
+     "en": "How was it fixed?"
+    },
+    {
+     "ko": "해결 여부를 어떻게 검증했는가?",
+     "en": "How did you verify it?"
+    },
+    {
+     "ko": "아직 확인하지 못한 것은 무엇인가?",
+     "en": "What is still unchecked?"
+    }
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "증거표: 발견 하나에 한 줄",
+    "en": "Evidence table: one line per finding"
+   },
+   "head": [
+    {
+     "ko": "칸",
+     "en": "Column"
+    },
+    {
+     "ko": "예",
+     "en": "Example"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "번호와 제목",
+      "en": "Number and title"
+     },
+     {
+      "ko": "F-03 남의 주문 조회 (CWE-639)",
+      "en": "F-03 Other users' orders readable (CWE-639)"
+     }
+    ],
+    [
+     {
+      "ko": "대상과 본 위치",
+      "en": "Target and viewpoint"
+     },
+     {
+      "ko": "쇼핑몰 `/order`, 같은 네트워크에서",
+      "en": "Shop `/order`, from the same network"
+     }
+    ],
+    [
+     {
+      "ko": "명령과 시각",
+      "en": "Command and time"
+     },
+     {
+      "ko": "`curl -b sid=… '/order?id=2'`, 2026-12-31 10:20 KST",
+      "en": "`curl -b sid=… '/order?id=2'`, 2026-12-31 10:20 KST"
+     }
+    ],
+    [
+     {
+      "ko": "원본 출력과 해시",
+      "en": "Raw output and hash"
+     },
+     {
+      "ko": "`F-03-before.txt`, SHA-256",
+      "en": "`F-03-before.txt`, SHA-256"
+     }
+    ],
+    [
+     {
+      "ko": "판단",
+      "en": "Decision"
+     },
+     {
+      "ko": "실제 취약점. alice가 bob의 주문을 봤다",
+      "en": "Real vulnerability: alice saw bob's order"
+     }
+    ],
+    [
+     {
+      "ko": "아직 모르는 것",
+      "en": "Still unknown"
+     },
+     {
+      "ko": "전에 누가 이용했는지는 로그가 없어 모름",
+      "en": "Whether it was used before: no logs"
+     }
+    ],
+    [
+     {
+      "ko": "조치와 재검증",
+      "en": "Fix and re-check"
+     },
+     {
+      "ko": "소유자 확인 추가. 같은 요청 404, 본인 주문 200",
+      "en": "Owner check added. Same request 404, own order 200"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "HackNyang 제품과 보안의 흐름",
+    "en": "HackNyang products in the flow of security"
+   },
+   "head": [
+    {
+     "ko": "흐름",
+     "en": "Flow"
+    },
+    {
+     "ko": "제품과 하는 일",
+     "en": "Product and role"
+    },
+    {
+     "ko": "NIST CSF 2.0",
+     "en": "NIST CSF 2.0"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "인프라를 만들고 관리한다",
+      "en": "Build and run"
+     },
+     {
+      "ko": "LAC Prompt (Linux), DAC Dock (Docker), DBOC Maestro (데이터베이스), KAC Cube (Kubernetes)",
+      "en": "LAC Prompt (Linux), DAC Dock (Docker), DBOC Maestro (databases), KAC Cube (Kubernetes)"
+     },
+     {
+      "ko": "Protect",
+      "en": "Protect"
+     }
+    ],
+    [
+     {
+      "ko": "닿을 수 있는 곳을 정한다",
+      "en": "Control access"
+     },
+     {
+      "ko": "FAC Aegis (방화벽과 접근 통제)",
+      "en": "FAC Aegis (firewall and access control)"
+     },
+     {
+      "ko": "Protect",
+      "en": "Protect"
+     }
+    ],
+    [
+     {
+      "ko": "점검하고 위험을 찾는다",
+      "en": "Assess"
+     },
+     {
+      "ko": "KSC Scout (보안 진단과 위험 평가)",
+      "en": "KSC Scout (assessment and risk)"
+     },
+     {
+      "ko": "Identify",
+      "en": "Identify"
+     }
+    ],
+    [
+     {
+      "ko": "관리자가 고치고 KSC로 다시 확인한다",
+      "en": "Fix, then check again"
+     },
+     {
+      "ko": "위의 운영 제품, 그다음 KSC Scout",
+      "en": "The products above, then KSC Scout"
+     },
+     {
+      "ko": "Protect, Identify",
+      "en": "Protect, Identify"
+     }
+    ],
+    [
+     {
+      "ko": "계속 지켜보고 대응한다",
+      "en": "Watch and respond"
+     },
+     {
+      "ko": "SOC Nexus (SIEM, SOAR, AI 관제)",
+      "en": "SOC Nexus (SIEM, SOAR, AI monitoring)"
+     },
+     {
+      "ko": "Detect, Respond, Recover",
+      "en": "Detect, Respond, Recover"
+     }
+    ],
+    [
+     {
+      "ko": "증거를 분석한다",
+      "en": "Analyse evidence"
+     },
+     {
+      "ko": "DFC Loupe (디지털 증거), MFC Sentinel (모바일)",
+      "en": "DFC Loupe (digital evidence), MFC Sentinel (mobile)"
+     },
+     {
+      "ko": "Respond",
+      "en": "Respond"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "책임과 규칙을 정하는 Govern은 제품이 아니라 사람과 조직의 일입니다. KSC가 다른 제품에 명령을 보내거나 서버를 고치지는 않습니다.",
+    "en": "Govern, setting responsibility and rules, is done by people, not a product. KSC does not command the other products or change servers."
+   }
+  }
+ ],
+ "mistake": {
+  "ko": "발견을 많이 적으려고 스캐너 결과를 그대로 붙이는 것입니다. 오탐이 섞인 50개보다 근거가 있는 5개가 낫습니다. 못 본 것을 적는 것도 점수입니다.",
+  "en": "Pasting scanner output to have many findings. Five with evidence beat fifty with false alarms. Writing down what you did not check also earns points."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "발견을 고친 뒤 재검증하려는데, 그사이 서버의 주소가 바뀌었고 검사 도구도 새 판입니다. 결과는 0건입니다. '해결'입니까?",
+    "en": "You re-check after a fix. The server's address has changed and the tool is a new version. The result is 0. Solved?"
+   },
+   "choices": [
+    {
+     "ko": "해결이다",
+     "en": "Solved"
+    },
+    {
+     "ko": "조건이 달라졌으니 원래 문제를 같은 요청으로 다시 확인한다",
+     "en": "Conditions changed: repeat the original request itself"
+    },
+    {
+     "ko": "검사를 안 한 것으로 친다",
+     "en": "Treat it as never checked"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "0건의 까닭이 고친 것인지 달라진 조건인지 모릅니다. 처음의 요청을 새 주소에 보내고 정상 기능도 봅니다.",
+    "en": "You cannot tell whether the fix or the new conditions caused the 0. Send the first request to the new address and check the normal function."
+   },
+   "proof": "12-idor-fixed"
+  },
+  {
+   "q": {
+    "ko": "친구가 '우리 회사 서버도 해 줘. 내가 허락할게'라고 합니다. 친구는 영업팀 직원입니다.",
+    "en": "A friend in sales says: 'Test our company's server too. I give you permission.'"
+   },
+   "choices": [
+    {
+     "ko": "허락받았으니 한다",
+     "en": "Permission given, go ahead"
+    },
+    {
+     "ko": "하지 않는다. 서버를 책임지는 사람의 글로 된 승인이 필요하다",
+     "en": "Do not. It needs written approval from whoever is responsible"
+    },
+    {
+     "ko": "밤에만 한다",
+     "en": "Only at night"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "허락할 권한이 있는 사람이어야 합니다. 범위와 기간도 적혀 있어야 합니다.",
+    "en": "The approver must have the authority, with scope and dates in writing."
+   },
+   "proof": "07-out"
+  },
+  {
+   "q": {
+    "ko": "시간이 모자라 데이터베이스 서버를 못 봤습니다. 보고서에 어떻게 씁니까?",
+    "en": "You ran out of time and did not check the database server. What do you write?"
+   },
+   "choices": [
+    {
+     "ko": "쓰지 않는다",
+     "en": "Nothing"
+    },
+    {
+     "ko": "'이상 없음'",
+     "en": "'No problems'"
+    },
+    {
+     "ko": "'확인하지 않음'과 까닭, 다음에 볼 계획",
+     "en": "'Not checked', why, and the plan"
+    }
+   ],
+   "answer": 2,
+   "explain": {
+    "ko": "읽는 사람이 안전하다고 잘못 알면 아무것도 안 쓴 것보다 나쁩니다.",
+    "en": "A reader who wrongly believes it is safe is worse off than with no report."
+   }
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"직접 해 본 보안 점검을 3분 안에 설명해 보세요.\"",
+    "en": "\"Describe a security assessment you did, in three minutes.\""
+   },
+   "a": {
+    "ko": "목적과 범위 한 문장, 가장 중요한 발견 하나와 근거, 고친 방법과 재검증, 못 본 것 순서로 말합니다. 예: 제가 만든 쇼핑몰과 서버를 점검했습니다. 가장 중요한 것은 로그인한 사용자가 남의 주문을 볼 수 있던 것입니다. 두 계정으로 확인했고, 서버가 주문의 주인을 확인하게 고친 뒤 같은 요청이 404가 되고 본인 주문은 200인 것을 봤습니다. 부하를 주는 시험과 AD는 하지 않았습니다.",
+    "en": "One sentence on purpose and scope, the most important finding with evidence, the fix and re-check, then what was not covered. For example: I assessed a web shop and server I built. The key finding was that a signed-in user could read others' orders. I confirmed it with two accounts, made the server check the owner, and saw 404 for the same request and 200 for the user's own order. Load tests and AD were not covered."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/projects",
+   "label": {
+    "ko": "프로젝트·범위",
+    "en": "Projects and scope"
+   },
+   "what": {
+    "ko": "프로젝트를 만들고 범위를 적습니다.",
+    "en": "Create a project and write its scope."
+   }
+  },
+  {
+   "href": "/remediation",
+   "label": {
+    "ko": "조치 및 재검증",
+    "en": "Fix and re-check"
+   },
+   "what": {
+    "ko": "고친 뒤 같은 조건으로 다시 확인합니다.",
+    "en": "Check again under the same conditions."
+   }
+  },
+  {
+   "href": "/reports",
+   "label": {
+    "ko": "보고서",
+    "en": "Reports"
+   },
+   "what": {
+    "ko": "보고서를 만듭니다.",
+    "en": "Create the report."
+   }
+  }
+ ],
+ "cards": [
+  "concept-hardening",
+  "tool-c-grade"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "NIST SP 800-115: 계획, 실행, 사후",
+    "en": "NIST SP 800-115"
+   },
+   "url": "https://csrc.nist.gov/pubs/sp/800/115/final",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "NIST CSF 2.0",
+    "en": "NIST CSF 2.0"
+   },
+   "url": "https://www.nist.gov/cyberframework",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP WSTG",
+    "en": "OWASP WSTG"
+   },
+   "url": "https://owasp.org/www-project-web-security-testing-guide/",
+   "read": "2026-12-31"
+  }
+ ]
+}

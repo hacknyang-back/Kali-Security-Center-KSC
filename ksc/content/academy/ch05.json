@@ -1,0 +1,688 @@
+{
+ "why": {
+  "ko": "로그인은 '누구인가'를 확인하고, 접근 통제는 '이것을 해도 되는가'를 확인합니다. 둘을 하나로 생각하면, 로그인한 사람이 남의 자료를 보는 문제가 생깁니다. OWASP Top 10:2025의 첫 번째가 이 접근 통제 실패입니다.",
+  "en": "Signing in checks who you are; access control checks whether you may do this. Treat them as one and signed-in users can read other people's data. That failure is number one in the OWASP Top 10:2025."
+ },
+ "viz": [
+  "authflow",
+  "rbac"
+ ],
+ "blocks": [
+  {
+   "t": "runs",
+   "h": {
+    "ko": "같은 서버, 네 가지 요청",
+    "en": "One system, different answers"
+   },
+   "items": [
+    {
+     "run": "05-nologin",
+     "does": {
+      "ko": "로그인 표(쿠키) 없이 1번 주문을 엽니다.",
+      "en": "Opens order 1 without a session cookie."
+     },
+     "says": {
+      "ko": "401: 누구인지 모르니 먼저 로그인하라는 뜻입니다. 인증이 없습니다.",
+      "en": "401: we do not know you, sign in first. Authentication is missing."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "로그인 안 함",
+      "en": "Not signed in"
+     }
+    },
+    {
+     "run": "05-own",
+     "does": {
+      "ko": "alice의 쿠키로 1번 주문을 엽니다.",
+      "en": "Opens order 1 with alice's cookie."
+     },
+     "says": {
+      "ko": "누구인지 알고, 본인 것이라 보여 줍니다.",
+      "en": "Known user, own order: shown."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "alice가 자기 주문을 봄",
+      "en": "alice opens her own order"
+     }
+    },
+    {
+     "run": "05-other",
+     "does": {
+      "ko": "같은 쿠키로 2번 주문을 엽니다.",
+      "en": "Opens order 2 with the same cookie."
+     },
+     "says": {
+      "ko": "로그인은 됐지만 권한이 없어 거부합니다. 403 대신 404로 답해 주문이 있다는 것도 숨깁니다.",
+      "en": "Signed in but not allowed. It answers 404 instead of 403, so it does not even reveal that the order exists."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "alice가 bob의 주문을 봄",
+      "en": "alice opens bob's order"
+     }
+    },
+    {
+     "run": "05-dac-denied",
+     "does": {
+      "ko": "일반 사용자로 비밀번호 해시 파일을 열어 봅니다.",
+      "en": "An ordinary user tries to open the password hash file."
+     },
+     "says": {
+      "ko": "리눅스는 이 사용자가 누구인지 이미 압니다. 그래도 파일 권한이 막습니다. 막히는 것이 정상입니다.",
+      "en": "Linux already knows who this is. The file permission still refuses, which is correct."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "리눅스에서 권한 없는 파일",
+      "en": "A file without permission on Linux"
+     }
+    }
+   ],
+   "intro": {
+    "ko": "주문은 127.0.0.1의 연습 서버에서, 파일은 이 칼리 VM에서 했습니다.",
+    "en": "Orders come from the practice server on 127.0.0.1, the file from this Kali VM."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "네 단계를 나눠 말하기",
+    "en": "Four steps, kept apart"
+   },
+   "head": [
+    {
+     "ko": "단계",
+     "en": "Step"
+    },
+    {
+     "ko": "묻는 것",
+     "en": "Question"
+    },
+    {
+     "ko": "실패하면",
+     "en": "When it fails"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "식별 (Identification)",
+      "en": "Identification"
+     },
+     {
+      "ko": "누구라고 말하나?",
+      "en": "Who do you say you are?"
+     },
+     {
+      "ko": "없는 계정",
+      "en": "Unknown account"
+     }
+    ],
+    [
+     {
+      "ko": "인증 (Authentication)",
+      "en": "Authentication"
+     },
+     {
+      "ko": "정말 그 사람인가?",
+      "en": "Is it really you?"
+     },
+     {
+      "ko": "401, 로그인 실패",
+      "en": "401, sign-in failed"
+     }
+    ],
+    [
+     {
+      "ko": "인가 (Authorization)",
+      "en": "Authorization"
+     },
+     {
+      "ko": "이것을 해도 되나?",
+      "en": "May you do this?"
+     },
+     {
+      "ko": "403, 권한 없음",
+      "en": "403, not allowed"
+     }
+    ],
+    [
+     {
+      "ko": "책임 추적 (Accounting)",
+      "en": "Accounting"
+     },
+     {
+      "ko": "무엇을 했나?",
+      "en": "What did you do?"
+     },
+     {
+      "ko": "로그가 없어 나중에 모른다",
+      "en": "No log, so nobody knows later"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "접근 통제 모델 네 가지",
+    "en": "Four access control models"
+   },
+   "head": [
+    {
+     "ko": "모델",
+     "en": "Model"
+    },
+    {
+     "ko": "누가 정하나",
+     "en": "Who decides"
+    },
+    {
+     "ko": "예",
+     "en": "Example"
+    },
+    {
+     "ko": "맞는 곳",
+     "en": "Fits"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "DAC (임의적)",
+      "en": "DAC (discretionary)"
+     },
+     {
+      "ko": "자료의 주인",
+      "en": "The owner of the data"
+     },
+     {
+      "ko": "리눅스 `chmod`, 공유 폴더",
+      "en": "Linux `chmod`, shared folders"
+     },
+     {
+      "ko": "작은 팀",
+      "en": "Small teams"
+     }
+    ],
+    [
+     {
+      "ko": "MAC (강제적)",
+      "en": "MAC (mandatory)"
+     },
+     {
+      "ko": "시스템의 규칙. 주인도 못 바꾼다",
+      "en": "System rules; even the owner cannot change them"
+     },
+     {
+      "ko": "SELinux, AppArmor, 군의 등급",
+      "en": "SELinux, AppArmor, military levels"
+     },
+     {
+      "ko": "정보 등급이 엄격한 곳",
+      "en": "Strict classification"
+     }
+    ],
+    [
+     {
+      "ko": "RBAC (역할)",
+      "en": "RBAC (role-based)"
+     },
+     {
+      "ko": "관리자가 역할에 권한을 준다",
+      "en": "An admin gives rights to roles"
+     },
+     {
+      "ko": "AD 그룹, AWS IAM 역할",
+      "en": "AD groups, AWS IAM roles"
+     },
+     {
+      "ko": "업무가 정해진 회사",
+      "en": "Companies with fixed duties"
+     }
+    ],
+    [
+     {
+      "ko": "ABAC (속성)",
+      "en": "ABAC (attribute-based)"
+     },
+     {
+      "ko": "조건을 보는 정책",
+      "en": "A policy with conditions"
+     },
+     {
+      "ko": "근무 시간에, 회사 기기로, 본인 자료만",
+      "en": "Working hours, company device, own data"
+     },
+     {
+      "ko": "조건이 많은 서비스",
+      "en": "Services with many conditions"
+     }
+    ]
+   ],
+   "note": {
+    "ko": "여기의 DAC는 접근 통제 모델 이름입니다. HackNyang의 제품 DAC와 이름만 같습니다.",
+    "en": "DAC here is an access control model. The HackNyang product called DAC only shares the letters."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "로그인 방법 견주기",
+    "en": "Ways to sign in"
+   },
+   "head": [
+    {
+     "ko": "방법",
+     "en": "Method"
+    },
+    {
+     "ko": "원리",
+     "en": "How it works"
+    },
+    {
+     "ko": "약한 곳",
+     "en": "Weak point"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "비밀번호",
+      "en": "Password"
+     },
+     {
+      "ko": "아는 것 하나",
+      "en": "One thing you know"
+     },
+     {
+      "ko": "다시 쓰고, 속아서 알려 준다",
+      "en": "Reused, or given away to a fake page"
+     }
+    ],
+    [
+     {
+      "ko": "MFA",
+      "en": "MFA"
+     },
+     {
+      "ko": "아는 것 + 가진 것 또는 몸",
+      "en": "Know + have or are"
+     },
+     {
+      "ko": "문자와 6자리 숫자는 가짜 화면에 입력하게 속일 수 있다",
+      "en": "Text codes can still be typed into a fake page"
+     }
+    ],
+    [
+     {
+      "ko": "패스키 (Passwordless)",
+      "en": "Passkey (passwordless)"
+     },
+     {
+      "ko": "기기 안의 개인키로 서명한다. 사이트 주소까지 확인한다",
+      "en": "The device signs with a private key and checks the site's address"
+     },
+     {
+      "ko": "기기를 잃었을 때 되찾는 방법",
+      "en": "Recovery after losing the device"
+     }
+    ],
+    [
+     {
+      "ko": "SSO",
+      "en": "SSO"
+     },
+     {
+      "ko": "한 번 로그인해 여러 서비스를 쓴다",
+      "en": "One sign-in for many services"
+     },
+     {
+      "ko": "그 계정 하나가 뚫리면 다 열린다. MFA가 꼭 있어야 한다",
+      "en": "One stolen account opens everything; MFA is a must"
+     }
+    ],
+    [
+     {
+      "ko": "LDAP",
+      "en": "LDAP"
+     },
+     {
+      "ko": "사용자 목록을 묻고 확인하는 통신 규칙",
+      "en": "A protocol to look up and check users"
+     },
+     {
+      "ko": "암호화하지 않으면 비밀번호가 보인다. LDAPS를 쓴다",
+      "en": "Without encryption the password is visible; use LDAPS"
+     }
+    ],
+    [
+     {
+      "ko": "Kerberos",
+      "en": "Kerberos"
+     },
+     {
+      "ko": "한 번 확인한 뒤 표(Ticket)로 여러 서버를 쓴다",
+      "en": "Checks once, then tickets open many servers"
+     },
+     {
+      "ko": "약한 서비스 계정 비밀번호(14단원)",
+      "en": "Weak service account passwords (lesson 14)"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "NIST SP 800-63B-4: 비밀번호만 쓰면 15자 이상, MFA와 함께면 8자 이상. 특수문자를 강제하지 않고, 유출된 근거가 없으면 주기적으로 바꾸게 하지 않습니다.",
+    "en": "NIST SP 800-63B-4: at least 15 characters when a password is used alone, 8 with MFA. No forced symbols, and no periodic changes without evidence of a leak."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "로그인한 뒤의 상태: 세션과 토큰",
+    "en": "After sign-in: session and token"
+   },
+   "head": [
+    {
+     "ko": "방법",
+     "en": "Method"
+    },
+    {
+     "ko": "상태를 어디에 두나",
+     "en": "Where the state is"
+    },
+    {
+     "ko": "끊으려면",
+     "en": "To revoke"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "세션 (Session)",
+      "en": "Session"
+     },
+     {
+      "ko": "서버가 기억하고 번호만 쿠키로 준다",
+      "en": "The server remembers; the cookie holds only an id"
+     },
+     {
+      "ko": "서버에서 지우면 바로 끊긴다",
+      "en": "Delete it on the server: works at once"
+     }
+    ],
+    [
+     {
+      "ko": "토큰 (예: JWT)",
+      "en": "Token (e.g. JWT)"
+     },
+     {
+      "ko": "서명된 내용을 사용자가 들고 다닌다",
+      "en": "The user carries signed content"
+     },
+     {
+      "ko": "끝나는 시각까지 살아 있다. 짧게 정하고 취소 목록을 둔다",
+      "en": "Lives until it expires; keep it short and have a revocation list"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "같은 원칙, 세 가지 환경",
+    "en": "One principle, three environments"
+   },
+   "head": [
+    {
+     "ko": "원칙",
+     "en": "Principle"
+    },
+    {
+     "ko": "Linux",
+     "en": "Linux"
+    },
+    {
+     "ko": "Windows AD",
+     "en": "Windows AD"
+    },
+    {
+     "ko": "AWS IAM",
+     "en": "AWS IAM"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "역할로 주기",
+      "en": "Give rights to roles"
+     },
+     {
+      "ko": "그룹 (`usermod -aG`)",
+      "en": "Groups (`usermod -aG`)"
+     },
+     {
+      "ko": "보안 그룹",
+      "en": "Security groups"
+     },
+     {
+      "ko": "IAM 역할",
+      "en": "IAM roles"
+     }
+    ],
+    [
+     {
+      "ko": "최소 권한",
+      "en": "Least privilege"
+     },
+     {
+      "ko": "`sudo`에 필요한 명령만",
+      "en": "Only needed commands in `sudo`"
+     },
+     {
+      "ko": "Domain Admins는 꼭 필요한 몇 명만",
+      "en": "Only a few in Domain Admins"
+     },
+     {
+      "ko": "`Action: *` 대신 필요한 동작만",
+      "en": "Named actions instead of `Action: *`"
+     }
+    ],
+    [
+     {
+      "ko": "직무 분리",
+      "en": "Separation of duties"
+     },
+     {
+      "ko": "배포하는 사람과 승인하는 사람을 나눈다",
+      "en": "Different people deploy and approve"
+     },
+     {
+      "ko": "일상 계정과 관리 계정을 나눈다",
+      "en": "Separate daily and admin accounts"
+     },
+     {
+      "ko": "로그는 다른 계정에 둔다",
+      "en": "Keep logs in another account"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "IAM(Identity and Access Management)은 계정을 만들고, 권한을 주고, 거두는 일 전체를 말합니다.",
+    "en": "IAM (identity and access management) is the whole cycle of creating accounts, giving rights and taking them back."
+   }
+  }
+ ],
+ "mistake": {
+  "ko": "화면에서 메뉴를 숨긴 것으로 권한을 막았다고 보는 것입니다. 주소를 직접 치면 열립니다. 권한은 서버가 요청마다 확인해야 합니다.",
+  "en": "Believing that hiding a menu protects it. Anyone can type the address. The server must check rights on every request."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "퇴사한 직원의 계정은 지웠는데, 어제 그 사람이 받은 토큰으로 접속이 됐습니다. 까닭은?",
+    "en": "A former employee's account was deleted, yet a token from yesterday still worked. Why?"
+   },
+   "choices": [
+    {
+     "ko": "비밀번호가 약해서",
+     "en": "The password was weak"
+    },
+    {
+     "ko": "토큰이 끝나는 시각까지 살아 있고 취소하지 않아서",
+     "en": "The token lives until it expires and was not revoked"
+    },
+    {
+     "ko": "인증이 두 번 필요해서",
+     "en": "It needs two sign-ins"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "서명된 토큰은 서버가 계정을 다시 보지 않으면 계속 통합니다. 시간을 짧게 하고 취소를 확인합니다.",
+    "en": "A signed token keeps working unless the server checks the account again. Keep it short and check for revocation."
+   }
+  },
+  {
+   "q": {
+    "ko": "상담원 30명이 주문을 읽기만 하면 됩니다. 어떻게 줍니까?",
+    "en": "Thirty support agents only need to read orders. How do you give access?"
+   },
+   "choices": [
+    {
+     "ko": "각자에게 관리자 권한",
+     "en": "Admin rights for each"
+    },
+    {
+     "ko": "'상담' 역할에 읽기만 주고 30명을 넣는다",
+     "en": "Give read to a 'support' role and add the thirty"
+    },
+    {
+     "ko": "계정 하나를 같이 쓴다",
+     "en": "One shared account"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "역할로 주면 들어오고 나갈 때 한 곳만 고칩니다. 읽기만 주는 것이 최소 권한입니다.",
+    "en": "With a role there is one place to change when people come and go. Read-only is least privilege."
+   }
+  },
+  {
+   "q": {
+    "ko": "서버가 401이 아니라 403을 돌려줬습니다. 무엇을 확인합니까?",
+    "en": "The server returned 403, not 401. What do you check?"
+   },
+   "choices": [
+    {
+     "ko": "비밀번호가 맞는지",
+     "en": "Whether the password is right"
+    },
+    {
+     "ko": "이 계정에 그 권한이 있는지",
+     "en": "Whether this account has that right"
+    },
+    {
+     "ko": "서버가 켜져 있는지",
+     "en": "Whether the server is on"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "401은 '누구인지 모름', 403은 '누구인지 알지만 안 됨'입니다.",
+    "en": "401 means 'who are you?'; 403 means 'I know you, and no'."
+   },
+   "proof": "05-nologin"
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"인증과 인가의 차이를 실제 취약점으로 설명해 보세요.\"",
+    "en": "\"Explain authentication and authorization with a real flaw.\""
+   },
+   "a": {
+    "ko": "인증은 누구인지, 인가는 무엇을 해도 되는지 확인합니다. IDOR가 좋은 예입니다. alice가 정상으로 로그인했는데 주문 번호만 바꿔 bob의 주문을 봤다면 인증은 됐고 인가가 빠진 것입니다. 고치려면 서버가 요청마다 주문의 주인을 확인합니다.",
+    "en": "Authentication checks who; authorization checks what. IDOR shows it well: alice signs in correctly, changes the order number and sees bob's order. Authentication worked, authorization was missing. The fix is to check the owner on every request."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/crypto",
+   "label": {
+    "ko": "인증·암호",
+    "en": "Authentication and crypto"
+   },
+   "what": {
+    "ko": "비밀번호 해시와 솔트를 직접 봅니다.",
+    "en": "See password hashes and salts."
+   }
+  },
+  {
+   "href": "/ad",
+   "label": {
+    "ko": "Active Directory",
+    "en": "Active Directory"
+   },
+   "what": {
+    "ko": "AD의 권한이 이어지는 길을 봅니다.",
+    "en": "See how rights connect in AD."
+   }
+  }
+ ],
+ "cards": [
+  "concept-authn-authz",
+  "concept-mfa",
+  "port-ldap",
+  "port-kerberos",
+  "vuln-default-creds"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "NIST SP 800-63B-4: 인증",
+    "en": "NIST SP 800-63B-4: authentication"
+   },
+   "url": "https://pages.nist.gov/800-63-4/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: 인가",
+    "en": "OWASP: authorization"
+   },
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: 세션 관리",
+    "en": "OWASP: session management"
+   },
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "NIST: 역할 기반 접근 통제",
+    "en": "NIST: role-based access control"
+   },
+   "url": "https://csrc.nist.gov/projects/role-based-access-control",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "NIST SP 800-162: ABAC",
+    "en": "NIST SP 800-162: ABAC"
+   },
+   "url": "https://csrc.nist.gov/pubs/sp/800/162/upd2/final",
+   "read": "2026-12-31"
+  }
+ ]
+}

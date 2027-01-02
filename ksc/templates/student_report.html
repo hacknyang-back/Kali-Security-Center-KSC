@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t('work.report') }}</title>
+  <link rel="stylesheet" href="/static/student-report.css?v={{ version }}">
+</head>
+<body>
+  <nav><a href="/academy/ch19#workshop">{{ t('work.back') }}</a><p>{{ t('work.print_hint') }}</p></nav>
+  <main>
+    <h1>{{ t('work.report') }}</h1>
+    <p>{{ t('work.source') }} · {{ t('work.' ~ work.mode) }} · {{ t('work.complete' if work.complete else 'work.saved') }}</p>
+    <dl>{% for key in ('scope',) + fields %}<dt>{{ t('work.' ~ key) }}</dt><dd>{{ work.get(key) or '—' }}</dd>{% endfor %}</dl>
+  </main>
+</body></html>

@@ -1,6 +1,6 @@
 <div align="center">
 
-**KSC 공식 저장소, 최신 정식 버전 v1.7.2**
+**KSC 공식 저장소, v1.8.0 · 정보보안 교육 과정**
 
 <img src="docs/screenshots/scout-banner.webp" alt="HackNyang KSC Scout — Kali Security Center" width="100%">
 
@@ -15,7 +15,7 @@
 ![Port 8001](https://img.shields.io/badge/Port-8001-blue)
 ![Language](https://img.shields.io/badge/%ED%95%9C%EA%B5%AD%EC%96%B4-English-8957e5)
 ![Education](https://img.shields.io/badge/%EC%8B%A4%EC%8A%B5%C2%B7%EA%B5%90%EC%9C%A1-HackNyang-f59e0b)
-![Version](https://img.shields.io/badge/version-v1.7.2-2ea44f)
+![Version](https://img.shields.io/badge/version-v1.8.0-2ea44f)
 
 [빠른 시작](#빠른-시작) · [핵심 기능](#핵심-기능) · [화면 둘러보기](#화면-둘러보기) · [Easy Center](#easy-center--안내를-따라-하는-실습) · [승인 범위](#프로젝트승인-범위-기반-보안-구조) · [Security & Trust](#security-assurance--trust-center) · [AI 탑승](#ai-agent-boarding) · [개발 진행도](#개발-진행도) · [설치](#빠른-시작) · [문서](#문서)
 
@@ -25,7 +25,7 @@
 
 **HackNyang KSC Scout**(Kali Security Center, 마스코트 Scout)는 **허가된 대상**을 점검하고, 결과의 의미와 조치 방법까지 익히는 로컬 웹 콘솔입니다. 실행 전에 실제 명령어와 옵션 설명을 보여 주고, 발견 사항을 조치·재검증·보고서로 이어 줍니다. KSC 자체가 하나의 살아 있는 정보보안 교재를 목표로 합니다.
 
-> **최신 정식 버전은 v1.7.2(2026-12-27)입니다.** 저장소 전체를 다시 점검해 약점 43개를 고쳤습니다([달라진 것](#v172에서-달라진-것) · [점검 기록](docs/security/2026-12-26-full-review.md)). 새 진단 도구는 없고 화면은 v1.7.1과 거의 같습니다. 실제 도구(Nmap · Nuclei · Nikto · sslscan · curl · dumpcap · TShark)로 확인한 곳은 Ubuntu 컨테이너이고, **Kali에서 도구로 대상을 점검하는 확인은 남아 있습니다**. 무엇을 확인했고 무엇이 남았는지는 [검증 범위](#검증-범위-v172-2026-12-26)와 [사람이 확인할 것](docs/TO_VERIFY.md)에 있습니다.
+> **v1.8.0 · 정보보안 교육 과정** · 19단원을 따라 결과의 의미와 한계를 비교하고, 정상 기능을 다시 확인한 뒤 학생 보고서를 작성합니다. [설치](#빠른-시작) · [검증 범위와 미실시 항목](docs/education/SCOUT_CLASSROOM_VERIFICATION.md) · [공개 릴리스](https://github.com/hacknyang-back/Kali-Security-Center-KSC/releases/latest)
 
 <a href="docs/screenshots/ksc-dashboard.webp"><img src="docs/screenshots/ksc-dashboard.webp" alt="KSC 대시보드 — Kali 시스템 상태와 Scout 시작 안내" width="100%"></a>
 
@@ -139,6 +139,10 @@ flowchart LR
 4. 발견 사항의 근거와 학습 카드를 확인합니다.
 5. 대상을 고치고 발견 사항을 **조치 기록(재검증 전)**으로 바꾼 뒤, 같은 도구로 같은 범위를 다시 점검합니다. 검사가 끝까지 진행됐는데 탐지되지 않으면 **재검증: 재현 안 됨**으로 바뀝니다. 그다음 보고서를 만듭니다.
 
+## Academy 수업
+
+정보보안 교육 과정에서 19단원을 이어서 학습하고, 11단원에서 검사 조건과 정상 기능을 대조할 수 있습니다. 19단원의 저장 기록은 A4 인쇄 화면에서 다시 열 수 있습니다. [강사용 가이드](docs/education/INSTRUCTOR_GUIDE.md) · [학생용 양식](docs/education/STUDENT_WORKSHEET.md)
+
 ## 빠른 시작
 
 **필요한 것:** Kali Linux, 일반 사용자 계정(root 불가), `git`, Python 3(`venv` 포함), 설치 때의 인터넷 연결
@@ -174,7 +178,7 @@ KSC_PORT=8001 ./run.sh
 | 다시 실행 | `KSC_PORT=8001 ./run.sh` |
 | 재시작 | `KSC_PORT=8001 ./run.sh --restart` |
 | 비밀번호 재설정 | `./run.sh --reset-password` |
-| 새 버전으로 올리기 | `git fetch --tags && git checkout v1.7.2`, `./install.sh`, 그다음 재시작. 데이터는 그대로 남습니다 |
+| 새 버전으로 올리기 | `git fetch --tags && git checkout v1.8.0`, `./install.sh`, 그다음 재시작. 데이터는 그대로 남습니다 |
 
 비밀번호를 재설정하면 기존 로그인이 만료되고 새 일회용 비밀번호가 출력됩니다. 프로젝트 데이터는 `~/.local/share/ksc`에 남습니다. 실행할 때 `KSC_DATA`를 지정했다면 같은 값을 지정해 재설정하세요.
 

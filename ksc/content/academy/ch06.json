@@ -1,0 +1,862 @@
+{
+ "why": {
+  "ko": "암호 기술은 하는 일이 저마다 다릅니다. 숨기는 것(암호화), 바뀌었는지 보는 것(해시), 누가 만들었는지 보이는 것(서명)은 서로 대신할 수 없습니다. 잘못 고르면 암호를 쓰고도 지키지 못합니다.",
+  "en": "Each cryptographic tool does a different job. Hiding (encryption), noticing change (hashing) and showing who made it (signing) cannot replace each other. The wrong choice protects nothing, even with strong algorithms."
+ },
+ "viz": [
+  "four",
+  "chain"
+ ],
+ "viz_more": [
+  "tls",
+  "hash"
+ ],
+ "blocks": [
+  {
+   "t": "runs",
+   "h": {
+    "ko": "숨긴 것과 모양만 바꾼 것",
+    "en": "Hidden, or only written differently"
+   },
+   "items": [
+    {
+     "run": "06-b64",
+     "does": {
+      "ko": "hello를 Base64로 적습니다.",
+      "en": "Writes hello in Base64."
+     },
+     "says": {
+      "ko": "알아보기 어렵지만 열쇠가 없습니다. 누구나 되돌리니 비밀을 지키지 못합니다.",
+      "en": "Hard to read, but there is no key. Anyone can undo it, so it protects nothing."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "인코딩: Base64",
+      "en": "Encoding: Base64"
+     }
+    },
+    {
+     "run": "06-sha",
+     "does": {
+      "ko": "hello와 hello!의 SHA-256을 나란히 냅니다.",
+      "en": "SHA-256 of hello and of hello!"
+     },
+     "says": {
+      "ko": "한 글자 차이인데 값이 완전히 다릅니다. 그래서 파일이 바뀌었는지 알 수 있습니다.",
+      "en": "One character differs and the values share nothing. That is how a changed file is noticed."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "해시: 한 글자만 달라도",
+      "en": "Hash: one character changes everything"
+     }
+    },
+    {
+     "run": "06-ecb",
+     "does": {
+      "ko": "같은 16글자를 두 번 이어 붙여 AES로 암호화합니다.",
+      "en": "Encrypts the same 16 characters twice with AES."
+     },
+     "says": {
+      "ko": "두 줄이 똑같습니다. 내용은 몰라도 같은 자료라는 것이 보입니다. AES를 써도 방식이 틀리면 샙니다.",
+      "en": "Both lines are equal: you can see that the data repeats. AES with the wrong mode still leaks."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "암호화: 잘못된 방식 (ECB)",
+      "en": "Encryption, wrong mode (ECB)"
+     },
+     "opts": [
+      [
+       "-aes-128-ecb",
+       {
+        "ko": "블록마다 따로 암호화",
+        "en": "each block on its own"
+       }
+      ],
+      [
+       "-K",
+       {
+        "ko": "열쇠(16진수)",
+        "en": "the key in hex"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "06-cbc",
+     "does": {
+      "ko": "같은 글을 IV(매번 새로 뽑는 값)와 함께 암호화합니다.",
+      "en": "The same text with an IV, a fresh random value each time."
+     },
+     "says": {
+      "ko": "두 줄이 다릅니다. 새로 만드는 것은 바뀐 것까지 알아내는 AES-GCM 같은 인증된 암호화(AEAD)를 씁니다.",
+      "en": "The lines differ. For new work use authenticated encryption (AEAD) such as AES-GCM, which also detects changes."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "암호화: IV를 쓰는 방식",
+      "en": "Encryption with an IV"
+     }
+    }
+   ]
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "누가 만들었고, 바뀌지 않았나",
+    "en": "Who made it, and is it unchanged?"
+   },
+   "items": [
+    {
+     "run": "06-sign-ok",
+     "does": {
+      "ko": "공개키로 보고서의 서명을 확인합니다. 알고리즘은 Ed25519입니다.",
+      "en": "Checks a report's signature with the public key (Ed25519)."
+     },
+     "says": {
+      "ko": "이 개인키를 가진 쪽이 만들었고 바뀌지 않았습니다. 보고서의 내용이 맞다는 뜻은 아닙니다.",
+      "en": "Made by the holder of the private key and unchanged. It does not mean the report is right."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "서명 확인: 그대로",
+      "en": "Signature check: unchanged"
+     }
+    },
+    {
+     "run": "06-sign-bad",
+     "does": {
+      "ko": "보고서에 한 줄을 더한 뒤 같은 명령을 돌립니다.",
+      "en": "The same command after one line was added."
+     },
+     "says": {
+      "ko": "서명이 맞지 않습니다. 이 보고서를 쓰지 않습니다.",
+      "en": "The signature does not match. Do not use this report."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "서명 확인: 한 줄 더해짐",
+      "en": "Signature check: one line added"
+     }
+    },
+    {
+     "run": "06-chain-ok",
+     "does": {
+      "ko": "서버 인증서를 믿기로 한 CA로 확인합니다.",
+      "en": "Verifies a server certificate against a trusted CA."
+     },
+     "says": {
+      "ko": "CA의 서명이 맞습니다. 브라우저는 여기에 이름과 기간도 봅니다.",
+      "en": "The CA's signature is valid. A browser also checks the name and dates."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "인증서: 믿는 CA가 서명함",
+      "en": "Certificate signed by a trusted CA"
+     }
+    },
+    {
+     "run": "06-chain-bad",
+     "does": {
+      "ko": "자기 자신이 서명한 인증서를 같은 방법으로 확인합니다.",
+      "en": "Checks a certificate that signed itself."
+     },
+     "says": {
+      "ko": "암호화는 되지만 누구인지 확인해 줄 곳이 없습니다. 가운데서 바꿔치기해도 모릅니다.",
+      "en": "It can encrypt, but nobody confirms who it is. A swap in the middle goes unnoticed."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "인증서: 스스로 서명함",
+      "en": "Self-signed certificate"
+     }
+    }
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "무엇을 언제 쓰나",
+    "en": "What to use when"
+   },
+   "head": [
+    {
+     "ko": "하고 싶은 일",
+     "en": "Goal"
+    },
+    {
+     "ko": "쓰는 것",
+     "en": "Use"
+    },
+    {
+     "ko": "쓰면 안 되는 것",
+     "en": "Not"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "파일을 숨긴다",
+      "en": "Hide a file"
+     },
+     {
+      "ko": "AES-GCM 같은 인증된 암호화",
+      "en": "Authenticated encryption such as AES-GCM"
+     },
+     {
+      "ko": "Base64, ECB",
+      "en": "Base64, ECB"
+     }
+    ],
+    [
+     {
+      "ko": "파일이 바뀌었는지 본다",
+      "en": "Notice a changed file"
+     },
+     {
+      "ko": "SHA-256, SHA-3",
+      "en": "SHA-256, SHA-3"
+     },
+     {
+      "ko": "MD5, SHA-1 (충돌이 만들어짐)",
+      "en": "MD5, SHA-1 (collisions exist)"
+     }
+    ],
+    [
+     {
+      "ko": "비밀번호를 저장한다",
+      "en": "Store passwords"
+     },
+     {
+      "ko": "Argon2id, scrypt. 옛 시스템은 bcrypt",
+      "en": "Argon2id, scrypt; bcrypt on old systems"
+     },
+     {
+      "ko": "SHA-256만 쓰기, 암호화해서 저장",
+      "en": "Plain SHA-256, or encryption"
+     }
+    ],
+    [
+     {
+      "ko": "같은 열쇠를 가진 쪽이 보냈는지 본다",
+      "en": "Know it came from someone with the same key"
+     },
+     {
+      "ko": "HMAC",
+      "en": "HMAC"
+     },
+     {
+      "ko": "열쇠 없는 해시",
+      "en": "A hash without a key"
+     }
+    ],
+    [
+     {
+      "ko": "누가 만들었는지 남에게 보인다",
+      "en": "Show others who made it"
+     },
+     {
+      "ko": "전자서명: Ed25519, ECDSA, RSA-PSS",
+      "en": "Signature: Ed25519, ECDSA, RSA-PSS"
+     },
+     {
+      "ko": "HMAC (둘 다 만들 수 있다)",
+      "en": "HMAC (both sides can make it)"
+     }
+    ],
+    [
+     {
+      "ko": "통신을 지킨다",
+      "en": "Protect traffic"
+     },
+     {
+      "ko": "TLS 1.3, SSH",
+      "en": "TLS 1.3, SSH"
+     },
+     {
+      "ko": "직접 만든 암호",
+      "en": "Home-made crypto"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "비밀번호, HMAC, 글자: 결과로 보기",
+    "en": "Passwords, HMAC, characters: see the output"
+   },
+   "items": [
+    {
+     "run": "06-kdf",
+     "does": {
+      "ko": "같은 비밀번호를 솔트만 바꿔 scrypt로 두 번 계산합니다.",
+      "en": "Runs scrypt on the same password with two salts."
+     },
+     "says": {
+      "ko": "비밀번호가 같아도 값이 다릅니다. 미리 만든 표로 찾을 수 없고, 계산이 일부러 느려 많이 시도하기 어렵습니다.",
+      "en": "Same password, different values: ready-made tables fail, and the slow calculation makes mass guessing costly."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "솔트가 하는 일",
+      "en": "What a salt does"
+     },
+     "opts": [
+      [
+       "n:131072",
+       {
+        "ko": "한 번 계산하는 데 드는 일과 메모리",
+        "en": "work and memory for one try"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "06-hmac",
+     "does": {
+      "ko": "같은 글을 열쇠 두 개로 계산합니다.",
+      "en": "The same message with two keys."
+     },
+     "says": {
+      "ko": "열쇠가 다르면 값이 다릅니다. 열쇠를 모르면 맞는 값을 만들 수 없습니다.",
+      "en": "A different key gives a different value. Without the key nobody can make the right one."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "HMAC",
+      "en": "HMAC"
+     }
+    },
+    {
+     "run": "06-sha3",
+     "does": {
+      "ko": "hello의 SHA3-256을 냅니다.",
+      "en": "SHA3-256 of hello."
+     },
+     "says": {
+      "ko": "SHA-256과 구조가 다른 해시입니다. 하나에 문제가 생길 때 갈아탈 수 있습니다.",
+      "en": "A different design from SHA-256, useful if one ever has a problem."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "SHA-3",
+      "en": "SHA-3"
+     }
+    },
+    {
+     "run": "06-utf8",
+     "does": {
+      "ko": "A와 가가 어떤 바이트인지 16진수로 봅니다.",
+      "en": "Shows the bytes of A and of one Korean letter in hex."
+     },
+     "says": {
+      "ko": "A는 1바이트(`41`), 가는 UTF-8로 3바이트(`ea b0 80`)입니다. 해시와 암호화는 이 바이트에 대해 계산합니다.",
+      "en": "A is one byte (`41`), the Korean letter is three in UTF-8 (`ea b0 80`). Hashing and encryption work on these bytes."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "글자도 숫자로 저장된다",
+      "en": "Characters are stored as numbers"
+     }
+    },
+    {
+     "run": "06-pqc",
+     "does": {
+      "ko": "이 컴퓨터의 연습 TLS 서버에 접속해 무엇으로 합의했는지 봅니다.",
+      "en": "Connects to a practice TLS server on this computer and shows what was agreed."
+     },
+     "says": {
+      "ko": "열쇠 교환이 `X25519MLKEM768`입니다. 지금 방식과 ML-KEM을 함께 씁니다. 자료는 AES-256-GCM으로 암호화됩니다.",
+      "en": "The key exchange is `X25519MLKEM768`: today's method and ML-KEM together. The data is encrypted with AES-256-GCM."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "TLS에 이미 들어온 양자내성암호",
+      "en": "Post-quantum key exchange already in TLS"
+     }
+    }
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "대칭키와 공개키",
+    "en": "Symmetric and public-key"
+   },
+   "head": [
+    {
+     "ko": "나눔",
+     "en": "Kind"
+    },
+    {
+     "ko": "열쇠",
+     "en": "Keys"
+    },
+    {
+     "ko": "하는 일",
+     "en": "Job"
+    },
+    {
+     "ko": "예",
+     "en": "Examples"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "대칭키 (Symmetric)",
+      "en": "Symmetric"
+     },
+     {
+      "ko": "같은 열쇠 하나",
+      "en": "One shared key"
+     },
+     {
+      "ko": "많은 자료를 빠르게 암호화",
+      "en": "Encrypts much data quickly"
+     },
+     {
+      "ko": "AES-128, AES-256, ChaCha20",
+      "en": "AES-128, AES-256, ChaCha20"
+     }
+    ],
+    [
+     {
+      "ko": "열쇠 교환 (Key Exchange)",
+      "en": "Key exchange"
+     },
+     {
+      "ko": "양쪽이 각자 만든 값",
+      "en": "Values made on both sides"
+     },
+     {
+      "ko": "엿듣는 사람 모르게 같은 열쇠를 정한다",
+      "en": "Agrees on a key an eavesdropper cannot learn"
+     },
+     {
+      "ko": "X25519, ECDH, ML-KEM",
+      "en": "X25519, ECDH, ML-KEM"
+     }
+    ],
+    [
+     {
+      "ko": "전자서명 (Signature)",
+      "en": "Signature"
+     },
+     {
+      "ko": "개인키로 만들고 공개키로 확인",
+      "en": "Made with the private key, checked with the public key"
+     },
+     {
+      "ko": "누가 만들었는지 보인다. 숨기지 않는다",
+      "en": "Shows who made it; hides nothing"
+     },
+     {
+      "ko": "RSA-PSS, ECDSA, Ed25519, ML-DSA",
+      "en": "RSA-PSS, ECDSA, Ed25519, ML-DSA"
+     }
+    ],
+    [
+     {
+      "ko": "공개키 암호화",
+      "en": "Public-key encryption"
+     },
+     {
+      "ko": "공개키로 잠그고 개인키로 연다",
+      "en": "Locked with the public key, opened with the private key"
+     },
+     {
+      "ko": "작은 자료나 열쇠를 보낸다",
+      "en": "Sends small data or a key"
+     },
+     {
+      "ko": "RSA-OAEP",
+      "en": "RSA-OAEP"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "TLS는 함께 씁니다: 열쇠 교환으로 열쇠를 정하고, 서명으로 서버를 확인하고, 자료는 대칭키로 암호화합니다. 공개키 기술이 모두 암호화는 아닙니다.",
+    "en": "TLS combines them: key exchange for the key, a signature for the server, symmetric encryption for the data. Public-key does not always mean encryption."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "더 알아 둘 말",
+    "en": "More terms"
+   },
+   "head": [
+    {
+     "ko": "말",
+     "en": "Term"
+    },
+    {
+     "ko": "뜻",
+     "en": "Meaning"
+    },
+    {
+     "ko": "틀리면",
+     "en": "If you get it wrong"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "Nonce / IV",
+      "en": "Nonce / IV"
+     },
+     {
+      "ko": "암호화할 때마다 달라야 하는 값. 비밀은 아니다",
+      "en": "A value that must differ each time; not secret"
+     },
+     {
+      "ko": "AES-GCM에서 같은 열쇠로 두 번 쓰면 내용이 새고 위조도 된다",
+      "en": "Reusing it with one key in AES-GCM leaks content and allows forgery"
+     }
+    ],
+    [
+     {
+      "ko": "난수와 열쇠 관리",
+      "en": "Random numbers and key management"
+     },
+     {
+      "ko": "열쇠는 암호용 난수로 만들고 코드 밖에 둔다",
+      "en": "Create keys with a cryptographic generator, keep them out of code"
+     },
+     {
+      "ko": "코드에 적힌 열쇠는 Git에 남는다",
+      "en": "A key in code stays in Git"
+     }
+    ],
+    [
+     {
+      "ko": "역상 저항성",
+      "en": "Preimage resistance"
+     },
+     {
+      "ko": "해시에서 원래 글을 찾기 어렵다",
+      "en": "You cannot find the input from the hash"
+     },
+     {
+      "ko": "짧은 비밀번호는 다 해 보면 찾는다",
+      "en": "Short passwords can still be tried out"
+     }
+    ],
+    [
+     {
+      "ko": "충돌 저항성",
+      "en": "Collision resistance"
+     },
+     {
+      "ko": "같은 해시가 나오는 두 글을 찾기 어렵다",
+      "en": "You cannot find two inputs with the same hash"
+     },
+     {
+      "ko": "MD5와 SHA-1은 이것이 깨졌다",
+      "en": "Broken for MD5 and SHA-1"
+     }
+    ],
+    [
+     {
+      "ko": "X.509 · CA · PKI",
+      "en": "X.509, CA, PKI"
+     },
+     {
+      "ko": "인증서의 형식 / 서명해 주는 곳 / 그 전체 체계",
+      "en": "Certificate format / the signer / the whole system"
+     },
+     {
+      "ko": "CA를 하나 잘못 믿으면 그 CA의 모든 인증서를 믿는다",
+      "en": "Trust one bad CA and you trust everything it signs"
+     }
+    ],
+    [
+     {
+      "ko": "SSH",
+      "en": "SSH"
+     },
+     {
+      "ko": "서버의 열쇠 지문을 처음에 확인하고 기억한다",
+      "en": "Checks and remembers the server's key fingerprint"
+     },
+     {
+      "ko": "바뀌었다는 경고를 무시하면 가짜 서버에 로그인할 수 있다",
+      "en": "Ignoring the 'key changed' warning may sign you in to a fake"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "양자컴퓨터와 암호",
+    "en": "Quantum computers and cryptography"
+   },
+   "head": [
+    {
+     "ko": "대상",
+     "en": "Item"
+    },
+    {
+     "ko": "영향",
+     "en": "Effect"
+    },
+    {
+     "ko": "준비",
+     "en": "Preparation"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "RSA, ECC",
+      "en": "RSA, ECC"
+     },
+     {
+      "ko": "충분히 큰 양자컴퓨터가 나오면 풀린다",
+      "en": "Broken by a large enough quantum computer"
+     },
+     {
+      "ko": "NIST 계획: 2030년 뒤 사용 자제, 2035년 뒤 금지 (IR 8547)",
+      "en": "NIST plan: deprecated after 2030, disallowed after 2035 (IR 8547)"
+     }
+    ],
+    [
+     {
+      "ko": "AES, SHA-2/3",
+      "en": "AES, SHA-2/3"
+     },
+     {
+      "ko": "영향이 훨씬 작다",
+      "en": "Far smaller effect"
+     },
+     {
+      "ko": "AES-128도 물러날 계획이 없다 (NIST PQC FAQ)",
+      "en": "No plan to withdraw even AES-128 (NIST PQC FAQ)"
+     }
+    ],
+    [
+     {
+      "ko": "ML-KEM (FIPS 203)",
+      "en": "ML-KEM (FIPS 203)"
+     },
+     {
+      "ko": "열쇠 교환을 대신한다",
+      "en": "Replaces key exchange"
+     },
+     {
+      "ko": "TLS에서 이미 함께 쓴다",
+      "en": "Already combined in TLS"
+     }
+    ],
+    [
+     {
+      "ko": "ML-DSA (FIPS 204), SLH-DSA (FIPS 205)",
+      "en": "ML-DSA (FIPS 204), SLH-DSA (FIPS 205)"
+     },
+     {
+      "ko": "전자서명을 대신한다",
+      "en": "Replace signatures"
+     },
+     {
+      "ko": "SLH-DSA는 해시만 믿는 예비 방법",
+      "en": "SLH-DSA relies only on hashes, as a reserve"
+     }
+    ]
+   ],
+   "fold": true,
+   "note": {
+    "ko": "암호 교체 가능성(Crypto Agility): 알고리즘을 코드에 박지 않고 설정으로 바꿀 수 있게 만드는 것입니다. 어디에 무슨 암호를 쓰는지 목록부터 만듭니다.",
+    "en": "Crypto agility: algorithms can be switched by configuration instead of being fixed in code. Start with a list of where each one is used."
+   }
+  }
+ ],
+ "mistake": {
+  "ko": "'AES-256을 쓰니 안전하다'고 하는 것입니다. 방식이 ECB이거나, 열쇠가 코드에 적혀 있거나, Nonce를 다시 쓰면 256비트는 소용이 없습니다. 알고리즘, 방식, 열쇠를 함께 봅니다.",
+  "en": "Saying 'we use AES-256, so it is safe'. With ECB mode, a key in the code or a reused nonce, 256 bits do not help. Look at algorithm, mode and key together."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "설정 파일에 `password=cGFzc3dvcmQxMjM=`이 있습니다. 개발자는 암호화했다고 합니다. 맞습니까?",
+    "en": "A config file has `password=cGFzc3dvcmQxMjM=`. The developer says it is encrypted. Is it?"
+   },
+   "choices": [
+    {
+     "ko": "맞다. 읽을 수 없다",
+     "en": "Yes, it cannot be read"
+    },
+    {
+     "ko": "아니다. Base64라 누구나 되돌린다",
+     "en": "No, it is Base64 and anyone can undo it"
+    },
+    {
+     "ko": "해시라서 안전하다",
+     "en": "It is a hash, so it is safe"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "`base64 -d`로 되돌리면 `password123`이 나옵니다. 열쇠가 없으면 암호화가 아닙니다. 유출된 비밀번호로 보고 바꿉니다.",
+    "en": "`base64 -d` gives `password123`. Without a key it is not encryption. Treat it as leaked and change it."
+   },
+   "proof": "06-b64-back"
+  },
+  {
+   "q": {
+    "ko": "비밀번호를 SHA-256으로 저장했습니다. 되돌릴 수 없으니 충분합니까?",
+    "en": "Passwords are stored as SHA-256. It cannot be reversed, so is that enough?"
+   },
+   "choices": [
+    {
+     "ko": "충분하다",
+     "en": "Yes"
+    },
+    {
+     "ko": "부족하다. 빨라서 많이 시도할 수 있다. Argon2id 같은 느린 함수와 솔트를 쓴다",
+     "en": "No. It is fast, so guesses are cheap. Use a slow function such as Argon2id with a salt"
+    },
+    {
+     "ko": "AES로 바꾼다",
+     "en": "Switch to AES"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "되돌리지 않고 후보를 넣어 봅니다. 그래서 한 번 계산이 느려야 합니다.",
+    "en": "Attackers do not reverse it, they try candidates. So each try must be slow."
+   },
+   "proof": "06-kdf"
+  },
+  {
+   "q": {
+    "ko": "받은 파일의 SHA-256이 같은 웹 페이지에 적힌 값과 같습니다. 무엇을 말할 수 있습니까?",
+    "en": "A download's SHA-256 equals the value on the same web page. What can you say?"
+   },
+   "choices": [
+    {
+     "ko": "만든 회사가 진짜라는 증거다",
+     "en": "It proves the maker is genuine"
+    },
+    {
+     "ko": "받는 동안 바뀌지 않았다. 페이지까지 바뀌었다면 알 수 없다",
+     "en": "It did not change on the way; if the page was changed too, you cannot tell"
+    },
+    {
+     "ko": "악성코드가 없다",
+     "en": "It has no malware"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "해시에는 '누가'가 없습니다. 누가 만들었는지는 서명으로 확인합니다.",
+    "en": "A hash does not say who. A signature does."
+   },
+   "proof": "06-sign-ok"
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"HTTPS는 대칭키와 공개키 중 무엇을 씁니까?\"",
+    "en": "\"Does HTTPS use symmetric or public-key cryptography?\""
+   },
+   "a": {
+    "ko": "둘 다 씁니다. 먼저 공개키 기술로 열쇠를 교환하고, 서버의 서명과 인증서로 상대를 확인합니다. 그다음 자료는 빠른 대칭키로 암호화합니다. TLS 1.3에서는 서버가 항상 인증서로 자기를 증명하고, 클라이언트는 필요할 때만 합니다.",
+    "en": "Both. Public-key methods agree on a key, and the server's signature and certificate prove who it is. The data then uses fast symmetric encryption. In TLS 1.3 the server is always authenticated, the client only when needed."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/crypto",
+   "label": {
+    "ko": "인증·암호",
+    "en": "Authentication and crypto"
+   },
+   "what": {
+    "ko": "글과 파일의 해시, 솔트, 비밀번호 해시를 계산합니다.",
+    "en": "Compute hashes, salts and password hashes."
+   }
+  },
+  {
+   "href": "/web",
+   "label": {
+    "ko": "웹 보안",
+    "en": "Web security"
+   },
+   "what": {
+    "ko": "서버의 TLS 버전과 인증서를 점검합니다.",
+    "en": "Check a server's TLS versions and certificate."
+   }
+  }
+ ],
+ "easy": [
+  "crypto"
+ ],
+ "cards": [
+  "concept-hash",
+  "concept-encryption",
+  "concept-pubkey",
+  "concept-tls",
+  "vuln-weak-tls",
+  "vuln-cert-invalid",
+  "tool-openssl"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "RFC 9846: TLS 1.3",
+    "en": "RFC 9846: TLS 1.3"
+   },
+   "url": "https://www.rfc-editor.org/rfc/rfc9846",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "OWASP: 비밀번호 저장",
+    "en": "OWASP: password storage"
+   },
+   "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "NIST FIPS 203: ML-KEM",
+    "en": "NIST FIPS 203: ML-KEM"
+   },
+   "url": "https://csrc.nist.gov/pubs/fips/203/final",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "NIST: 양자내성암호 FAQ",
+    "en": "NIST: post-quantum cryptography FAQ"
+   },
+   "url": "https://csrc.nist.gov/projects/post-quantum-cryptography/faqs",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "RFC 5280: X.509 인증서",
+    "en": "RFC 5280: X.509 certificates"
+   },
+   "url": "https://www.rfc-editor.org/rfc/rfc5280",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "RFC 2104: HMAC",
+    "en": "RFC 2104: HMAC"
+   },
+   "url": "https://www.rfc-editor.org/rfc/rfc2104",
+   "read": "2026-12-31"
+  }
+ ]
+}

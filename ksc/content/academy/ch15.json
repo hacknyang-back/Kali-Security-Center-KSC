@@ -1,0 +1,711 @@
+{
+ "why": {
+  "ko": "컨테이너는 작은 가상 컴퓨터가 아닙니다. 호스트의 커널을 함께 쓰는 프로세스입니다. 그래서 무엇이 나뉘고 무엇이 함께인지 알아야 합니다. 클라우드도 같습니다. 업체가 지키는 것과 내가 지킬 것의 경계를 알아야 합니다.",
+  "en": "A container is not a small virtual computer. It is a process that shares the host's kernel, so you must know what is separated and what is shared. The cloud is similar: know what the provider protects and what is left to you."
+ },
+ "viz": [
+  "container"
+ ],
+ "blocks": [
+  {
+   "t": "runs",
+   "h": {
+    "ko": "나뉜 것과 함께 쓰는 것",
+    "en": "What is separated and what is shared"
+   },
+   "items": [
+    {
+     "run": "15-pid",
+     "does": {
+      "ko": "컨테이너가 쓰는 기능(Namespace)으로 새 공간을 만들고 프로세스를 봅니다.",
+      "en": "Creates a new space with the feature containers use (a namespace) and lists the processes."
+     },
+     "says": {
+      "ko": "자기 자신만 1번으로 보입니다. 호스트의 다른 프로그램은 보이지 않습니다.",
+      "en": "It sees only itself, as number 1. The host's other programs are invisible."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "프로세스 목록이 따로다",
+      "en": "Its own list of processes"
+     },
+     "opts": [
+      [
+       "-r",
+       {
+        "ko": "이 공간 안에서 root가 된다",
+        "en": "become root inside this space"
+       }
+      ],
+      [
+       "-p -f",
+       {
+        "ko": "프로세스 번호를 새로 센다",
+        "en": "number processes from 1"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "15-kernel",
+     "does": {
+      "ko": "안과 밖의 커널 버전을 견줍니다.",
+      "en": "Compares the kernel version inside and outside."
+     },
+     "says": {
+      "ko": "같은 커널입니다. 커널에 취약점이 있으면 컨테이너의 벽도 뚫릴 수 있습니다. 가상 머신은 커널이 따로입니다.",
+      "en": "The same kernel. A kernel flaw can break the wall. A virtual machine has its own kernel."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "커널은 하나다",
+      "en": "One kernel"
+     }
+    },
+    {
+     "run": "15-pod-bad",
+     "does": {
+      "ko": "컨테이너 설정 파일을 Trivy로 봅니다.",
+      "en": "Checks a container settings file with Trivy."
+     },
+     "says": {
+      "ko": "`Privileged`는 거의 모든 제한을 풉니다. `docker.sock`을 넣으면 컨테이너가 Docker에 명령할 수 있어 호스트의 root나 같습니다.",
+      "en": "`Privileged` lifts nearly every limit. With `docker.sock` inside, the container can command Docker, which equals root on the host."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "벽을 스스로 없앤 설정",
+      "en": "Settings that remove the wall"
+     }
+    },
+    {
+     "run": "15-pod-ok",
+     "does": {
+      "ko": "같은 명령입니다.",
+      "en": "The same command."
+     },
+     "says": {
+      "ko": "위험한 둘은 사라졌습니다. 남은 하나는 Pod 전체의 기본값도 적으라는 권고입니다.",
+      "en": "The two dangerous ones are gone. What is left asks for defaults on the whole pod too."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "고친 설정",
+      "en": "The fixed settings"
+     }
+    },
+    {
+     "run": "15-tf-bad",
+     "does": {
+      "ko": "클라우드를 만드는 파일(IaC)을 만들기 전에 Checkov로 봅니다.",
+      "en": "Checks the file that builds the cloud (IaC) with Checkov, before anything is built."
+     },
+     "says": {
+      "ko": "저장소를 인터넷 전체가 읽게 되어 있습니다. 만들기 전에 찾았으니 새어 나간 자료가 없습니다.",
+      "en": "The whole internet could read the bucket. Found before it was built, so nothing leaked."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "누구나 읽는 저장소",
+      "en": "A bucket anyone can read"
+     },
+     "opts": [
+      [
+       "--check",
+       {
+        "ko": "이 규칙만 본다",
+        "en": "only this rule"
+       }
+      ],
+      [
+       "--skip-download",
+       {
+        "ko": "업체 서버에 접속하지 않는다",
+        "en": "do not contact the vendor's server"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "15-tf-ok",
+     "does": {
+      "ko": "같은 명령입니다.",
+      "en": "The same command."
+     },
+     "says": {
+      "ko": "이 규칙은 통과했습니다. 다른 규칙은 보지 않았습니다.",
+      "en": "This rule passes. Other rules were not checked."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "`acl = \"private\"`로 바꾼 뒤",
+      "en": "After `acl = \"private\"`"
+     }
+    }
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "누가 무엇을 지키나: 공동 책임",
+    "en": "Who protects what: shared responsibility"
+   },
+   "head": [
+    {
+     "ko": "서비스",
+     "en": "Service"
+    },
+    {
+     "ko": "업체",
+     "en": "Provider"
+    },
+    {
+     "ko": "나",
+     "en": "You"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "가상 서버 (IaaS)",
+      "en": "Virtual server (IaaS)"
+     },
+     {
+      "ko": "건물, 장비, 가상화",
+      "en": "Building, hardware, virtualisation"
+     },
+     {
+      "ko": "운영체제 업데이트, 방화벽 규칙, 계정, 자료",
+      "en": "OS updates, firewall rules, accounts, data"
+     }
+    ],
+    [
+     {
+      "ko": "관리형 DB (PaaS)",
+      "en": "Managed database (PaaS)"
+     },
+     {
+      "ko": "위에 더해 운영체제, DB 업데이트",
+      "en": "Also the OS and database updates"
+     },
+     {
+      "ko": "누가 접속하나, 공개 여부, 자료",
+      "en": "Who connects, public or not, data"
+     }
+    ],
+    [
+     {
+      "ko": "메일, 문서 (SaaS)",
+      "en": "Mail, documents (SaaS)"
+     },
+     {
+      "ko": "프로그램까지",
+      "en": "Up to the application"
+     },
+     {
+      "ko": "계정과 MFA, 공유 범위, 자료",
+      "en": "Accounts and MFA, sharing, data"
+     }
+    ]
+   ],
+   "note": {
+    "ko": "어디에서나 자료와 계정은 나의 몫입니다. 클라우드 사고의 많은 수가 업체의 결함이 아니라 공개로 둔 저장소와 새어 나간 키에서 납니다.",
+    "en": "Data and accounts are always yours. Many cloud incidents come from public buckets and leaked keys, not from flaws at the provider."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "컨테이너에서 줄일 것",
+    "en": "What to cut in containers"
+   },
+   "head": [
+    {
+     "ko": "볼 것",
+     "en": "What"
+    },
+    {
+     "ko": "나쁜 예",
+     "en": "Bad"
+    },
+    {
+     "ko": "나은 방향",
+     "en": "Better"
+    },
+    {
+     "ko": "왜",
+     "en": "Why"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "사용자",
+      "en": "User"
+     },
+     {
+      "ko": "root로 실행",
+      "en": "Runs as root"
+     },
+     {
+      "ko": "`USER app`, `runAsNonRoot: true`",
+      "en": "`USER app`, `runAsNonRoot: true`"
+     },
+     {
+      "ko": "벽이 뚫렸을 때 호스트에서도 root가 되지 않게",
+      "en": "Not root on the host if the wall breaks"
+     }
+    ],
+    [
+     {
+      "ko": "권한",
+      "en": "Rights"
+     },
+     {
+      "ko": "`--privileged`",
+      "en": "`--privileged`"
+     },
+     {
+      "ko": "모두 빼고 필요한 것만 더한다",
+      "en": "Drop all, add what is needed"
+     },
+     {
+      "ko": "장치와 커널 기능이 다 열린다",
+      "en": "It opens devices and kernel features"
+     }
+    ],
+    [
+     {
+      "ko": "Docker 소켓",
+      "en": "Docker socket"
+     },
+     {
+      "ko": "컨테이너에 넣는다",
+      "en": "Mounted into a container"
+     },
+     {
+      "ko": "넣지 않는다. `docker` 그룹도 root와 같다",
+      "en": "Do not. The `docker` group equals root too"
+     },
+     {
+      "ko": "호스트에 새 컨테이너를 마음대로 만든다",
+      "en": "It can start any container on the host"
+     }
+    ],
+    [
+     {
+      "ko": "비밀 (Secret)",
+      "en": "Secrets"
+     },
+     {
+      "ko": "이미지나 `ENV`에 적는다",
+      "en": "In the image or `ENV`"
+     },
+     {
+      "ko": "실행할 때 파일로 넣는다, Secret 관리 도구",
+      "en": "Mounted at run time, a secret manager"
+     },
+     {
+      "ko": "이미지의 지난 층에 그대로 남는다",
+      "en": "It stays in old image layers"
+     }
+    ],
+    [
+     {
+      "ko": "볼륨",
+      "en": "Volumes"
+     },
+     {
+      "ko": "`/`나 `/etc`를 쓰기로",
+      "en": "`/` or `/etc` writable"
+     },
+     {
+      "ko": "필요한 폴더만, 읽기 전용",
+      "en": "Only what is needed, read-only"
+     },
+     {
+      "ko": "호스트 파일을 바꾼다",
+      "en": "It can change host files"
+     }
+    ],
+    [
+     {
+      "ko": "네트워크",
+      "en": "Network"
+     },
+     {
+      "ko": "모든 컨테이너가 서로 닿는다",
+      "en": "Every container reaches every other"
+     },
+     {
+      "ko": "서비스마다 네트워크를 나눈다",
+      "en": "A network per service"
+     },
+     {
+      "ko": "한 곳이 뚫리면 DB까지 간다",
+      "en": "One breach reaches the database"
+     }
+    ],
+    [
+     {
+      "ko": "자원 (cgroup)",
+      "en": "Resources (cgroup)"
+     },
+     {
+      "ko": "제한 없음",
+      "en": "No limit"
+     },
+     {
+      "ko": "메모리와 CPU 한도",
+      "en": "Memory and CPU limits"
+     },
+     {
+      "ko": "하나가 서버 전체를 멈춘다",
+      "en": "One can stop the whole server"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "이미지 안에 무엇이 들어 있나: SBOM과 공급망",
+    "en": "What is inside: SBOM and the supply chain"
+   },
+   "items": [
+    {
+     "run": "15-sbom",
+     "does": {
+      "ko": "들어 있는 라이브러리의 이름과 버전을 표준 형식(CycloneDX)으로 적습니다.",
+      "en": "Writes the names and versions of the libraries in a standard form (CycloneDX)."
+     },
+     "says": {
+      "ko": "새 취약점이 나왔을 때 '우리도 쓰나?'에 바로 답할 수 있습니다. SBOM이 있다고 안전한 것은 아닙니다. 재료 목록일 뿐입니다.",
+      "en": "When a new flaw appears you can answer 'do we use it?' at once. An SBOM does not make anything safe; it is only the list."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "재료 목록 만들기",
+      "en": "Making the parts list"
+     }
+    },
+    {
+     "run": "15-trivy",
+     "does": {
+      "ko": "진짜 Trivy가 만든 파일을 KSC의 가져오기로 읽습니다.",
+      "en": "KSC's import reads a file made by the real Trivy."
+     },
+     "says": {
+      "ko": "CVE가 발견으로 들어왔습니다. 고칠 버전도 함께 봅니다.",
+      "en": "The CVE is now a finding, with the version that fixes it."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "Trivy의 결과를 KSC로",
+      "en": "Trivy's result in KSC"
+     },
+     "state": "imported"
+    },
+    {
+     "run": "15-checkov",
+     "does": {
+      "ko": "진짜 Checkov가 만든 파일을 KSC의 가져오기로 읽습니다.",
+      "en": "KSC's import reads a file made by the real Checkov."
+     },
+     "says": {
+      "ko": "여덟 건 모두 `info`입니다. 이 파일에 심각도가 없어서입니다. '정보'라는 뜻이 아니라 '모름'에 가까우니 직접 정합니다. 공개 읽기가 가장 급합니다.",
+      "en": "All eight are `info` because the file holds no severity. Read it as 'unknown' and decide yourself: public read is the most urgent."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "Checkov의 결과를 KSC로",
+      "en": "Checkov's result in KSC"
+     },
+     "state": "imported"
+    }
+   ],
+   "fold": true,
+   "note": {
+    "ko": "공급망을 지키는 다른 방법: 이미지를 `latest`가 아니라 다이제스트(`@sha256:…`)로 고정하고, 공식 출처를 쓰고, 서명과 만든 과정(SLSA)을 확인합니다.",
+    "en": "Other steps: pin images by digest (`@sha256:…`) instead of `latest`, use official sources, check signatures and build provenance (SLSA)."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "클라우드 IAM에서 볼 것",
+    "en": "Cloud IAM: what to look at"
+   },
+   "head": [
+    {
+     "ko": "볼 것",
+     "en": "What"
+    },
+    {
+     "ko": "위험",
+     "en": "Risk"
+    },
+    {
+     "ko": "나은 방향",
+     "en": "Better"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "루트 계정",
+      "en": "Root account"
+     },
+     {
+      "ko": "모든 것을 할 수 있다",
+      "en": "Can do everything"
+     },
+     {
+      "ko": "MFA를 걸고 평소에 쓰지 않는다",
+      "en": "MFA, and not used daily"
+     }
+    ],
+    [
+     {
+      "ko": "긴 수명의 키",
+      "en": "Long-lived keys"
+     },
+     {
+      "ko": "코드에 섞여 새어 나간다",
+      "en": "Leak with the code"
+     },
+     {
+      "ko": "역할(Role)과 짧은 수명의 자격 증명",
+      "en": "Roles and short-lived credentials"
+     }
+    ],
+    [
+     {
+      "ko": "`*` 권한",
+      "en": "`*` permissions"
+     },
+     {
+      "ko": "하나가 새면 전부",
+      "en": "One leak means everything"
+     },
+     {
+      "ko": "쓰는 기능과 자원만",
+      "en": "Only the actions and resources used"
+     }
+    ],
+    [
+     {
+      "ko": "공개 저장소, 공개 IP",
+      "en": "Public buckets and addresses"
+     },
+     {
+      "ko": "누구나 읽는다",
+      "en": "Anyone reads them"
+     },
+     {
+      "ko": "기본으로 막고, 공개는 이유를 적는다",
+      "en": "Blocked by default; write down why it is public"
+     }
+    ]
+   ],
+   "fold": true
+  }
+ ],
+ "mistake": {
+  "ko": "컨테이너 안에서 root여도 괜찮다고 여기는 것입니다. 기본 Docker에서 그 root는 호스트의 root와 같은 번호(UID 0)입니다. 볼륨이나 커널 결함 하나로 밖의 파일을 바꿀 수 있습니다.",
+  "en": "Thinking root inside a container is harmless. In default Docker it has the same number (UID 0) as root on the host, so one volume or kernel flaw lets it change files outside."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "관리 화면을 제공하는 컨테이너가 편하려고 `/var/run/docker.sock`을 받았습니다. 이 화면의 로그인이 뚫리면?",
+    "en": "A dashboard container was given `/var/run/docker.sock` for convenience. What if its login is broken?"
+   },
+   "choices": [
+    {
+     "ko": "그 컨테이너만 위험하다",
+     "en": "Only that container is at risk"
+    },
+    {
+     "ko": "호스트 전체를 잃을 수 있다",
+     "en": "The whole host can be lost"
+    },
+    {
+     "ko": "읽기 전용으로 넣었으면 안전하다",
+     "en": "Safe if mounted read-only"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "소켓으로 호스트의 폴더를 넣은 새 컨테이너를 만들 수 있습니다. 읽기 전용은 파일에 대한 것이고 명령은 그대로 보내집니다.",
+    "en": "Through the socket one can start a container with the host's folders in it. Read-only applies to the file; commands still pass."
+   },
+   "proof": "15-pod-bad"
+  },
+  {
+   "q": {
+    "ko": "새 취약점 뉴스가 나왔습니다. 서비스 30개 가운데 어디가 쓰는지 모릅니다. 무엇이 있었으면 좋았습니까?",
+    "en": "A new flaw is in the news. You have 30 services and do not know which use it. What would have helped?"
+   },
+   "choices": [
+    {
+     "ko": "더 큰 서버",
+     "en": "A bigger server"
+    },
+    {
+     "ko": "서비스마다 만들어 둔 SBOM",
+     "en": "An SBOM for every service"
+    },
+    {
+     "ko": "방화벽",
+     "en": "A firewall"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "SBOM이 있으면 목록에서 찾기만 하면 됩니다. 만들 때마다 새로 만들어 두어야 합니다.",
+    "en": "With SBOMs you only search the lists. Make a new one at every build."
+   },
+   "proof": "15-sbom"
+  },
+  {
+   "q": {
+    "ko": "KSC에 가져온 Checkov 결과가 모두 `info`입니다. 급한 것이 없다고 보고해도 됩니까?",
+    "en": "All imported Checkov results are `info`. May you report that nothing is urgent?"
+   },
+   "choices": [
+    {
+     "ko": "된다",
+     "en": "Yes"
+    },
+    {
+     "ko": "안 된다. 심각도가 파일에 없었던 것이니 하나씩 읽는다",
+     "en": "No. The file had no severity, so read each one"
+    },
+    {
+     "ko": "Checkov가 틀렸다",
+     "en": "Checkov is wrong"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "여덟 가운데 하나가 '인터넷 전체가 읽을 수 있음'입니다.",
+    "en": "One of the eight says 'the whole internet can read this'."
+   },
+   "proof": "15-checkov"
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"컨테이너와 가상 머신의 보안 차이는?\"",
+    "en": "\"How do containers and virtual machines differ in security?\""
+   },
+   "a": {
+    "ko": "가상 머신은 커널이 따로라 벽이 두껍고, 컨테이너는 호스트의 커널을 함께 써서 가볍지만 벽이 얇습니다. 그래서 컨테이너는 root로 돌리지 않고, privileged와 Docker 소켓을 쓰지 않고, 이미지와 커널을 자주 업데이트합니다. 서로 믿지 못하는 사용자의 코드를 돌릴 때는 가상 머신으로 나눕니다.",
+    "en": "A virtual machine has its own kernel, a thicker wall. A container shares the host's kernel: lighter, thinner. So no root, no privileged mode, no Docker socket, and frequent updates of images and kernel. For code from users who must not trust each other, separate with virtual machines."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/container",
+   "label": {
+    "ko": "컨테이너·클라우드",
+    "en": "Containers and cloud"
+   },
+   "what": {
+    "ko": "Trivy, Checkov의 결과를 가져와 봅니다.",
+    "en": "Import results of Trivy and Checkov."
+   }
+  }
+ ],
+ "easy": [
+  "container"
+ ],
+ "cards": [
+  "concept-container",
+  "tool-trivy"
+ ],
+ "more": [
+  {
+   "t": "text",
+   "h": {
+    "ko": "root가 진짜 root가 아니게 하는 법: 사용자 Namespace",
+    "en": "Making root not really root: user namespaces"
+   },
+   "body": {
+    "ko": "안에서는 0번(root)이지만 밖에서는 일반 사용자 번호로 바꿔 주는 기능입니다. Docker의 rootless 방식과 Podman이 씁니다. 이 단원의 첫 예제도 sudo 없이 이 기능으로 했습니다.",
+    "en": "A feature that is number 0 (root) inside but maps to a normal user outside. Rootless Docker and Podman use it, and so did the first example here, without sudo."
+   }
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "번호가 바뀌는 것 보기",
+    "en": "Seeing the mapping"
+   },
+   "items": [
+    {
+     "run": "15-rootmap",
+     "does": {
+      "ko": "안에서의 내 번호와 바뀌는 표를 봅니다.",
+      "en": "Shows my number inside and the mapping."
+     },
+     "says": {
+      "ko": "안에서는 0번(root)이지만 밖에서는 1000번 일반 사용자입니다.",
+      "en": "Inside it is 0 (root); outside it is the normal user 1000."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "안의 0번은 밖의 1000번",
+      "en": "0 inside is 1000 outside"
+     }
+    }
+   ]
+  }
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "Docker: 보안",
+    "en": "Docker: security"
+   },
+   "url": "https://docs.docker.com/engine/security/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "Kubernetes: Pod 보안 표준",
+    "en": "Kubernetes: Pod Security Standards"
+   },
+   "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "AWS: 공동 책임 모델",
+    "en": "AWS: shared responsibility"
+   },
+   "url": "https://aws.amazon.com/compliance/shared-responsibility-model/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "CISA: SBOM",
+    "en": "CISA: SBOM"
+   },
+   "url": "https://www.cisa.gov/sbom",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "SLSA",
+    "en": "SLSA"
+   },
+   "url": "https://slsa.dev/",
+   "read": "2026-12-31"
+  }
+ ]
+}

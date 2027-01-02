@@ -1,6 +1,34 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` (1.7.2) · Updated: 2026-12-27
+Version: see `VERSION` · Updated: 2027-01-02
+
+## 스카우트 v1.8.0
+
+v1.7.2와 Academy 개발 계보를 유지합니다. 교실 후보에서는 결과 비교, 정상 기능 확인, 학습 기록과 학생 보고서를 검증했습니다. [단원별 시험과 남은 범위](docs/education/SCOUT_CLASSROOM_VERIFICATION.md)를 기준으로 발행 검토를 진행합니다.
+
+개발 브랜치 `feat/scout-classroom-final`은 19단원을 포함한 Academy의 후속입니다. 제품 코드 `2d36300`에서 975건과 별도 격리 2건, Chromium 수업 965회, 화면 검사 2,640건을 통과했습니다. [검증 기록](VERIFICATION.md)과 [검토 범위](docs/security/2027-01-02-classroom-review.md)를 참조하세요. 아래는 당시의 인수 기록입니다.
+
+## v1.8.0 정보보안 교육 과정 · 2026-12-31 기록
+
+브랜치 `feat/v1.8.0-academy`. main 병합, 태그, Release는 하지 않았다. 공개된 최신 버전은 v1.7.2 그대로다.
+
+**끝난 것**
+- 19단원(한국어, English), 메뉴 "정보보안 교육 과정"과 주소 `/academy`, `/academy/ch01`~`ch19`. 기존 메뉴 25개는 그대로
+- 연습 서버와 실측 명령(`scripts/academy_lab.py`, `academy_runs.py`), 교육 문서 다섯(`docs/education/`)
+- 바뀐 곳의 보안 점검. 틀리거나 모자란 보안 설명 3개(03 SSH, 13 계정 잠금, 14 AD 문제의 정답)를 고침: docs/security/2026-12-31-academy-review.md
+- `VERSION`은 1.8.0. DEV_LOG, TO_VERIFY, 릴리스 글 초안(`docs/releases/v1.8.0.md`), README에 쓸 사진(`docs/screenshots/ksc-academy.webp`)
+
+**확인한 결과**: 전체 시험 978 통과(글 세 곳을 고치기 전), 고친 뒤 과정 시험 50 통과, 실측 106개 일치 · NOT RUN 4, 실제 앱의 브라우저 시험 통과, 화면 감사 2,790회 오류 0, v1.7.2 자료로 올리기 통과. 자세히: VERIFICATION의 "1.8.0 발행 전"
+
+**남은 일 (이 순서로)**
+1. **가장 먼저**: `.venv/bin/python -m pytest -q`와 `.venv/bin/python scripts/academy_runs.py check`를 다시 돌린다. 마지막에 단원 글 세 곳과 SSH 예제 2개를 고친 뒤로 전체는 돌리지 않았다
+2. README, CHANGELOG, CLAUDE.md의 화면 수, 이 글의 버전 줄을 고친다. 고칠 글은 저장소 밖 작업 폴더의 `work/reldocs.py`에 준비돼 있다. `@@TESTS@@`에 1번의 수를 넣고 저장소 폴더에서 한 번 돌린다. 발행 날짜(2026-12-31로 적혀 있음)도 고친다
+3. `graphify update .`, `scripts/make_checksums.sh`로 SHA256SUMS
+4. `memory/LOG.md`에 v1.8.0 세 줄, 커밋, `git gate test`, `git gate review`
+5. main에 합치고 태그 `v1.8.0`을 올린 뒤 Release. 태그를 올리면 발행 문이 HKC에 교훈을 적는다. 적혔는지 확인한다
+6. 공개된 것을 새 폴더에 받아 설치, 실행, 교육 메뉴를 확인한다
+
+알아 둘 것: 이 VM은 메모리가 2GB라 `ui_audit.py`를 여러 개 한꺼번에 돌리면 시간 초과가 난다. 디자인별로 하나씩 돌린다.
 
 **v1.7.2 (저장소 전체 보안 점검, 2026-12-27)**: 약점 43개를 고치고 시험을 붙였다. 컨테이너에서 시험과 화면 감사를 끝냈다. Kali에서 돌린 전체 시험의 결과는 GitHub Release와 `memory/LOG.md`의 시험 줄에 있다. 기록은 docs/security/2026-12-26-full-review.md와 `memory/LOG.md`.
 

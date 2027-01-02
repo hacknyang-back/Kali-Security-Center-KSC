@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 from fastapi.templating import Jinja2Templates
 
-from . import VERSION, agent, agent_mcp, auth, content, db, easy, evidence, findings, gate, i18n, imports, launch, nmap, reports, runner, scope, sysinfo, tools, trust, webtools
+from . import VERSION, academy, agent, agent_mcp, auth, content, db, easy, evidence, findings, gate, i18n, imports, launch, nmap, reports, runner, scope, sysinfo, tools, trust, webtools
 
 BASE = Path(__file__).parent
 
@@ -64,8 +64,8 @@ NAV = [
     ("analyze", [("/traffic", "nav.traffic", "activity", None), ("/threat", "nav.threat", "alert", None),
                  ("/forensics", "nav.forensics", "search", None), ("/crypto", "nav.crypto", "key", None)]),
     ("respond", [("/remediation", "nav.remediation", "wrench", None), ("/reports", "nav.reports", "file", None)]),
-    ("knowledge", [("/learn", "nav.learn", "book", None), ("/kb", "nav.kb", "library", None),
-                   ("/tools", "nav.tools", "toolbox", None)]),
+    ("knowledge", [("/academy", "nav.academy", "cap", None), ("/learn", "nav.learn", "book", None),
+                   ("/kb", "nav.kb", "library", None), ("/tools", "nav.tools", "toolbox", None)]),
     ("system", [("/trust", "nav.trust", "shield", None), ("/settings", "nav.settings", "settings", None), ("/about", "nav.about", "info", None)]),
 ]
 # path prefix -> nav group, for breadcrumbs (longest match wins; "/" only matches itself)
@@ -819,19 +819,30 @@ def job_detail(req: Request, jid: int, compare: int = 0):
     j["summary"] = json.loads(j["summary"]) if j["summary"] else None
     j["argv"] = json.loads(j["argv"])
     j["options"] = json.loads(j["options"] or "{}")
-    hosts, diff, others = [], None, []
+    hosts, diff = [], None
+    peers = db.q("""SELECT id, target, finished FROM jobs WHERE project_id=? AND tool=? AND id!=?
+                    AND status NOT IN ('queued','running') ORDER BY id DESC LIMIT 20""",
+                 j["project_id"], j["tool"], jid)
+    peer = db.one("""SELECT id, target, started, finished, exit_code, status, summary, options, argv, action, tool
+                     FROM jobs WHERE id=? AND project_id=? AND tool=? AND id!=?""",
+                  compare, j["project_id"], j["tool"], jid) if compare else None
+    comparable = False
+    if peer:
+        peer["summary"] = json.loads(peer["summary"] or "{}")
+        peer["options"] = json.loads(peer["options"] or "{}")
+        peer["argv"] = json.loads(peer["argv"])
+        comparable = (peer["target"], peer["action"], peer["argv"], peer["options"]) == (
+            j["target"], j["action"], j["argv"], j["options"])
     if j["tool"] == "nmap" and j["out_dir"] and (Path(j["out_dir"]) / "nmap.xml").exists():
         try:
             hosts = nmap.parse_xml(Path(j["out_dir"]) / "nmap.xml")
         except Exception:
             hosts = []
-        others = db.q("SELECT id, target, finished FROM jobs WHERE project_id=? AND tool='nmap' AND status='success' AND id!=? ORDER BY id DESC LIMIT 20",
-                      j["project_id"], jid)
-        if compare:
-            o = db.one("SELECT summary FROM jobs WHERE id=? AND project_id=?", compare, j["project_id"])
-            if o and o["summary"]:
-                older, newer = (json.loads(o["summary"]), j["summary"]) if compare < jid else (j["summary"], json.loads(o["summary"]))
-                diff = nmap.diff(older, newer)
+    if (j["tool"] == "nmap" and peer and comparable and
+            all(outcome not in ("running", "failed", "partial", "silent") for outcome in
+                (reports.outcome(j), reports.outcome(peer)))):
+        first, last = sorted((j, peer), key=lambda row: (row["finished"] or 0, row["id"]))
+        diff = nmap.diff(first["summary"], last["summary"])
     cols = ", ".join(f"f.{c}" for c in LISTED.split(", "))
     told = "e.job_id=? AND e.kind IN ('created','seen','reverified','regressed','elsewhere','not_detected','not_verified')"
     jf = db.q(f"""SELECT {cols}, e.kind ev, e.detail ev_detail FROM finding_events e JOIN findings f ON f.id=e.finding_id WHERE {told}
@@ -839,9 +850,17 @@ def job_detail(req: Request, jid: int, compare: int = 0):
     jf_total = db.one(f"SELECT COUNT(*) n FROM finding_events e WHERE {told}", jid)["n"]
     spec = TOOLS.get(j["tool"])
     rerun, again = rerun_of(j["tool"], j["target"])
-    return page(req, "job.html", j=j, hosts=hosts, diff=diff, others=others, compare=compare, jf=jf, jf_total=jf_total,
+    pending = bool((j["summary"] or {}).get("control_pending") and db.one("SELECT 1 FROM finding_events WHERE job_id=? AND detail='service_unknown'", jid))
+    return page(req, "job.html", j=j, pending=pending, hosts=hosts, diff=diff, peers=peers, peer=peer, comparable=comparable, compare=compare, jf=jf, jf_total=jf_total,
                 nmap_tool=tools.get("nmap"), tool_info=tools.get(spec.bin) if spec else None,
                 rerun=rerun, reimport=again)
+
+
+@app.post("/jobs/{jid}/control")
+def service_control(req: Request, jid: int, code: int = Form(...), expected: str = Form(...), observed: str = Form(...)):
+    p = current_project(req)
+    ok = p and webtools.confirm_service(p["id"], jid, code, expected, observed, req.state.sess["username"])
+    return RedirectResponse(f"/jobs/{jid}" + ("" if ok else "?held=1"), status_code=303)
 
 
 @app.get("/jobs/{jid}/output.txt")
@@ -1268,6 +1287,81 @@ def easy_reset(req: Request, sid: str, project: str = Form("")):
     if p:
         db.run("DELETE FROM easy_progress WHERE project_id=? AND scenario=?", p["id"], sid)
     return RedirectResponse(f"/easy/{sid}?step=0", status_code=303)
+
+
+# ---------- security course ----------
+def academy_work(req, cid, case=""):
+    user = req.state.sess["user_id"]
+    if cid == "ch11" and not case:
+        row = db.one("SELECT record FROM academy_work WHERE user_id=? AND lesson LIKE 'ch11:%' ORDER BY json_extract(record,'$.saved') DESC LIMIT 1",
+                     user)
+    else:
+        key = f"{cid}:{case}" if cid == "ch11" else cid
+        row = db.one("SELECT record FROM academy_work WHERE user_id=? AND lesson=?", user, key)
+    return json.loads(row["record"]) if row else {}
+
+
+@app.get("/academy", response_class=HTMLResponse)
+def academy_page(req: Request):
+    completed = {r["lesson"] for r in db.q("SELECT lesson, record FROM academy_work WHERE user_id=?",
+                 req.state.sess["user_id"]) if json.loads(r["record"]).get("complete")}
+    if all(f"ch11:{case}" in completed for case in academy.comparisons()):
+        completed.add("ch11")
+    return page(req, "academy.html", lessons=academy.outline(), completed=completed)
+
+
+@app.get("/academy/{cid}", response_class=HTMLResponse)
+def academy_lesson(req: Request, cid: str, job: int = 0, compare: int = 0, case: str = "", lecture: bool = False):
+    c = academy.lesson(cid)
+    if not c:
+        raise HTTPException(404)
+    prev, following = academy.around(cid)
+    work = academy_work(req, cid, case if case in academy.comparisons() else "")
+    selected = case if case in academy.comparisons() else work.get("case") or "1"
+    return page(req, "lesson.html", c=c, lessons=academy.outline(), prev=prev, next=following, runs=academy.runs(),
+                drawing=academy.drawing, scen={s["id"]: s for s in easy.SCENARIOS}, work=work,
+                cases=academy.comparisons(), case=academy.comparisons()[selected], fields=academy.WORK_FIELDS,
+                verdicts=academy.VERDICTS, modes=academy.WORK_MODES, job=max(0, job), compare=max(0, compare),
+                lecture=lecture)
+
+
+@app.post("/academy/{cid}/work")
+async def save_academy_work(req: Request, cid: str, job: int = 0, compare: int = 0, lecture: bool = False):
+    if not academy.lesson(cid):
+        raise HTTPException(404)
+    form = await req.form()
+    work = {k: str(form.get(k, "")).strip()[:400] for k in academy.WORK_FIELDS}
+    mode = form.get("mode")
+    selected = form.get("case") if cid == "ch11" else ""
+    verdict = form.get("verdict") if cid == "ch11" else ""
+    if mode not in academy.WORK_MODES or (cid == "ch11" and
+            (not isinstance(selected, str) or selected not in academy.comparisons() or verdict not in academy.VERDICTS)):
+        raise HTTPException(400)
+    correct = cid != "ch11" or verdict == academy.comparisons()[selected]["answer"]
+    if cid == "ch19":
+        work["scope"] = str(form.get("scope", "")).strip()[:400]
+    if cid == "ch11":
+        mode = "example"
+    key = f"{cid}:{selected}" if cid == "ch11" else cid
+    work.update(mode=mode, case=selected, verdict=verdict, correct=correct,
+                complete=correct and all(work.values()), saved=time.time())
+    db.run("""INSERT INTO academy_work(user_id,lesson,record) VALUES(?,?,?)
+              ON CONFLICT(user_id,lesson) DO UPDATE SET record=excluded.record""",
+           req.state.sess["user_id"], key, json.dumps(work, ensure_ascii=False))
+    return RedirectResponse(f"/academy/{cid}?job={job}&compare={compare}&lecture={int(lecture)}&case={selected}#workshop",
+                            status_code=303)
+
+
+@app.get("/academy/ch19/student/print", response_class=HTMLResponse)
+def student_report(req: Request):
+    lang = prefs(req)["lang"]
+    work = academy_work(req, "ch19")
+    if not work:
+        return RedirectResponse("/academy/ch19#workshop", status_code=303)
+    return tpl.TemplateResponse(req, "student_report.html", {
+        "lang": lang, "version": VERSION, "t": lambda key: i18n.t(lang, key),
+        "work": work, "fields": academy.WORK_FIELDS,
+    }, headers={"Cache-Control": "no-store"})
 
 
 # ---------- not-yet-built areas: visible, honest placeholders ----------

@@ -22,7 +22,7 @@ def outcome(j) -> str:
         return "running"
     if j["status"] != "success":
         return "partial" if n else "failed"
-    if s.get("incomplete") or s.get("truncated"):  # truncated: only the first packets of a capture were read
+    if s.get("incomplete") or s.get("truncated") or s.get("trimmed") or s.get("error"):  # truncated: only the first packets of a capture were read
         return "partial"
     if s.get("host_count") == 0 or s.get("note"):  # Nmap: nobody answered, or it left no readable result
         return "silent"

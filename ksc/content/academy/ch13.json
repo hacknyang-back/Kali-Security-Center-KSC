@@ -1,0 +1,649 @@
+{
+ "warn": {
+  "ko": "여기 나오는 명령은 읽기만 합니다. 설정을 바꾸는 일은 백업을 하고, 접속이 끊겨도 들어갈 길을 남긴 뒤 관리자가 합니다.",
+  "en": "The commands here only read. Changes are made by an administrator, after a backup and with another way in."
+ },
+ "why": {
+  "ko": "서버 보안의 대부분은 새 제품이 아니라 줄이는 일입니다. 쓰지 않는 계정, 넘치는 권한, 필요 없는 서비스, 늦은 업데이트를 줄입니다. 먼저 지금 상태를 읽을 수 있어야 무엇을 줄일지 정합니다.",
+  "en": "Most server security is about having less: fewer unused accounts, rights, services and missing updates. First you must be able to read the current state."
+ },
+ "viz": [
+  "fix",
+  "rbac"
+ ],
+ "blocks": [
+  {
+   "t": "runs",
+   "h": {
+    "ko": "지금 상태를 읽는 명령",
+    "en": "Commands that read the current state"
+   },
+   "items": [
+    {
+     "run": "13-uid0-bad",
+     "does": {
+      "ko": "계정 목록에서 번호(UID)가 0인 계정을 찾습니다.",
+      "en": "Finds accounts whose number (UID) is 0."
+     },
+     "says": {
+      "ko": "`backup2`도 번호가 0이라 이름만 다른 root입니다. 누가 왜 만들었는지 확인합니다.",
+      "en": "`backup2` also has number 0: it is root under another name. Find out who made it and why."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "root와 같은 계정이 또 있다",
+      "en": "A second account equal to root"
+     },
+     "opts": [
+      [
+       "-F:",
+       {
+        "ko": "칸을 `:`로 나눈다",
+        "en": "split the columns at `:`"
+       }
+      ],
+      [
+       "$3 == 0",
+       {
+        "ko": "세 번째 칸(UID)이 0인 줄",
+        "en": "lines whose third column, the UID, is 0"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "13-uid0-ok",
+     "does": {
+      "ko": "같은 명령입니다.",
+      "en": "The same command."
+     },
+     "says": {
+      "ko": "번호 0은 root뿐입니다.",
+      "en": "Only root has number 0."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "root 하나만",
+      "en": "Only root"
+     }
+    },
+    {
+     "run": "13-write-bad",
+     "does": {
+      "ko": "모든 사용자에게 쓰기가 열린 파일을 찾습니다.",
+      "en": "Finds files that every user may write."
+     },
+     "says": {
+      "ko": "`run.sh`를 아무나 고칠 수 있습니다. root가 이 파일을 실행한다면 아무나 root의 명령을 정하는 셈입니다.",
+      "en": "Anyone can edit `run.sh`. If root runs it, anyone decides what root does."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "누구나 바꿀 수 있는 파일",
+      "en": "A file anyone can change"
+     },
+     "opts": [
+      [
+       "-perm -o+w",
+       {
+        "ko": "그 밖의 사용자(other)에게 쓰기가 있는 것",
+        "en": "write permission for others"
+       }
+      ],
+      [
+       "-printf '%M %p'",
+       {
+        "ko": "권한과 경로를 적는다",
+        "en": "print permissions and path"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "13-write-ok",
+     "does": {
+      "ko": "같은 명령입니다.",
+      "en": "The same command."
+     },
+     "says": {
+      "ko": "아무것도 나오지 않습니다. 이 명령에서는 그것이 정상입니다.",
+      "en": "Nothing is printed, which is the good result here."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "`chmod 750` 뒤",
+      "en": "After `chmod 750`"
+     }
+    }
+   ],
+   "intro": {
+    "ko": "지어낸 계정 파일과 서비스 파일을 진짜 명령으로 읽었습니다.",
+    "en": "Real commands, reading made-up account and service files."
+   }
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "로그 한 묶음 읽기",
+    "en": "Reading a set of log lines"
+   },
+   "items": [
+    {
+     "run": "13-log",
+     "does": {
+      "ko": "인증 로그에서 실패와 성공을 계정, 주소별로 셉니다.",
+      "en": "Counts failed and accepted sign-ins by account and address."
+     },
+     "says": {
+      "ko": "`203.0.113.7`이 여섯 번 틀린 뒤 한 번 성공했습니다. 비밀번호를 맞힌 것일 수도, 본인이 헷갈린 것일 수도 있습니다. 본인에게 묻고 그 뒤에 한 일을 봅니다.",
+      "en": "`203.0.113.7` failed six times, then succeeded once. A guessed password, or the user mistyping. Ask the user and look at what followed."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "로그인 실패와 성공을 함께 본다",
+      "en": "Failures and successes together"
+     }
+    },
+    {
+     "run": "13-root-ssh",
+     "does": {
+      "ko": "SSH 서버가 실제로 쓸 설정을 풀어서 보여 줍니다.",
+      "en": "Shows the settings the SSH server will really use."
+     },
+     "says": {
+      "ko": "root로 바로 들어올 수 없습니다. 각자의 계정으로 들어와 `sudo`를 쓰면 누가 했는지 남습니다.",
+      "en": "Nobody signs in as root directly. People use their own account and `sudo`, so the log shows who did what."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "root 원격 로그인 막기",
+      "en": "No remote root sign-in"
+     }
+    }
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "Linux와 Windows에서 같은 것을 보는 자리",
+    "en": "The same check on Linux and Windows"
+   },
+   "head": [
+    {
+     "ko": "볼 것",
+     "en": "What"
+    },
+    {
+     "ko": "Linux",
+     "en": "Linux"
+    },
+    {
+     "ko": "Windows",
+     "en": "Windows"
+    },
+    {
+     "ko": "줄이는 방향",
+     "en": "Direction"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "관리자",
+      "en": "Administrators"
+     },
+     {
+      "ko": "`sudo` 그룹, UID 0",
+      "en": "`sudo` group, UID 0"
+     },
+     {
+      "ko": "`Get-LocalGroupMember Administrators`",
+      "en": "`Get-LocalGroupMember Administrators`"
+     },
+     {
+      "ko": "이름을 알고 이유가 있는 사람만",
+      "en": "Only named people with a reason"
+     }
+    ],
+    [
+     {
+      "ko": "쓰지 않는 계정",
+      "en": "Unused accounts"
+     },
+     {
+      "ko": "`lastlog`, `passwd -S`",
+      "en": "`lastlog`, `passwd -S`"
+     },
+     {
+      "ko": "`Get-LocalUser`",
+      "en": "`Get-LocalUser`"
+     },
+     {
+      "ko": "지우기 전에 먼저 잠근다",
+      "en": "Lock before you delete"
+     }
+    ],
+    [
+     {
+      "ko": "파일 권한",
+      "en": "File permissions"
+     },
+     {
+      "ko": "`ls -l`, `getfacl`",
+      "en": "`ls -l`, `getfacl`"
+     },
+     {
+      "ko": "`icacls`",
+      "en": "`icacls`"
+     },
+     {
+      "ko": "필요한 만큼만",
+      "en": "Only what is needed"
+     }
+    ],
+    [
+     {
+      "ko": "켜진 서비스",
+      "en": "Services"
+     },
+     {
+      "ko": "`systemctl list-unit-files --state=enabled`",
+      "en": "`systemctl list-unit-files --state=enabled`"
+     },
+     {
+      "ko": "`Get-Service`",
+      "en": "`Get-Service`"
+     },
+     {
+      "ko": "쓰지 않으면 끈다",
+      "en": "Switch off what is unused"
+     }
+    ],
+    [
+     {
+      "ko": "업데이트",
+      "en": "Updates"
+     },
+     {
+      "ko": "`apt list --upgradable`",
+      "en": "`apt list --upgradable`"
+     },
+     {
+      "ko": "Windows Update 기록",
+      "en": "Windows Update history"
+     },
+     {
+      "ko": "보안 업데이트부터, 시험한 뒤",
+      "en": "Security updates first, tested"
+     }
+    ],
+    [
+     {
+      "ko": "원격 접속",
+      "en": "Remote access"
+     },
+     {
+      "ko": "SSH: 키 로그인, root 금지",
+      "en": "SSH: keys, no root"
+     },
+     {
+      "ko": "RDP: NLA, VPN 안에서만, MFA",
+      "en": "RDP: NLA, behind a VPN, MFA"
+     },
+     {
+      "ko": "인터넷에 바로 열지 않는다",
+      "en": "Never straight to the internet"
+     }
+    ],
+    [
+     {
+      "ko": "보안 로그",
+      "en": "Security log"
+     },
+     {
+      "ko": "`journalctl -u ssh`",
+      "en": "`journalctl -u ssh`"
+     },
+     {
+      "ko": "이벤트 4625 실패, 4624 성공",
+      "en": "Event 4625 failed, 4624 success"
+     },
+     {
+      "ko": "다른 곳에도 보내 둔다",
+      "en": "Send a copy elsewhere"
+     }
+    ]
+   ],
+   "note": {
+    "ko": "Windows 명령은 이 칼리에서 돌리지 않았습니다. 결과를 싣지 않고 자리만 적었습니다.",
+    "en": "The Windows commands were not run on this Kali machine, so no results are shown."
+   }
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "Lynis의 결과를 KSC로 가져오면",
+    "en": "A Lynis report imported into KSC"
+   },
+   "items": [
+    {
+     "run": "13-lynis",
+     "does": {
+      "ko": "Lynis 보고서 파일을 KSC의 가져오기로 읽습니다.",
+      "en": "Reads a Lynis report file with KSC's own import."
+     },
+     "says": {
+      "ko": "경고 하나와 제안 둘이 나왔습니다. 제안은 취약점이 아니라 '이렇게도 할 수 있다'는 말입니다.",
+      "en": "One warning and two suggestions. A suggestion is advice, not a flaw."
+     },
+     "mark": "info",
+     "name": {
+      "ko": "KSC의 가져오기",
+      "en": "KSC import"
+     },
+     "state": "synthetic"
+    }
+   ],
+   "fold": true,
+   "intro": {
+    "ko": "보고서 파일은 지어낸 것이고, 읽은 것은 진짜 KSC입니다. 이 컴퓨터를 Lynis로 검사한 결과는 이 VM의 설정을 드러내므로 싣지 않았습니다.",
+    "en": "The report is made up; the reader is the real KSC. A Lynis report of this computer would show its settings, so it is not included."
+   },
+   "note": {
+    "ko": "Lynis 문서는 `OK`가 안전을 뜻하지는 않는다고 적고 있습니다. Hardening index는 같은 서버의 어제와 오늘을 견주는 데 쓰고, 서버끼리 등수를 매기지 않습니다. sudo 없이 돌리면 건너뛴 검사가 있습니다.",
+    "en": "Lynis says `OK` does not mean secure. Use the hardening index to compare one server with its own past, not to rank servers. Without sudo some tests are skipped."
+   }
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "서비스 하나를 가두기 (systemd)",
+    "en": "Limiting one service (systemd)"
+   },
+   "items": [
+    {
+     "run": "13-unit-bad",
+     "does": {
+      "ko": "서비스 파일을 읽어 얼마나 열려 있는지 0~10으로 매깁니다.",
+      "en": "Reads the service file and rates how open it is, from 0 to 10."
+     },
+     "says": {
+      "ko": "9.4 UNSAFE. 취약점 점수가 아니라 '뚫렸을 때 막아 줄 것이 거의 없다'는 뜻입니다.",
+      "en": "9.4 UNSAFE. This is no vulnerability score; it says little would hold back an attacker who gets in."
+     },
+     "mark": "bad",
+     "name": {
+      "ko": "서비스가 root로, 제한 없이",
+      "en": "A service running as root without limits"
+     },
+     "opts": [
+      [
+       "--offline=true",
+       {
+        "ko": "켜져 있는 서비스가 아니라 파일을 본다",
+        "en": "read the file, not a running service"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "13-unit-ok",
+     "does": {
+      "ko": "같은 명령입니다.",
+      "en": "The same command."
+     },
+     "says": {
+      "ko": "3.7 OK. `User=`, `NoNewPrivileges=`, `ProtectSystem=` 등을 넣었습니다. 서비스가 계속 되는지 꼭 시험합니다.",
+      "en": "3.7 OK, with `User=`, `NoNewPrivileges=`, `ProtectSystem=` and more. Always test that the service still works."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "전용 계정과 제한을 넣은 뒤",
+      "en": "With its own user and limits"
+     }
+    }
+   ],
+   "fold": true
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "CIS와 KISA 기준 쓰는 법",
+    "en": "Using CIS and KISA checklists"
+   },
+   "head": [
+    {
+     "ko": "기준",
+     "en": "Standard"
+    },
+    {
+     "ko": "무엇",
+     "en": "What"
+    },
+    {
+     "ko": "주의",
+     "en": "Mind"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "CIS Benchmarks",
+      "en": "CIS Benchmarks"
+     },
+     {
+      "ko": "운영체제와 제품마다 설정 권고. 1단계는 기본, 2단계는 더 엄격",
+      "en": "Settings per product. Level 1 is basic, level 2 stricter"
+     },
+     {
+      "ko": "2단계는 기능을 막을 수 있다. 시험 서버에서 먼저",
+      "en": "Level 2 can break functions; test first"
+     }
+    ],
+    [
+     {
+      "ko": "KISA 상세가이드",
+      "en": "KISA guide"
+     },
+     {
+      "ko": "국내 주요정보통신기반시설의 점검 항목(U-01, W-01 같은 번호)",
+      "en": "Items for Korea's critical infrastructure, numbered U-01, W-01 and so on"
+     },
+     {
+      "ko": "판마다 번호가 다르다. 어느 판인지 적는다",
+      "en": "Numbers differ by edition; name the edition"
+     }
+    ],
+    [
+     {
+      "ko": "우리 예외 목록",
+      "en": "Our exceptions"
+     },
+     {
+      "ko": "지키지 않는 항목과 이유, 책임자, 다시 볼 날짜",
+      "en": "Items we do not follow, why, who decided, review date"
+     },
+     {
+      "ko": "예외도 기록해야 관리다",
+      "en": "Exceptions must be written down"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "text",
+   "h": {
+    "ko": "고치기 전에",
+    "en": "Before you change anything"
+   },
+   "body": {
+    "ko": "설정을 바꾸면 접속이 끊길 수 있습니다. SSH 설정은 `sshd -t`로 문법을 확인하고, 지금 창을 닫지 않은 채 새 창으로 들어가 봅니다. 계정은 지우기 전에 잠그고 며칠 지켜봅니다. 바꾼 것과 되돌리는 방법을 적어 둡니다. 실제 서버 관리는 LAC Prompt 같은 운영 도구나 승인된 명령으로 하고, KSC는 전과 후를 점검합니다.",
+    "en": "A change can lock you out. Check SSH settings with `sshd -t` and keep the current window open while you try a new one. Lock an account and watch for a few days before deleting it. Write down the change and how to undo it. The servers are managed with an operations tool such as LAC Prompt or approved commands; KSC checks before and after."
+   },
+   "fold": true
+  }
+ ],
+ "mistake": {
+  "ko": "점수를 올리려고 권고를 한꺼번에 넣는 것입니다. 서비스가 멈추면 무엇 때문인지 알 수 없습니다. 하나씩 바꾸고, 서비스를 확인하고, 같은 검사를 다시 합니다.",
+  "en": "Applying every recommendation at once to raise the score. If a service stops, you cannot tell why. Change one thing, check the service, repeat the check."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "비밀번호를 여섯 번 틀린 주소에서 일곱 번째에 성공했습니다. 가장 먼저 할 일은?",
+    "en": "An address fails six times and then signs in. What comes first?"
+   },
+   "choices": [
+    {
+     "ko": "성공했으니 정상 사용자다",
+     "en": "It worked, so it is a real user"
+    },
+    {
+     "ko": "본인에게 확인하고, 그 접속이 한 일을 본다",
+     "en": "Ask the user and look at what that session did"
+    },
+    {
+     "ko": "서버를 바로 초기화한다",
+     "en": "Wipe the server at once"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "성공이 섞인 실패가 실패만 있는 것보다 급합니다. 초기화하면 증거가 사라집니다.",
+    "en": "Failures followed by a success are more urgent than failures alone. Wiping destroys the evidence."
+   },
+   "proof": "13-log"
+  },
+  {
+   "q": {
+    "ko": "서비스 점수가 3.7 OK로 바뀌었습니다. 무엇을 더 확인합니까?",
+    "en": "The service rating is now 3.7 OK. What else do you check?"
+   },
+   "choices": [
+    {
+     "ko": "더 없다",
+     "en": "Nothing"
+    },
+    {
+     "ko": "서비스가 여전히 제 일을 하는지",
+     "en": "That the service still does its job"
+    },
+    {
+     "ko": "점수가 0이 되는지",
+     "en": "That it reaches 0"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "너무 막으면 파일을 못 쓰거나 네트워크가 끊깁니다. 0이 목표가 아닙니다.",
+    "en": "Too many limits stop it from writing files or using the network. Zero is not the goal."
+   },
+   "proof": "13-unit-ok"
+  },
+  {
+   "q": {
+    "ko": "퇴사한 사람의 계정이 있습니다. 그 계정으로 돌아가는 예약 작업이 있는지 모릅니다.",
+    "en": "There is an account of someone who left. You do not know whether scheduled jobs use it."
+   },
+   "choices": [
+    {
+     "ko": "바로 지운다",
+     "en": "Delete it now"
+    },
+    {
+     "ko": "로그인을 잠그고, 작업과 파일을 확인한 뒤 지운다",
+     "en": "Lock the sign-in, check jobs and files, then delete"
+    },
+    {
+     "ko": "그대로 둔다",
+     "en": "Leave it"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "계정을 잠그면 들어올 수 없고, 문제가 생기면 되돌릴 수 있습니다. 비밀번호만 잠그면(`passwd -l`) SSH 키로는 들어올 수 있으니 계정 만료(`usermod --expiredate 1`)까지 합니다.",
+    "en": "A disabled account lets nobody in, and you can undo it if something breaks. Locking only the password (`passwd -l`) still lets SSH keys in, so expire the account too (`usermod --expiredate 1`)."
+   },
+   "proof": "13-login"
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"새로 받은 리눅스 서버를 안전하게 만들려면 무엇부터 합니까?\"",
+    "en": "\"You get a new Linux server. How do you harden it?\""
+   },
+   "a": {
+    "ko": "먼저 현재 상태를 적습니다. 듣고 있는 포트, 계정, 켜진 서비스, 빠진 업데이트입니다. 그다음 업데이트를 하고, 쓰지 않는 서비스를 끄고, SSH를 키 로그인으로 바꾸고 root 로그인을 막습니다. 방화벽으로 필요한 곳만 열고 로그를 다른 곳에도 보냅니다. 바꿀 때마다 서비스가 되는지 보고, 끝에 같은 점검을 다시 합니다.",
+    "en": "First I record the state: listening ports, accounts, services, missing updates. Then I update, stop unused services, switch SSH to keys and forbid root sign-in, open the firewall only where needed and send logs elsewhere. After each change I check the service, and at the end I repeat the same checks."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/system",
+   "label": {
+    "ko": "시스템 보안",
+    "en": "System security"
+   },
+   "what": {
+    "ko": "이 컴퓨터를 Lynis로 점검하고 결과를 봅니다.",
+    "en": "Check this computer with Lynis."
+   }
+  },
+  {
+   "href": "/remediation",
+   "label": {
+    "ko": "조치 및 재검증",
+    "en": "Fix and re-check"
+   },
+   "what": {
+    "ko": "고친 뒤 다시 확인할 것을 봅니다.",
+    "en": "See what to re-check after a fix."
+   }
+  }
+ ],
+ "easy": [
+  "system"
+ ],
+ "cards": [
+  "tool-lynis",
+  "concept-hardening",
+  "port-ssh",
+  "port-rdp",
+  "port-telnet",
+  "vuln-telnet",
+  "port-vnc",
+  "port-rpcbind",
+  "port-nfs",
+  "port-snmp",
+  "vuln-default-creds"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "Lynis 문서",
+    "en": "Lynis documentation"
+   },
+   "url": "https://cisofy.com/documentation/lynis/",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "CIS Benchmarks: 자주 묻는 것",
+    "en": "CIS Benchmarks FAQ"
+   },
+   "url": "https://www.cisecurity.org/cis-benchmarks/cis-benchmarks-faq",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "KISA: 상세가이드 (2021-03)",
+    "en": "KISA guide (2021-03, Korean)"
+   },
+   "url": "https://www.kisa.or.kr/2060204/form?postSeq=12&lang_type=KO&page=1",
+   "read": "2026-12-31"
+  }
+ ]
+}

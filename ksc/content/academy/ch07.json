@@ -1,0 +1,610 @@
+{
+ "warn": {
+  "ko": "허락받지 않은 점검은 범죄가 될 수 있습니다. 사설 IP라도, 회사 것이라도, 주인의 허락이 글로 있어야 합니다.",
+  "en": "Testing without permission can be a crime. Even for private addresses or your employer's servers, you need the owner's written approval."
+ },
+ "why": {
+  "ko": "'점검해 주세요'라는 말 하나에 여러 일이 섞여 있습니다. 약점 목록이 필요한지, 정말 뚫리는지가 궁금한지, 이미 들어온 사람을 찾는 것인지에 따라 방법이 다릅니다. 목적을 먼저 정하고, 허락받은 범위 안에서 순서대로 합니다.",
+  "en": "'Please test our security' can mean many things: a list of weak spots, proof that someone can get in, or a search for someone who already did. Fix the purpose first, then work in order, inside the approved scope."
+ },
+ "viz": [
+  "fix",
+  "project"
+ ],
+ "blocks": [
+  {
+   "t": "table",
+   "h": {
+    "ko": "알고 싶은 것으로 고르기",
+    "en": "Choose by the question"
+   },
+   "head": [
+    {
+     "ko": "알고 싶은 것",
+     "en": "Question"
+    },
+    {
+     "ko": "이름",
+     "en": "Name"
+    },
+    {
+     "ko": "결과물",
+     "en": "Result"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "약한 곳이 어디어디인가?",
+      "en": "Where are the weak spots?"
+     },
+     {
+      "ko": "취약점 진단 (Vulnerability Assessment)",
+      "en": "Vulnerability assessment"
+     },
+     {
+      "ko": "약점 목록과 순서",
+      "en": "A list with priorities"
+     }
+    ],
+    [
+     {
+      "ko": "정말 들어올 수 있나?",
+      "en": "Can someone really get in?"
+     },
+     {
+      "ko": "모의해킹 (Penetration Testing)",
+      "en": "Penetration testing"
+     },
+     {
+      "ko": "들어온 길과 증거",
+      "en": "The path and the evidence"
+     }
+    ],
+    [
+     {
+      "ko": "정한 기준을 지키고 있나?",
+      "en": "Do we follow the rules we set?"
+     },
+     {
+      "ko": "보안 감사 (Security Audit)",
+      "en": "Security audit"
+     },
+     {
+      "ko": "기준별 지킴 / 어김",
+      "en": "Pass or fail per rule"
+     }
+    ],
+    [
+     {
+      "ko": "필요 없는 것을 어떻게 줄이나?",
+      "en": "How do we cut what is not needed?"
+     },
+     {
+      "ko": "보안 강화 (Hardening)",
+      "en": "Hardening"
+     },
+     {
+      "ko": "바뀐 설정",
+      "en": "Changed settings"
+     }
+    ],
+    [
+     {
+      "ko": "이미 들어온 사람이 있나?",
+      "en": "Is someone already inside?"
+     },
+     {
+      "ko": "위협 헌팅 (Threat Hunting)",
+      "en": "Threat hunting"
+     },
+     {
+      "ko": "찾은 흔적, 새 탐지 규칙",
+      "en": "Traces and new detection rules"
+     }
+    ],
+    [
+     {
+      "ko": "사고가 났다. 무엇부터?",
+      "en": "There is an incident. What first?"
+     },
+     {
+      "ko": "사고 대응 (Incident Response)",
+      "en": "Incident response"
+     },
+     {
+      "ko": "막고 되살린 기록",
+      "en": "A record of containment and recovery"
+     }
+    ],
+    [
+     {
+      "ko": "무슨 일이 있었나?",
+      "en": "What exactly happened?"
+     },
+     {
+      "ko": "디지털 포렌식 (Digital Forensics)",
+      "en": "Digital forensics"
+     },
+     {
+      "ko": "증거와 시간 순서",
+      "en": "Evidence and a timeline"
+     }
+    ]
+   ]
+  },
+  {
+   "t": "runs",
+   "h": {
+    "ko": "범위를 먼저 눈으로 확인하기",
+    "en": "Look at the scope before you start"
+   },
+   "items": [
+    {
+     "run": "07-scope",
+     "does": {
+      "ko": "대상에 아무것도 보내지 않고 점검할 주소만 적어 봅니다. `.10`은 뺍니다.",
+      "en": "Sends nothing to the targets; only lists the addresses. `.10` is excluded."
+     },
+     "says": {
+      "ko": "일곱 개이고 `.10`이 없습니다. `0 hosts up`은 꺼졌다는 뜻이 아니라 확인하지 않았다는 뜻입니다.",
+      "en": "Seven addresses, without `.10`. `0 hosts up` means nobody checked, not that they are off."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "점검할 주소 목록만 보기",
+      "en": "List the targets only"
+     },
+     "opts": [
+      [
+       "-sL",
+       {
+        "ko": "목록만 만든다",
+        "en": "list only"
+       }
+      ],
+      [
+       "-n",
+       {
+        "ko": "이름을 찾지 않는다",
+        "en": "no name lookup"
+       }
+      ],
+      [
+       "--exclude",
+       {
+        "ko": "뺄 주소",
+        "en": "addresses to leave out"
+       }
+      ]
+     ]
+    },
+    {
+     "run": "07-out",
+     "does": {
+      "ko": "범위를 127.0.0.1로 정한 프로젝트에 두 대상을 물어봅니다.",
+      "en": "A project with scope 127.0.0.1 is asked about two targets."
+     },
+     "says": {
+      "ko": "범위 밖은 `out_of_scope`로 거절합니다. KSC는 미리보기와 실행 직전에 두 번 확인합니다.",
+      "en": "The one outside is refused as `out_of_scope`. KSC checks twice: at preview and right before the run."
+     },
+     "mark": "ok",
+     "name": {
+      "ko": "KSC에 범위 밖 대상을 넣으면",
+      "en": "A target outside the scope in KSC"
+     }
+    }
+   ]
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "점검의 열 단계",
+    "en": "Ten steps of an assessment"
+   },
+   "head": [
+    {
+     "ko": "단계",
+     "en": "Step"
+    },
+    {
+     "ko": "하는 일",
+     "en": "What you do"
+    },
+    {
+     "ko": "빠뜨리면",
+     "en": "If you skip it"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "1. 목적 정의",
+      "en": "1. Purpose"
+     },
+     {
+      "ko": "무엇을 알고 싶은지 한 문장으로",
+      "en": "One sentence: what do we want to know?"
+     },
+     {
+      "ko": "결과가 쓸모없다",
+      "en": "Results nobody can use"
+     }
+    ],
+    [
+     {
+      "ko": "2. 대상과 소유권",
+      "en": "2. Targets and ownership"
+     },
+     {
+      "ko": "누구의 것인지 확인. 호스팅과 클라우드는 업체 규칙도 본다",
+      "en": "Whose is it? For hosting and cloud, read the provider's rules"
+     },
+     {
+      "ko": "남의 서버를 점검한다",
+      "en": "You test someone else's server"
+     }
+    ],
+    [
+     {
+      "ko": "3. 승인 범위",
+      "en": "3. Approved scope"
+     },
+     {
+      "ko": "주소, 기간, 방법, 연락처를 글로",
+      "en": "Addresses, dates, methods, contacts in writing"
+     },
+     {
+      "ko": "허락의 근거가 없다",
+      "en": "No proof of permission"
+     }
+    ],
+    [
+     {
+      "ko": "4. 제외 대상",
+      "en": "4. Exclusions"
+     },
+     {
+      "ko": "멈추면 안 되는 서버를 뺀다",
+      "en": "Leave out what must not stop"
+     },
+     {
+      "ko": "운영 장애",
+      "en": "An outage"
+     }
+    ],
+    [
+     {
+      "ko": "5. 방법 선택",
+      "en": "5. Method"
+     },
+     {
+      "ko": "목적에 맞는 가장 약한 방법부터",
+      "en": "The gentlest method that answers the question"
+     },
+     {
+      "ko": "필요 없는 부담",
+      "en": "Needless load"
+     }
+    ],
+    [
+     {
+      "ko": "6. 결과 수집",
+      "en": "6. Collect"
+     },
+     {
+      "ko": "명령, 시각, 원본 출력을 남긴다",
+      "en": "Keep commands, times and raw output"
+     },
+     {
+      "ko": "다시 확인할 수 없다",
+      "en": "Nobody can check it again"
+     }
+    ],
+    [
+     {
+      "ko": "7. 분석",
+      "en": "7. Analyse"
+     },
+     {
+      "ko": "오탐을 가려내고 근거를 단다",
+      "en": "Sort out false positives, attach evidence"
+     },
+     {
+      "ko": "없는 문제를 보고한다",
+      "en": "You report problems that do not exist"
+     }
+    ],
+    [
+     {
+      "ko": "8. 조치",
+      "en": "8. Fix"
+     },
+     {
+      "ko": "원인을 고치고 정상 기능을 본다",
+      "en": "Fix the cause, check the service"
+     },
+     {
+      "ko": "서비스가 깨진다",
+      "en": "A broken service"
+     }
+    ],
+    [
+     {
+      "ko": "9. 재검증",
+      "en": "9. Re-check"
+     },
+     {
+      "ko": "같은 조건으로 다시",
+      "en": "The same conditions again"
+     },
+     {
+      "ko": "고쳤다고 믿기만 한다",
+      "en": "You only believe it is fixed"
+     }
+    ],
+    [
+     {
+      "ko": "10. 보고",
+      "en": "10. Report"
+     },
+     {
+      "ko": "본 것, 못 본 것, 남은 위험",
+      "en": "What was seen, what was not, what remains"
+     },
+     {
+      "ko": "읽는 사람이 다 안전하다고 안다",
+      "en": "Readers think everything is safe"
+     }
+    ]
+   ],
+   "note": {
+    "ko": "NIST SP 800-115는 이것을 계획, 실행, 사후 세 단계로 묶습니다. 한 가지 기법만으로는 전체를 알 수 없다고 적고 있습니다.",
+    "en": "NIST SP 800-115 groups these into planning, execution and post-execution, and says that no single technique gives the whole picture."
+   }
+  },
+  {
+   "t": "table",
+   "h": {
+    "ko": "팀의 색",
+    "en": "Team colours"
+   },
+   "head": [
+    {
+     "ko": "팀",
+     "en": "Team"
+    },
+    {
+     "ko": "하는 일",
+     "en": "Job"
+    },
+    {
+     "ko": "헷갈리기 쉬운 것",
+     "en": "Often confused"
+    }
+   ],
+   "rows": [
+    [
+     {
+      "ko": "레드팀 (Red Team)",
+      "en": "Red team"
+     },
+     {
+      "ko": "진짜 공격자처럼 목표 하나를 노려 탐지와 대응까지 시험한다",
+      "en": "Pursues one goal like a real attacker, testing detection and response"
+     },
+     {
+      "ko": "약점을 많이 찾는 것이 목적이 아니다. 그것은 취약점 진단이다",
+      "en": "Not about finding many flaws; that is an assessment"
+     }
+    ],
+    [
+     {
+      "ko": "블루팀 (Blue Team)",
+      "en": "Blue team"
+     },
+     {
+      "ko": "막고, 탐지하고, 대응한다",
+      "en": "Prevents, detects, responds"
+     },
+     {
+      "ko": "평소의 방어 업무 전체다",
+      "en": "The everyday defence work"
+     }
+    ],
+    [
+     {
+      "ko": "퍼플팀 (Purple Team)",
+      "en": "Purple team"
+     },
+     {
+      "ko": "두 팀이 결과를 바로 나눠 탐지를 고친다",
+      "en": "Both share results at once and improve detection"
+     },
+     {
+      "ko": "따로 뽑은 세 번째 팀이 아니라 일하는 방식이다",
+      "en": "A way of working rather than a third team"
+     }
+    ]
+   ],
+   "fold": true
+  },
+  {
+   "t": "list",
+   "fold": true,
+   "h": {
+    "ko": "허락받는 글에 적을 것",
+    "en": "What the approval must say"
+   },
+   "state": "example",
+   "items": [
+    {
+     "ko": "대상: 주소와 이름, 제외할 것",
+     "en": "Targets: addresses and names, and exclusions"
+    },
+    {
+     "ko": "기간과 시간: 언제부터 언제까지, 업무 시간 안인지 밖인지",
+     "en": "Dates and hours: from when to when, inside or outside business hours"
+    },
+    {
+     "ko": "방법: 해도 되는 것과 하지 않을 것(서비스 멈추기, 비밀번호 무차별 시도)",
+     "en": "Methods: what is allowed and what is not (stopping services, password brute force)"
+    },
+    {
+     "ko": "연락처: 이상이 생기면 바로 연락할 양쪽 사람",
+     "en": "Contacts on both sides if something goes wrong"
+    },
+    {
+     "ko": "자료: 본 정보와 결과를 어디에 두고 언제 지우나",
+     "en": "Data: where results are kept and when they are deleted"
+    },
+    {
+     "ko": "승인한 사람의 이름과 날짜. 그 대상의 책임자여야 한다",
+     "en": "Name and date of the approver, who must be responsible for the targets"
+    }
+   ]
+  }
+ ],
+ "mistake": {
+  "ko": "`192.168.x.x` 같은 사설 IP니까 마음대로 점검해도 된다고 보는 것입니다. 사설 IP는 인터넷에서 바로 닿지 않는다는 뜻이지, 주인이 허락했다는 뜻이 아닙니다. 회사, 학교, 공유 사무실의 네트워크는 남의 것입니다.",
+  "en": "Thinking a private address such as `192.168.x.x` may be tested freely. Private only means it is not directly reachable from the internet; it is not permission. Networks at work, school or a shared office belong to someone else."
+ },
+ "quiz": [
+  {
+   "q": {
+    "ko": "허락받은 서버를 점검하다가, 그 서버와 이어진 다른 회사 서버의 취약점으로 보이는 것을 봤습니다. 어떻게 합니까?",
+    "en": "While testing an approved server you notice what looks like a flaw in another company's server connected to it. What do you do?"
+   },
+   "choices": [
+    {
+     "ko": "이어서 점검한다",
+     "en": "Continue and test it"
+    },
+    {
+     "ko": "멈추고, 범위 밖이라고 알린다",
+     "en": "Stop and report that it is outside the scope"
+    },
+    {
+     "ko": "몰래 확인만 한다",
+     "en": "Quietly confirm it"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "승인은 적힌 대상에만 있습니다. 본 것을 알리고, 필요하면 새로 허락받습니다.",
+    "en": "The approval covers only what is written. Report what you saw and get a new approval if needed."
+   },
+   "proof": "07-out"
+  },
+  {
+   "q": {
+    "ko": "사장이 '우리 개인정보 규정을 지키고 있는지 증명해 달라'고 합니다. 무엇이 맞습니까?",
+    "en": "The CEO asks for proof that the company follows its privacy rules. Which one fits?"
+   },
+   "choices": [
+    {
+     "ko": "모의해킹",
+     "en": "Penetration test"
+    },
+    {
+     "ko": "보안 감사",
+     "en": "Security audit"
+    },
+    {
+     "ko": "위협 헌팅",
+     "en": "Threat hunting"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "기준과 견주는 일은 감사입니다. 모의해킹이 성공하지 못했다고 규정을 지킨다는 증거가 되지 않습니다.",
+    "en": "Comparing with a standard is an audit. A failed penetration test does not prove compliance."
+   }
+  },
+  {
+   "q": {
+    "ko": "공장 설비를 멈추게 할 수 있는 오래된 장비가 범위 안에 있습니다. 먼저 할 일은?",
+    "en": "The scope includes old equipment that could stop a factory line. What comes first?"
+   },
+   "choices": [
+    {
+     "ko": "가장 빠른 검사로 끝낸다",
+     "en": "Use the fastest scan"
+    },
+    {
+     "ko": "담당자와 정해 빼거나, 설정 확인처럼 약한 방법을 쓴다",
+     "en": "Agree with the owner to exclude it or use a gentle method such as reading its settings"
+    },
+    {
+     "ko": "밤에 몰래 한다",
+     "en": "Do it secretly at night"
+    }
+   ],
+   "answer": 1,
+   "explain": {
+    "ko": "포트 점검만으로도 멈추는 장비가 있습니다. 뺐으면 '확인하지 않음'으로 보고합니다.",
+    "en": "Some devices stop even from a port scan. If excluded, report it as not checked."
+   }
+  }
+ ],
+ "interview": [
+  {
+   "q": {
+    "ko": "\"취약점 진단과 모의해킹은 어떻게 다릅니까?\"",
+    "en": "\"How do a vulnerability assessment and a penetration test differ?\""
+   },
+   "a": {
+    "ko": "취약점 진단은 넓게 봅니다. 약점을 되도록 많이 찾아 순서를 정합니다. 모의해킹은 깊게 봅니다. 약점을 실제로 이용해 어디까지 들어갈 수 있는지 증거를 보입니다. 보통 진단으로 쉬운 것을 먼저 고친 뒤에 모의해킹을 하면 더 많은 것을 배웁니다. 둘 다 글로 된 허락이 있어야 합니다.",
+    "en": "An assessment is broad: find many weak spots and rank them. A penetration test is deep: use them to show how far one can get. Fixing the easy findings first makes the penetration test more useful. Both need written approval."
+   }
+  }
+ ],
+ "go": [
+  {
+   "href": "/projects",
+   "label": {
+    "ko": "프로젝트·범위",
+    "en": "Projects and scope"
+   },
+   "what": {
+    "ko": "대상, 제외할 것, 메모를 프로젝트에 적습니다. 범위 밖은 실행되지 않습니다.",
+    "en": "Write targets, exclusions and notes in a project. Nothing outside the scope runs."
+   }
+  },
+  {
+   "href": "/reports",
+   "label": {
+    "ko": "보고서",
+    "en": "Reports"
+   },
+   "what": {
+    "ko": "검사한 범위와 실패한 검사까지 적힌 보고서를 만듭니다.",
+    "en": "Create a report that lists scope and failed checks."
+   }
+  }
+ ],
+ "cards": [
+  "concept-hardening",
+  "tool-nmap",
+  "tool-openvas"
+ ],
+ "refs": [
+  {
+   "label": {
+    "ko": "NIST SP 800-115: 보안 시험과 평가",
+    "en": "NIST SP 800-115: security testing and assessment"
+   },
+   "url": "https://csrc.nist.gov/pubs/sp/800/115/final",
+   "read": "2026-12-31"
+  },
+  {
+   "label": {
+    "ko": "NIST SP 800-61 Rev. 3: 사고 대응",
+    "en": "NIST SP 800-61 Rev. 3: incident response"
+   },
+   "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+   "read": "2026-12-31"
+  }
+ ]
+}

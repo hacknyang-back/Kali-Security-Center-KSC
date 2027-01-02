@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% import 'macros.html' as m with context %}
+{% block title %}{{ t('nav.academy') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/academy.css?v={{ version }}">
+<section class="easy-hero">
+  {{ m.scout('hero') }}
+  <div class="grow">
+    <div class="crumb">{{ m.icon('cap','sm') }} {{ t('navg.' ~ nav_group) }}</div>
+    <h1>{{ t('nav.academy') }}</h1>
+    <p>{{ t('ac.desc') }}</p>
+  </div>
+</section>
+<section class="hn-panel card ac-ask"><h2>{{ t('ac.ask') }}</h2><ol>{% for n in range(1, 6) %}<li>{{ t('ac.ask' ~ n) }}</li>{% endfor %}</ol></section>
+{% for part, group in lessons | groupby('part') %}
+<section class="ac-part">
+  <div class="section-title"><h2><span class="mono">{{ t('ac.part', n=part) }}</span> {{ t('ac.part' ~ part) }}</h2></div>
+  <ol class="ac-list">
+  {% for c in group %}<li>
+    {% if c.ready %}<a class="ac-item" href="/academy/{{ c.id }}">{% else %}<span class="ac-item soon">{% endif %}
+      <span class="ac-no mono">{{ '%02d' % c.no }}</span><span class="grow"><b>{{ L(c.title) }}</b><span>{{ L(c.can) }}{% if c.id in completed %} · {{ t('work.complete') }}{% endif %}</span></span>
+      {% if not c.ready %}<span class="hn-badge badge plain">{{ t('ac.soon') }}</span>{% else %}{{ m.icon('chevron','sm') }}{% endif %}
+    {% if c.ready %}</a>{% else %}</span>{% endif %}
+  </li>{% endfor %}
+  </ol>
+</section>
+{% endfor %}
+{% endblock %}

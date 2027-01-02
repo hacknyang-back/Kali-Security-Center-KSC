@@ -488,7 +488,7 @@
    "port-ssh"
   ],
   "refs": [
-   "https://www.rfc-editor.org/rfc/rfc8446",
+   "https://www.rfc-editor.org/rfc/rfc9846",
    "https://www.rfc-editor.org/rfc/rfc8017",
    "https://www.rfc-editor.org/rfc/rfc8032",
    "https://csrc.nist.gov/pubs/sp/800/175/b/r1/final"
@@ -783,8 +783,8 @@
      "en": "An example"
     },
     "body": {
-     "ko": "회사 출입증을 찍는 것은 인증, 출입증으로 서버실 문이 열리는지는 인가입니다. 로그인에 성공했다고(인증) 모든 페이지에 접근해도 되는 것은 아닙니다(인가). OWASP Top 10 2021의 1위 '접근 통제 실패'는 인가 문제입니다.",
-     "en": "Badging into the building is authentication; whether your badge opens the server room is authorization. Logging in (authn) does not mean every page is allowed (authz). OWASP Top 10 2021's #1, Broken Access Control, is an authorization problem."
+     "ko": "리눅스에서 비밀번호로 로그인하는 것은 인증입니다. 로그인한 일반 사용자가 `cat /etc/shadow`를 하면 `Permission denied`가 나오는 것은 인가입니다. 누구인지는 확인됐지만 그 파일을 읽을 권한이 없습니다. 웹도 같아서, 로그인에 성공했다고 모든 페이지를 봐도 되는 것은 아닙니다. OWASP Top 10 2021의 1위 '접근 통제 실패'는 인가 문제입니다.",
+     "en": "On Linux, signing in with a password is authentication. When that normal user runs `cat /etc/shadow` and gets `Permission denied`, that is authorization: the system knows who they are, and they may not read the file. The web is the same: signing in does not mean every page is allowed. OWASP Top 10 2021's #1, Broken Access Control, is an authorization problem."
     }
    },
    {
@@ -869,7 +869,7 @@
   ],
   "refs": [
    "https://www.rfc-editor.org/rfc/rfc4252",
-   "https://www.rfc-editor.org/rfc/rfc8446",
+   "https://www.rfc-editor.org/rfc/rfc9846",
    "https://www.openssh.com/manual.html"
   ]
  },

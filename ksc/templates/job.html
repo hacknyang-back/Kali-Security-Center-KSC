@@ -7,6 +7,7 @@
   <a class="hn-btn btn" href="{{ rerun }}">{{ m.icon('refresh','sm') }} {{ t('finding.reimport') if reimport else t('job.rerun') }}</a>
 </div>
 
+{% include "_control.html" %}
 <div class="split">
   <div>
     {{ m.outcome_note(outcome(j)) }}
@@ -71,10 +72,22 @@
     {% elif j.tool != 'nmap' and outcome(j) == 'done' %}<section class="hn-panel card"><p class="help" style="margin:0">{{ t('job.no_findings') }}</p></section>
     {% endif %}
 
-    {% if others %}
-    <section class="hn-panel card">
+    {% if peers or compare %}
+    <section class="hn-panel card" id="compare">
       <div class="hn-panel-head card-head">{{ m.icon('layers') }}<h2>{{ t('job.compare') }}</h2></div>
-      <form class="row" method="get"><select name="compare" style="max-width:340px">{% for o in others %}<option value="{{ o.id }}" {% if compare == o.id %}selected{% endif %}>#{{ o.id }} · {{ o.target }} · {{ fmt_ts(o.finished) }}</option>{% endfor %}</select><button class="hn-btn btn">{{ t('job.compare.go') }}</button></form>
+      {% if peers %}<form class="row" method="get" action="#compare"><select name="compare" aria-label="{{ t('job.compare') }}" style="max-width:340px">{% for o in peers %}<option value="{{ o.id }}" {% if compare == o.id %}selected{% endif %}>#{{ o.id }} · {{ o.target }} · {{ fmt_ts(o.finished) }}</option>{% endfor %}</select><button class="hn-btn btn">{{ t('job.compare.go') }}</button></form>{% endif %}
+      {% if peer %}
+        <p>{{ t('work.compare.same' if comparable else 'work.compare.diff') }}</p>
+        <div class="split">
+        {% for row in [j, peer] | sort(attribute='id') %}
+          <section><h3><a href="/jobs/{{ row.id }}">#{{ row.id }}</a> · {{ fmt_ts(row.finished) }}</h3>
+          <p class="mono" style="overflow-wrap:anywhere">{{ row.target }}{% if row.options.get('_ip') %} · {{ row.options._ip }}{% endif %}</p>
+          <p>{{ t('job.' ~ row.status) }} · {{ t('job.exit') }} {{ row.exit_code if row.exit_code is not none else '—' }}</p>
+          {{ m.outcome_note(outcome(row)) }}
+          {% if row.summary and row.summary.control_pending %}<p>{{ t('evr.service_unknown') }}</p>{% endif %}</section>
+        {% endfor %}
+        </div>
+      {% elif compare %}<p>{{ t('work.compare.unavailable') }}</p>{% endif %}
       {% if diff %}<div class="hn-table-wrap table-wrap" style="margin-top:.8rem"><table class="hn-table"><thead><tr><th>IP</th><th>{{ t('diff.added') }}</th><th>{{ t('diff.removed') }}</th><th>{{ t('diff.same') }}</th></tr></thead><tbody>
       {% for d in diff %}<tr><td class="mono">{{ d.ip }} {% if d.host != 'both' %}<span class="hn-badge badge {{ 'warn' if d.host == 'new' else 'sev-info' }}">{{ t('diff.host_' ~ d.host) }}</span>{% endif %}</td>
         <td>{% for p in d.added %}<span class="chip" style="color:var(--warn)">+{{ p }}</span> {% endfor %}</td><td>{% for p in d.removed %}<span class="chip" style="color:var(--ok)">−{{ p }}</span> {% endfor %}</td><td class="help">{{ d.same | join(', ') }}</td></tr>{% endfor %}

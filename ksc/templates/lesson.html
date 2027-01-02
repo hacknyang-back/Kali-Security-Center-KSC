@@ -1,0 +1,69 @@
+{% extends 'base.html' %}{% import 'macros.html' as m with context %}{% import '_lesson_blocks.html' as b with context %}
+{% block title %}{{ '%02d' % c.no }} {{ L(c.title) }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="/static/academy.css?v={{ version }}">
+<div{% if lecture %} class="ac-lecture"{% endif %}>
+<div class="page-head ac-head"><div class="grow">
+  <div class="crumb"><a href="/academy">{{ t('nav.academy') }}</a> {{ m.icon('chevron','sm') }} {{ t('ac.part', n=c.part) }} · {{ t('ac.part' ~ c.part) }}</div>
+  <h1><span class="mono ac-no">{{ '%02d' % c.no }}</span> {{ L(c.title) }}{{ m.tr_badge(c.why) }}</h1>
+  <p class="ac-can"><b>{{ t('ac.can') }}</b> {{ L(c.can) }}</p></div>
+  <label class="ac-jump"><span class="sr-only">{{ t('ac.list') }}</span><select data-lesson-jump aria-label="{{ t('ac.list') }}">{% for x in lessons if x.ready %}<option value="/academy/{{ x.id }}"{% if x.id == c.id %} selected{% endif %}>{{ '%02d' % x.no }} {{ L(x.title) }}</option>{% endfor %}</select></label>
+</div>
+<p><a href="?lecture={{ 0 if lecture else 1 }}&amp;job={{ job }}&amp;compare={{ compare }}&amp;case={{ case.id }}">{{ t('work.standard' if lecture else 'work.lecture') }}</a></p>
+{% include '_workshop.html' %}
+
+{% if untranslated(c.why) %}<div class="alert">{{ m.icon('info') }}<span>{{ t('ac.tr') }}</span></div>{% endif %}
+{% if c.warn %}<div class="alert warn">{{ m.icon('lock') }}<span><b>{{ b.tx(c.warn) }}</b></span></div>{% endif %}
+{% if c.unverified %}<div class="alert warn" data-unverified>{{ m.icon('alert') }}<span>{{ b.state('unverified') }} {{ b.tx(c.unverified) }}</span></div>{% endif %}
+
+<div class="ac-top">
+  <section class="hn-panel card"><h2>{{ t('ac.why') }}</h2><p class="ac-text">{{ b.tx(c.why) }}</p></section>
+  {% for vz in c.viz %}<section class="hn-panel card ac-viz" data-viz="{{ vz }}">
+    <button type="button" class="hn-btn btn sm ac-big" data-big hidden>{{ m.icon('external','sm') }} {{ t('ac.big') }}</button>
+    {% if drawing(vz) %}{% include '_viz_draw.html' %}{% else %}{% include '_viz_' ~ vz ~ '.html' %}{% endif %}
+  </section>{% endfor %}
+</div>
+
+{% for x in c.blocks if not x.fold %}{{ b.block(x) }}{% endfor %}
+<div class="ac-folds">{% for x in c.blocks if x.fold %}{{ b.block(x) }}{% endfor %}
+  {% for vz in c.viz_more or [] %}<details class="hn-panel card ac-fold ac-viz" data-viz="{{ vz }}"><summary><b>{{ t('ac.viz') }}: {{ t('viz.' ~ vz ~ '.title') }}</b></summary>
+    <button type="button" class="hn-btn btn sm ac-big" data-big hidden>{{ m.icon('external','sm') }} {{ t('ac.big') }}</button>{% include '_viz_' ~ vz ~ '.html' %}</details>{% endfor %}</div>
+
+<div class="ac-two">
+  <section class="hn-panel card ac-mistake"><div class="hn-panel-head card-head">{{ m.icon('alert') }}<h2>{{ t('ac.mistake') }}</h2></div><p class="ac-text">{{ b.tx(c.mistake) }}</p></section>
+  <section class="hn-panel card"><div class="hn-panel-head card-head">{{ m.icon('play') }}<h2>{{ t('ac.go') }}</h2></div>
+    <p class="help">{{ t('ac.go.d') }}</p>
+    <ul class="ac-go">{% for g in c.go %}<li><a href="{{ g.href }}">{{ L(g.label) }}</a> <span>{{ b.tx(g.what) }}</span></li>{% endfor %}
+    {% for e in c.easy or [] %}{% set s = scen[e] %}<li><a href="/easy/{{ e }}">{{ t('nav.easy') }}: {{ L(s.title) }}</a> <span>{{ L(s.tagline) }}</span></li>{% endfor %}</ul>
+    {% if c.cards %}<p class="ac-cards"><b>{{ t('ac.cards') }}</b> {% for r in c.cards %}<a class="chip" href="/learn/{{ r }}">{{ L(card(r).title) }}</a> {% endfor %}</p>{% endif %}
+  </section>
+</div>
+
+{% if not lecture %}<section class="hn-panel card"><div class="hn-panel-head card-head">{{ m.icon('cap') }}<h2>{{ t('ac.quiz') }}</h2><span class="spacer"></span><span class="help" style="margin:0">{{ t('ac.quiz.d') }}</span></div>
+  <div class="ac-quiz">
+  {% for q in c.quiz %}<div class="quiz" data-answer="{{ q.answer }}">
+    <b>Q{{ loop.index }}. {{ b.tx(q.q) }}</b>
+    {% for ch in q.choices %}<button type="button" class="choice">{{ b.tx(ch) }}</button>{% endfor %}
+    <p class="explain-ans">{{ b.tx(q.explain) }}</p>
+  </div>{% endfor %}
+  {% for q in c.interview %}<details class="ac-talk"><summary><span class="ac-mark">{{ t('ac.interview') }}</span> <b>{{ b.tx(q.q) }}</b> <span class="help">{{ t('ac.answer') }}</span></summary><p class="ac-text">{{ b.tx(q.a) }}</p></details>{% endfor %}
+  </div>
+</section>
+
+{% endif %}
+<details class="hn-panel card ac-fold"><summary><b>{{ t('ac.more') }} · {{ t('ac.refs') }}</b> <span class="help">{{ (c.more or []) | map(attribute='h') | map(attribute=lang) | select | join(' · ') }}</span></summary>
+  {% for x in c.more or [] %}<h3>{{ b.tx(x.h) }}</h3>{{ b.inner(x) }}{% endfor %}
+  <h3>{{ t('ac.refs') }}</h3>
+  <ul class="ac-ul refs">{% for r in c.refs %}<li><a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ L(r.label) }}</a> <span class="help">{{ t('ac.refs.read', d=r.read) if r.read else t('ac.refs.link') }}</span></li>{% endfor %}</ul>
+  {% if c.origin %}<p class="help">{{ t('ac.origin') }}: {{ b.tx(c.origin) }}</p>{% endif %}
+</details>
+
+<nav class="ac-nav" aria-label="{{ t('ac.list') }}">
+  {% if prev %}<a class="hn-btn btn" href="/academy/{{ prev.id }}" rel="prev">← {{ t('ac.prev') }}: {{ L(prev.title) }}</a>{% endif %}
+  <a class="hn-btn btn ghost" href="/academy">{{ t('ac.list') }}</a>
+  {% if next %}<a class="hn-btn btn primary" href="/academy/{{ next.id }}" rel="next">{{ t('ac.next') }}: {{ L(next.title) }} →</a>{% endif %}
+</nav>
+<dialog class="ac-dialog" data-big-dialog aria-label="{{ t('ac.big') }}"><div data-big-slot></div><button type="button" class="hn-btn btn sm" data-big-close>{{ t('ac.big.close') }}</button></dialog>
+</div>
+<script src="/static/academy.js?v={{ version }}" defer></script>
+{% endblock %}

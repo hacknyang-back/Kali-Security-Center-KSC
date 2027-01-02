@@ -122,7 +122,14 @@ def reconcile(project_id, job_id, tool, target, seen: set, covers=None, now: dic
         if f["dedup_key"] in seen:
             continue
         if f["status"] == "resolved":
-            missing = _missing(f, tool, now, covers) if covers else "scope_unknown"
+            started = now and now.get("started")
+            if started and f["resolved_at"] and started < f["resolved_at"]:
+                event(f["id"], "not_verified", job_id, "before_action")
+                continue
+            if now and isinstance(now.get("summary"), dict) and now["summary"].get("control_pending"):
+                missing = "service_unknown"
+            else:
+                missing = _missing(f, tool, now, covers) if covers else "scope_unknown"
             if missing:
                 event(f["id"], "not_detected", job_id, missing)
             # a person may have opened it again since it was read above
@@ -137,15 +144,20 @@ def _missing(f, tool, now, covers) -> str:
     if not _rechecked(f, tool, now, covers):
         return "scope_differs"
     # another tool may have found it on another page: that tool has to look again too. "other_tool" = its own check was complete
-    last = {r["tool"]: r["kind"] for r in db.q("""SELECT j.tool, e.kind FROM finding_events e JOIN jobs j ON j.id=e.job_id WHERE e.finding_id=? AND j.tool!=?
-                                                  AND (e.kind IN ('created','seen') OR e.kind='not_detected' AND e.detail='other_tool') ORDER BY e.id""", f["id"], tool)}
-    return "" if all(k == "not_detected" for k in last.values()) else "other_tool"
+    last = {r["tool"]: r for r in db.q("""SELECT j.tool, j.started, e.kind FROM finding_events e JOIN jobs j ON j.id=e.job_id
+                                          WHERE e.finding_id=? AND j.tool!=?
+                                          AND (e.kind IN ('created','seen') OR e.kind='not_detected' AND e.detail='other_tool')
+                                          ORDER BY e.id""", f["id"], tool)}
+    verified = all(r["kind"] == "not_detected" and
+                   (not r["started"] or not f["resolved_at"] or r["started"] >= f["resolved_at"])
+                   for r in last.values())
+    return "" if verified else "other_tool"
 
 
 def _rechecked(f, tool, now, covers) -> bool:
     """True when every URL and server where `tool` reported this finding was checked again, with enough scope, after its last report
     there. The run `now` answers for its own; the others need their own earlier clean run. A missing job row = unknown = False."""
-    rows = db.q("""SELECT e.kind, e.job_id, MAX(e.id) last, j.id, j.tool, j.action, j.target, j.options, j.status FROM finding_events e
+    rows = db.q("""SELECT e.kind, e.job_id, MAX(e.id) last, j.id, j.tool, j.action, j.target, j.options, j.status, j.started FROM finding_events e
                    LEFT JOIN jobs j ON j.id=e.job_id WHERE e.finding_id=?
                    AND (e.kind IN ('created','seen') AND e.detail=? OR e.kind='not_detected' AND j.tool=?) GROUP BY e.kind, e.job_id ORDER BY last""", f["id"], tool, tool)
     big = {}  # one report can name a finding thousands of times: its job is read once
@@ -160,7 +172,7 @@ def _rechecked(f, tool, now, covers) -> bool:
             return False
         u = _where(r)
         if r["kind"] == "not_detected":
-            if r["status"] == "success":
+            if r["status"] == "success" and not (r["started"] and f["resolved_at"] and r["started"] < f["resolved_at"]):
                 clean.setdefault(u, []).append(r)
         else:
             hits.setdefault(u, []).append(r)
@@ -239,9 +251,12 @@ def status_detail(raw):
 def set_status(fid: int, status: str, note: str, actor: str):
     if status not in STATUSES:
         raise ValueError(status)
-    f = db.one("SELECT status FROM findings WHERE id=?", fid)
-    if not f:
-        return
-    db.run("UPDATE findings SET status=?, note=?, resolved_at=CASE WHEN ?='resolved' THEN ? ELSE resolved_at END WHERE id=?",
-           status, note[:2000], status, time.time(), fid)
-    event(fid, "status", None, json.dumps({"from": f["status"], "to": status, "by": actor, "note": note[:300]}, ensure_ascii=False))
+    with db.tx():
+        f = db.one("SELECT status FROM findings WHERE id=?", fid)
+        if not f:
+            return
+        if status == "reverified" and f["status"] != "reverified":
+            raise ValueError(status)
+        db.run("UPDATE findings SET status=?, note=?, resolved_at=CASE WHEN ?='resolved' THEN ? ELSE resolved_at END WHERE id=?",
+               status, note[:2000], status, time.time(), fid)
+        event(fid, "status", None, json.dumps({"from": f["status"], "to": status, "by": actor, "note": note[:300]}, ensure_ascii=False))

@@ -1,0 +1,262 @@
+{
+ "nav.academy": [
+  "정보보안 교육 과정",
+  "Security course"
+ ],
+ "ac.desc": [
+  "처음부터 순서대로 배웁니다. 도구 사용법보다 결과를 보고 판단하는 법을 배웁니다. 필요한 단원으로 바로 가도 됩니다.",
+  "Learn in order, from the start. It is less about running tools and more about judging their results. You can also jump to any lesson."
+ ],
+ "ac.ask": [
+  "끝까지 배우면 이 다섯 가지에 내 말로 답합니다",
+  "At the end you answer these five in your own words"
+ ],
+ "ac.ask1": [
+  "무엇을 지키는가? 무엇이 깨진 것인가?",
+  "What is protected? What was broken?"
+ ],
+ "ac.ask2": [
+  "열린 포트, 약점, 위험은 어떻게 다른가?",
+  "How do an open port, a weakness and a risk differ?"
+ ],
+ "ac.ask3": [
+  "이 검사 결과를 믿어도 되는가? 무엇을 더 확인해야 하는가?",
+  "Can this result be trusted? What else must be checked?"
+ ],
+ "ac.ask4": [
+  "어떻게 고쳤고, 고쳐졌다는 것을 무엇으로 보이는가?",
+  "How was it fixed, and what shows that it is fixed?"
+ ],
+ "ac.ask5": [
+  "아직 확인하지 못한 것은 무엇인가?",
+  "What has not been checked yet?"
+ ],
+ "ac.part": [
+  "PART {n}",
+  "PART {n}"
+ ],
+ "ac.part1": [
+  "정보보안 기초와 핵심 원리",
+  "Basics and core ideas"
+ ],
+ "ac.part2": [
+  "보안 진단과 취약점 분석",
+  "Assessment and vulnerability analysis"
+ ],
+ "ac.part3": [
+  "분야별 보안 실무",
+  "Practice by field"
+ ],
+ "ac.part4": [
+  "종합 보안 검증 프로젝트",
+  "Final assessment project"
+ ],
+ "ac.soon": [
+  "준비 중",
+  "Coming soon"
+ ],
+ "ac.lesson": [
+  "{n}단원",
+  "Lesson {n}"
+ ],
+ "ac.can": [
+  "마치면 할 수 있는 것",
+  "What you can do after this"
+ ],
+ "ac.why": [
+  "무엇이고 왜 필요한가",
+  "What it is and why it matters"
+ ],
+ "ac.does": [
+  "이 명령이 하는 일",
+  "What this command does"
+ ],
+ "ac.says": [
+  "이 결과가 말해 주는 것",
+  "What this result tells you"
+ ],
+ "ac.good": [
+  "정상",
+  "Good"
+ ],
+ "ac.bad": [
+  "문제 있음",
+  "Problem"
+ ],
+ "ac.info": [
+  "참고",
+  "Note"
+ ],
+ "ac.mistake": [
+  "자주 하는 실수",
+  "A common mistake"
+ ],
+ "ac.quiz": [
+  "해 보기",
+  "Try it"
+ ],
+ "ac.quiz.d": [
+  "답을 고르면 설명이 나옵니다.",
+  "Pick an answer to see the explanation."
+ ],
+ "ac.interview": [
+  "면접에서 이렇게 물으면",
+  "If an interviewer asks"
+ ],
+ "ac.answer": [
+  "답 보기",
+  "Show an answer"
+ ],
+ "ac.go": [
+  "KSC에서 이어 하기",
+  "Continue in KSC"
+ ],
+ "ac.go.d": [
+  "누르면 그 화면으로 갑니다. 화면을 여는 것만으로 도구가 실행되지는 않습니다.",
+  "A link only opens the screen. No tool starts by itself."
+ ],
+ "ac.cards": [
+  "함께 볼 학습 카드",
+  "Related cards"
+ ],
+ "ac.more": [
+  "보충",
+  "More"
+ ],
+ "ac.refs": [
+  "공식 문서",
+  "Official documents"
+ ],
+ "ac.refs.read": [
+  "원문 확인 {d}",
+  "Read on {d}"
+ ],
+ "ac.refs.link": [
+  "링크만 확인",
+  "Link only"
+ ],
+ "ac.origin": [
+  "처음 나온 곳",
+  "Where it began"
+ ],
+ "ac.prev": [
+  "이전 단원",
+  "Previous lesson"
+ ],
+ "ac.next": [
+  "다음 단원",
+  "Next lesson"
+ ],
+ "ac.list": [
+  "전체 목차",
+  "All lessons"
+ ],
+ "ac.big": [
+  "크게 보기",
+  "Large view"
+ ],
+ "ac.big.close": [
+  "닫기 (Esc)",
+  "Close (Esc)"
+ ],
+ "ac.st.concept": [
+  "개념 설명",
+  "Concept"
+ ],
+ "ac.st.example": [
+  "교육용 예시",
+  "Teaching example"
+ ],
+ "ac.st.synthetic": [
+  "지어낸 자료",
+  "Made-up data"
+ ],
+ "ac.st.real": [
+  "이전에 실행한 기록",
+  "Prior measured result"
+ ],
+ "ac.st.imported": [
+  "다른 도구에서 가져온 결과",
+  "Imported result"
+ ],
+ "ac.st.unverified": [
+  "확인하지 못함",
+  "Not verified"
+ ],
+ "ac.st.not_run": [
+  "실행하지 않음",
+  "Not run"
+ ],
+ "ac.run.meta": [
+  "{tool} · {date} · 종료 코드 {code}",
+  "{tool} · {date} · exit code {code}"
+ ],
+ "ac.run.varies": [
+  "시각, 번호 같은 값은 돌릴 때마다 달라질 수 있습니다.",
+  "Times and numbers can differ on every run."
+ ],
+ "ac.run.part": [
+  "관련된 줄만 옮겼습니다.",
+  "Only the relevant lines are shown."
+ ],
+ "ac.run.none": [
+  "(아무것도 나오지 않음)",
+  "(no output)"
+ ],
+ "ac.weak": [
+  "취약한 코드",
+  "Weak code"
+ ],
+ "ac.fixed": [
+  "고친 코드",
+  "Fixed code"
+ ],
+ "ac.pick": [
+  "하나를 누르면 그것만 보입니다.",
+  "Pick one to see only that one."
+ ],
+ "ac.case": [
+  "상황",
+  "Situation"
+ ],
+ "ac.shown": [
+  "화면에 나온 것",
+  "What the screen showed"
+ ],
+ "ac.cansay": [
+  "말할 수 있는 것",
+  "What you can say"
+ ],
+ "ac.cannot": [
+  "말할 수 없는 것",
+  "What you cannot say"
+ ],
+ "ac.check": [
+  "더 확인할 것",
+  "What to check next"
+ ],
+ "ac.ksc": [
+  "KSC에 남은 상태",
+  "State in KSC"
+ ],
+ "ac.exit": [
+  "종료 코드",
+  "Exit code"
+ ],
+ "ac.count": [
+  "검사가 보고한 수",
+  "Reported by the check"
+ ],
+ "ac.fold": [
+  "펼쳐 보기",
+  "Show"
+ ],
+ "ac.tr": [
+  "이 단원의 영어 번역은 준비 중입니다.",
+  "The English text of this lesson is not ready yet."
+ ],
+ "ac.viz": [
+  "그림",
+  "Diagram"
+ ]
+}

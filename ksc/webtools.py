@@ -4,12 +4,14 @@ Every tool = option spec (allow-list) + build(target, opts) -> argv + explanatio
 Targets are scope.Target objects of kind 'url' (already validated; re-validated right before exec).
 """
 import functools
+import hashlib
 import json
 import re
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from . import VERSION, findings, scope
+from . import VERSION, db, findings, scope
 
 UA = f"KSC/{VERSION} (authorized assessment)"
 
@@ -69,6 +71,9 @@ def _finish(tool, job, ctx, seen, summary, complete=True):
     """Only a successful, complete run may say "no longer there"; anything else is marked incomplete (runner -> findings.hold)."""
     if job.get("status") != "success" or not complete:
         return {**summary, "incomplete": True}
+    if tool.id in ("nikto", "nuclei"):
+        # A complete scanner log cannot tell a working application from a static error page.
+        summary["control_pending"] = True
     now = {**job, "summary": summary}
     findings.reconcile(job["project_id"], job["id"], tool.id, ctx["origin"], seen, tool.covers, now)
     return summary
@@ -129,9 +134,9 @@ class WebCheck:
             return False  # HEAD has no body to look at
         if f["rule_id"] == "tls-cert-invalid":
             return new["summary"].get("cert_ok") is not None  # it is judged before the response, and not when the server did not answer in time
-        if new["options"].get("method") == "HEAD" != old["options"].get("method"):
+        if new["options"].get("method") == "HEAD" and old["options"].get("method") != "HEAD":
             return False  # a server may leave headers out of an answer without a body
-        return bool(a) and a // 100 == b // 100
+        return 200 <= a < 400 and a // 100 == b // 100
 
 
 def _all_there(meta: dict, headers: str, job) -> bool:
@@ -456,7 +461,9 @@ class Nuclei:
             except json.JSONDecodeError:
                 unread += 1
                 continue
-            info = r.get("info", {})
+            if not isinstance(r, dict) or not r.get("template-id") or not isinstance(r.get("info"), dict):
+                raise ValueError("unexpected result schema")
+            info = r["info"]
             cl = info.get("classification") or {}
             sev = info.get("severity", "info")
             count[sev] = count.get(sev, 0) + 1
@@ -480,6 +487,8 @@ class Nuclei:
         return _finish(self, job, ctx, seen, s, complete=f.exists() and not unread and 0 < st["requests"] >= st["errors"] * 10 and not dead)  # shortcut: 10% is provisional, set it from normal runs on Kali
 
     def covers(self, f, new, old):
+        if not new["summary"].get("service_control"):
+            return False
         n, o = new["options"], old["options"]
         if not {"profile", "info"} <= n.keys() & o.keys():
             return False
@@ -561,6 +570,9 @@ class Nikto:
         except json.JSONDecodeError:  # nikto may leave a truncated file when stopped by -maxtime
             return {"error": "json_incomplete"}
         data = data if isinstance(data, list) else [data]
+        if any(not isinstance(h, dict) or not isinstance(h.get("vulnerabilities"), list)
+               or any(not isinstance(v, dict) or not v.get("id") for v in h["vulnerabilities"]) for h in data):
+            return {"error": "json_incomplete"}
         if not data or any(v.get("id") == "FAIL" for h in data for v in h.get("vulnerabilities", [])):
             return {"error": "no_response"}  # nikto exits 0 and reports "Unable to connect" as if it were a vulnerability
         seen, more = set(), False
@@ -591,12 +603,47 @@ class Nikto:
         # "+ N requests: ..." = ran to the end; "+ Scan terminated: ..." = stopped by -maxtime or the error limit
         txt = _output(out)
         return _finish(self, job, ctx, seen, {"findings": len(seen)},
-                       complete=bool(re.search(r"^\+ \d+ requests: ", txt, re.M)) and "Scan terminated" not in txt and not more)
+                       complete=bool(re.search(r"^\+ [1-9]\d* requests: ", txt, re.M)) and "Scan terminated" not in txt and not more)
 
     def covers(self, f, new, old):
+        if not new["summary"].get("service_control"):
+            return False
         if f["rule_id"][6:].split(":")[0] in self.TWO_HOSTS and '"Host: ' in str(new.get("argv")):
             return False  # which site answered is chance
         return _comparable(new, old)  # fixed -Tuning; -maxtime only matters when it cuts the run short, and that run is never complete
 
 
 TOOLS = {t.id: t for t in (WebCheck(), SSLScan(), WhatWeb(), Nuclei(), Nikto())}
+
+
+def confirm_service(pid, jid, code, expected, observed, actor):
+    """Record a human's independent control for this run only. Never fetch a URL or retain response text."""
+    if code != 200 or not 4 <= len(expected.strip()) <= 120 or observed != expected:
+        return False
+    with db.tx():
+        job = db.one("SELECT * FROM jobs WHERE id=? AND project_id=? AND status='success' AND action='url'", jid, pid)
+        if not job or job["tool"] not in ("nuclei", "nikto"):
+            return False
+        s = json.loads(job["summary"] or "{}")
+        if not s.get("control_pending") or s.get("incomplete") or s.get("error"):
+            return False
+        # Only reconsider absences from this run. A later observation or manual decision supersedes it.
+        rows = db.q("""SELECT f.* FROM findings f JOIN finding_events e ON f.id=e.finding_id
+                       WHERE f.project_id=? AND f.status='resolved' AND e.job_id=? AND e.kind='not_detected'
+                       AND e.detail='service_unknown' AND NOT EXISTS
+                       (SELECT 1 FROM finding_events n WHERE n.finding_id=f.id AND n.id>e.id)""", pid, jid)
+        if not rows:
+            return False
+        del s["control_pending"]
+        s["service_control"] = {"code": code, "actor": actor, "ts": time.time(),
+                                "sha256": hashlib.sha256(expected.encode()).hexdigest()}
+        db.run("UPDATE jobs SET summary=? WHERE id=?", json.dumps(s), jid)
+        tool = TOOLS[job["tool"]]
+        for f in rows:
+            reason = findings._missing(f, tool.id, {**job, "summary": s}, tool.covers)
+            if reason:
+                findings.event(f["id"], "not_detected", jid, reason)
+            else:
+                db.run("UPDATE findings SET status='reverified' WHERE id=?", f["id"])
+                findings.event(f["id"], "reverified", jid, tool.id)
+        return True
