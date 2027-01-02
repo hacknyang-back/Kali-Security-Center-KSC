@@ -76,7 +76,7 @@
     <form class="hn-panel card" method="post" action="/findings/{{ f.id }}/status">
       <input type="hidden" name="csrf" value="{{ sess.csrf }}">
       <div class="hn-panel-head card-head">{{ m.icon('wrench') }}<h2>{{ t('finding.change_status') }}</h2></div>
-      <div class="field"><label for="st">{{ t('finding.status') }}</label><select id="st" name="status">{% if f.status == 'reverified' %}<option selected disabled>{{ t('fs.reverified') }}</option>{% endif %}{% for s in statuses if s != 'reverified' %}<option value="{{ s }}" {% if f.status == s %}selected{% endif %}>{{ t('fs.' ~ s) }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="st">{{ t('finding.status') }}</label><select id="st" name="status">{% if f.status == 'reverified' %}<option value="reverified" selected>{{ t('fs.reverified') }}</option>{% endif %}{% for s in statuses if s != 'reverified' %}<option value="{{ s }}" {% if f.status == s %}selected{% endif %}>{{ t('fs.' ~ s) }}</option>{% endfor %}</select></div>
       <div class="field"><label for="nt">{{ t('finding.note') }}</label><textarea id="nt" name="note" maxlength="2000" placeholder="{{ t('finding.note.ph') }}">{{ f.note or '' }}</textarea></div>
       <button class="hn-btn btn primary">{{ t('save') }}</button>
     </form>

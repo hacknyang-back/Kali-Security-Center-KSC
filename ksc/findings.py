@@ -122,9 +122,10 @@ def reconcile(project_id, job_id, tool, target, seen: set, covers=None, now: dic
         if f["dedup_key"] in seen:
             continue
         if f["status"] == "resolved":
-            missing = _missing(f, tool, now, covers) if covers else "scope_unknown"
             if now and isinstance(now.get("summary"), dict) and now["summary"].get("control_pending"):
                 missing = "service_unknown"
+            else:
+                missing = _missing(f, tool, now, covers) if covers else "scope_unknown"
             if missing:
                 event(f["id"], "not_detected", job_id, missing)
             # a person may have opened it again since it was read above
@@ -239,12 +240,14 @@ def status_detail(raw):
 
 
 def set_status(fid: int, status: str, note: str, actor: str):
-    if status not in STATUSES or status == "reverified":
+    if status not in STATUSES:
         raise ValueError(status)
     with db.tx():
         f = db.one("SELECT status FROM findings WHERE id=?", fid)
         if not f:
             return
+        if status == "reverified" and f["status"] != "reverified":
+            raise ValueError(status)
         db.run("UPDATE findings SET status=?, note=?, resolved_at=CASE WHEN ?='resolved' THEN ? ELSE resolved_at END WHERE id=?",
                status, note[:2000], status, time.time(), fid)
         event(fid, "status", None, json.dumps({"from": f["status"], "to": status, "by": actor, "note": note[:300]}, ensure_ascii=False))
