@@ -513,3 +513,48 @@ def test_job_comparison_reports_condition_changes_and_keeps_project_boundary(cli
     c, _ = nuclei(other, url="http://different.example/", control=False)
     body = client.get(f"/jobs/{b}?compare={c}").text
     assert "Choose a record for this project and tool." in body and "different.example" not in body
+
+
+def test_running_scan_started_before_action_does_not_verify_it(fixed):
+    pid, fid = fixed
+    previous = time.time() - 90
+    jid = db.run("""INSERT INTO jobs(project_id,tool,action,target,argv,options,status,created,started)
+                    VALUES(?,'nuclei','url',?,'[]',?,'running',?,?)""", pid, URL,
+                 json.dumps({"profile": "quick", "info": True, "_ip": "127.0.0.1"}), previous, previous)
+    out = db.DATA_DIR / "jobs" / f"before-action-{jid}"
+    out.mkdir(parents=True)
+    (out / "nuclei.jsonl").write_text("")
+    (out / "output.txt").write_text(NUCLEI_OK)
+    job = db.one("SELECT * FROM jobs WHERE id=?", jid)
+    summary = webtools.TOOLS["nuclei"].parse({**job, "status": "success", "exit_code": 0}, out)
+    db.run("UPDATE jobs SET status='success', summary=? WHERE id=?", json.dumps(summary), jid)
+    assert only(pid)["status"] == "resolved"
+    assert db.one("SELECT detail FROM finding_events WHERE finding_id=? ORDER BY id DESC LIMIT 1", fid)["detail"] == "before_action"
+    assert not webtools.confirm_service(pid, jid, 200, "lesson ready", "lesson ready", "teacher")
+
+
+def test_previous_action_control_is_not_proof_for_another_action(project):
+    from ksc.findings import reconcile, set_status, upsert
+
+    origin = "http://127.0.0.1:8099"
+
+    def observe(tool, seen):
+        started = time.time()
+        jid = db.run("""INSERT INTO jobs(project_id,tool,target,argv,options,summary,status,created,started)
+                        VALUES(?,?,?,'[]','{}','{}','success',?,?)""", project, tool, URL, started, started)
+        if seen:
+            upsert(project, jid, tool, origin, "127.0.0.1", 8099, "hdr-csp", "Synthetic observation",
+                   "low", kb_id="vuln-missing-headers")
+        else:
+            reconcile(project, jid, tool, origin, set(), lambda *_: True, db.one("SELECT * FROM jobs WHERE id=?", jid))
+
+    observe("webcheck", True)
+    observe("nikto", True)
+    fid = only(project)["id"]
+    set_status(fid, "resolved", "first change", "teacher")
+    observe("webcheck", False)
+    set_status(fid, "resolved", "second change", "teacher")
+    observe("nikto", False)
+    assert only(project)["status"] == "resolved"
+    observe("webcheck", False)
+    assert only(project)["status"] == "reverified"

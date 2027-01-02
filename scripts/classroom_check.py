@@ -11,6 +11,7 @@ import json
 import os
 import re
 import secrets
+import signal
 import sqlite3
 import statistics
 import subprocess
@@ -40,6 +41,12 @@ def child_pids(pid):
             continue
     return sorted(found)
 
+
+def interrupted(_number, _frame):
+    raise KeyboardInterrupt
+
+
+signal.signal(signal.SIGTERM, interrupted)
 
 with tempfile.TemporaryDirectory(prefix="scout-repeat-") as folder, contextlib.ExitStack() as stack:
     root = Path(folder)
@@ -74,6 +81,9 @@ with tempfile.TemporaryDirectory(prefix="scout-repeat-") as folder, contextlib.E
     options.add_argument("--headless=new")
     options.add_argument("--disable-background-networking")
     options.add_argument("--window-size=1366,768")
+    options.add_argument("--renderer-process-limit=2")
+    options.add_argument("--disable-extensions")
+    options.add_argument("--disk-cache-size=16777216")
     options.set_capability("goog:loggingPrefs", {"browser":"ALL"})
     driver = webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
     stack.callback(driver.quit)
@@ -114,15 +124,19 @@ with tempfile.TemporaryDirectory(prefix="scout-repeat-") as folder, contextlib.E
                 pids.extend(child_pids(pid))
             except FileNotFoundError:
                 continue
-        return {"rss_kib": int(re.search(r"VmRSS:\s+(\d+)", s)[1]),
+        available = int(re.search(r"MemAvailable:\s+(\d+)", Path("/proc/meminfo").read_text())[1])
+        cpu = (proc/"stat").read_text().split()
+        return {"available_kib": available, "cpu_s": round(sum(map(int, cpu[13:15])) / os.sysconf("SC_CLK_TCK"), 2),
+                "rss_kib": int(re.search(r"VmRSS:\s+(\d+)", s)[1]),
                 "browser_rss_kib": browser_rss, "fds": len(list((proc/"fd").iterdir())),
                 "db_bytes": db_path.stat().st_size + (wal.stat().st_size if wal.exists() else 0)}
 
     started = time.monotonic()
     cycles = 0
-    samples = []
+    timings = []
     latencies = []
     first_resources = sample()
+    verdicts = ("not_reproduced", "held", "different", "missing", "persists", "new")
     while cycles < min_cycles or time.monotonic()-started < duration:
         begin = time.monotonic()
         name = f"Classroom asset A observation {cycles}"
@@ -131,10 +145,16 @@ with tempfile.TemporaryDirectory(prefix="scout-repeat-") as folder, contextlib.E
         driver.get(url + "/jobs/2?compare=1")
         assert len(driver.find_elements(By.CSS_SELECTOR, "#compare .split section")) == 2
         find("a[href*='/academy/ch11?job=2']").click()
+        case = cycles % len(verdicts)
+        find(f".work-cases a[href^='?case={case+1}&']").click()
         assert find("#workshop a[href='/jobs/2?compare=1']")
-        save({**notes, "verdict":"not_reproduced"})
+        save({**notes, "verdict":verdicts[case]})
         find("#workshop a[href='/jobs/2?compare=1']").click()
         assert "compare=1" in driver.current_url
+        if duration:
+            lesson = cycles % 19 + 1
+            driver.get(url + f"/academy/ch{lesson:02}")
+            assert find("h1").text and find("#workshop textarea")
         driver.get(url + "/academy/ch19")
         save({**notes, "scope":"A only, other assets omitted"})
         find("a[href='/academy/ch19/student/print']").click()
@@ -145,19 +165,30 @@ with tempfile.TemporaryDirectory(prefix="scout-repeat-") as folder, contextlib.E
         cycles += 1
         elapsed = time.monotonic()-started
         latencies.append(round(1000*(time.monotonic()-begin)))
+        timings.append(elapsed)
         if cycles % 10 == 0:
             metrics = {"cycle":cycles,"elapsed_s":round(elapsed,2), **sample()}
-            samples.append(metrics)
+            metrics["last10_ms"] = latencies[-10:]
+            if metrics["available_kib"] < 145 * 1024:
+                raise RuntimeError("Low memory, ending the classroom check safely")
             print(json.dumps(metrics), flush=True)
         if duration:
             time.sleep(1)
     with sqlite3.connect(db_path) as db:
-        assert db.execute("SELECT COUNT(*) FROM academy_work").fetchone()[0] == 2
+        assert db.execute("SELECT COUNT(*) FROM academy_work").fetchone()[0] == min(cycles, len(verdicts)) + 1
         assert db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 2
     errors = [e for e in driver.get_log("browser") if e["level"] == "SEVERE"]
     assert not errors, errors
+    def window(start, end):
+        times = sorted(ms for t, ms in zip(timings, latencies) if start <= t <= end)
+        if not times:
+            return None
+        return {"n": len(times), "median_ms": statistics.median(times),
+                "p95_ms": times[(95 * len(times) - 1) // 100], "max_ms": max(times)}
+
     p95 = sorted(latencies)[int(len(latencies)*.95+.999)-1]
     print(json.dumps({"cycles":cycles,"elapsed_s":round(time.monotonic()-started,2),"first":first_resources,
                       "last":sample(),"median_ms":statistics.median(latencies),"p95_ms":p95,"max_ms":max(latencies),
+                      "first600":window(0, 600),"last600":window(elapsed - 600, elapsed),
                       "first10_ms":latencies[:10],"last10_ms":latencies[-10:],"browser_errors":0}, sort_keys=True),flush=True)
 print("KSC shut down cleanly.", flush=True)
