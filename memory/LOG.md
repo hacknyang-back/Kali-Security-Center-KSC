@@ -13,8 +13,8 @@
 - 정한 것: 정상 기능이 독립적으로 확인될 때까지 기존 발견을 남기고 재검증을 보류한다.
 - 덴 것: 조치 전에 시작해 나중에 끝난 작업도 새 근거로 보였다. 현재 작업과 과거 기록의 시작 시각을 조치 시각과 대조했다.
 - 다음 제품에게: 반복 수와 연속 시간을 함께 기록한다. 중단된 회차는 따로 남기고 새 세션에서 저장된 행 수도 확인한다.
-- 시험: 통과 · 3166715 · bwrap --unshare-net --dev-bind / / -- timeout 350 .venv/bin/python -m pytest -q --ignore=tests/test_academy_lab.py -k not test_cli_process_sees_only_its_own_program_state_and_folder and not test_10_the_ai_program_does_not_see_its_neighbours --tb=short · 2027-01-02 15:33 · 한 장 없음
-- 점검:
+- 시험: 통과 · 12d8d58 · bwrap --unshare-net --dev-bind / / -- .venv/bin/python -m pytest -q tests/test_reverify.py tests/test_academy.py tests/test_academy_pages.py tests/test_ui.py tests/test_academy_lab.py::test_it_listens_on_this_computer_only_and_leaves_nothing · 2027-01-02 15:36 · 한 장 없음
+- 점검: 바뀐곳 · 12d8d58 · 찾음 7 · 남음 0 · 12월 31일 Academy 검토 5건 및 교실 변경 직접 검토 2건, 회귀시험, docs/security/2027-01-02-classroom-review.md · 2027-01-02 15:36
 
 ## v1.7.2 · 2026-12-27
 - 정한 것: 발행 문이 처음에 하라고 한 저장소 전체 점검을 하고 약점 43개를 고침. 가져온 파일은 서버가 아니라 상한을 건 다른 프로세스에서 읽음. 파서마다 상한을 넣는 방법은 하나만 빠져도 뚫려서 버림
