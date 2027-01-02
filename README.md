@@ -1,3 +1,43 @@
+# HackNyang KSC · Scout · 스카우트
+
+**19단원에서 보안 진단 결과를 비교하고 근거가 담긴 학생 보고서를 만듭니다.**
+
+[다운로드 v1.8.0](https://github.com/hacknyang-back/Kali-Security-Center-KSC/releases/tag/v1.8.0)　·　Kali Linux　·　[English](README.en.md)
+
+**빠른 시작**　태그 압축을 새 폴더에 풀고 일반 사용자로 ./install.sh와 ./run.sh를 실행한 뒤 교육 과정을 엽니다.
+
+저장된 수업 예제를 열어 결과가 다른 이유를 설명하고, 조치 뒤 정상 기능이 유지되는지 기록하세요.
+
+<p align="center"><img src="docs/screenshots/ksc-academy.webp" width="620" alt="HackNyang KSC · Scout · 스카우트 — 19단원에서 보안 진단 결과를 비교하고 근거가 담긴 학생 보고서를 만듭니다."></p>
+
+<details>
+<summary><strong>설치 파일과 SHA-256</strong></summary>
+
+#### [v1.8.0](https://github.com/hacknyang-back/Kali-Security-Center-KSC/releases/tag/v1.8.0)
+
+GitHub 자동 생성 소스입니다. 아래 값은 릴리스 작성자가 다시 받았을 때 기록한 SHA-256입니다.
+
+- [tar.gz](https://github.com/hacknyang-back/Kali-Security-Center-KSC/archive/refs/tags/v1.8.0.tar.gz)  
+  SHA-256 `4cf3782e4d7bc6c1c0f2f32cff2c902fac4aba7b47abf4337e2602cc1d09854f`
+
+- [ZIP](https://github.com/hacknyang-back/Kali-Security-Center-KSC/archive/refs/tags/v1.8.0.zip)  
+  SHA-256 `f951fd62700c7dff67027b9b502dc39cbebfdd20704080866f856795659641eb`
+
+</details>
+
+<details>
+<summary><strong>검증 결과와 한계 · 개발 기록</strong></summary>
+
+Kali VM에서 자동 시험 978건과 Chromium 수업 965회를 확인했습니다. 실습 서버 시험 15건은 제외됐고 실물 인쇄와 프로젝터는 미검증입니다.
+
+[설치·사용](https://github.com/hacknyang-back/Kali-Security-Center-KSC/blob/aeb01f833a0e03b09dd9b15fb3f3be88734d24c1/README.md) · [검증](https://github.com/hacknyang-back/Kali-Security-Center-KSC/blob/aeb01f833a0e03b09dd9b15fb3f3be88734d24c1/VERIFICATION.md) · [개발 기록](https://github.com/hacknyang-back/Kali-Security-Center-KSC/blob/aeb01f833a0e03b09dd9b15fb3f3be88734d24c1/CHANGELOG.md) · [계획·남은 검증](https://github.com/hacknyang-back/Kali-Security-Center-KSC/blob/aeb01f833a0e03b09dd9b15fb3f3be88734d24c1/docs/TO_VERIFY.md)
+
+</details>
+
+---
+
+> **상세 사용법과 개발 기록**
+
 <div align="center">
 
 **KSC 공식 저장소, v1.8.0 · 정보보안 교육 과정**
