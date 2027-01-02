@@ -13,7 +13,7 @@
 - 정한 것: 정상 기능이 독립적으로 확인될 때까지 기존 발견을 남기고 재검증을 보류한다.
 - 덴 것: 조치 전에 시작해 나중에 끝난 작업도 새 근거로 보였다. 현재 작업과 과거 기록의 시작 시각을 조치 시각과 대조했다.
 - 다음 제품에게: 반복 수와 연속 시간을 함께 기록한다. 중단된 회차는 따로 남기고 새 세션에서 저장된 행 수도 확인한다.
-- 시험:
+- 시험: 통과 · 3166715 · bwrap --unshare-net --dev-bind / / -- timeout 350 .venv/bin/python -m pytest -q --ignore=tests/test_academy_lab.py -k not test_cli_process_sees_only_its_own_program_state_and_folder and not test_10_the_ai_program_does_not_see_its_neighbours --tb=short · 2027-01-02 15:33 · 한 장 없음
 - 점검:
 
 ## v1.7.2 · 2026-12-27
