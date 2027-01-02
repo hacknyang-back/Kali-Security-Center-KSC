@@ -1,5 +1,12 @@
 # DEV_LOG
 
+## 2027-01-02 · 스카우트 교실 후보
+
+- Academy 시작점 `59861a9`에서 19단원과 기존 도구 연결을 유지했습니다.
+- Nuclei·Nikto의 종료 성공과 웹 서비스의 정상 기능 확인을 구분했습니다. 이전 조치와 근거는 보존하고, 같은 범위의 새 확인이 있을 때 재검증 이력을 기록합니다.
+- 11단원 비교 연습과 19단원 학생 보고서를 연결했습니다. 학습 기록은 앱 계정별로 저장하고 강의 보기에서 풀이를 접습니다.
+- [단원별 검증](docs/education/SCOUT_CLASSROOM_VERIFICATION.md)
+
 ## 2026-12-05 세션 1
 - 환경 확인: Kali 2026.4, Python 3.14, Node 24, sudo 비밀번호 필요, nmap/nuclei/nikto/whatweb/sslscan/tshark/exiftool 설치됨, lynis/trivy/checkov 미설치.
 - 스택: FastAPI+Jinja2+vanilla JS+SQLite. 이유: 빌드 단계 없음, 오프라인, 단일 VM, 유지보수 용이.

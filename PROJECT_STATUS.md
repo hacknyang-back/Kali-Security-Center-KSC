@@ -1,6 +1,10 @@
 # PROJECT_STATUS
 
-Version: see `VERSION` (1.7.2) · Updated: 2026-12-27
+Version: see `VERSION` · Updated: 2027-01-02
+
+## 스카우트 교실 후보
+
+공개 최신판 v1.7.2와 Academy 개발 계보를 유지합니다. 교실 후보에서는 결과 비교, 정상 기능 확인, 학습 기록과 학생 보고서를 검증했습니다. [단원별 시험과 남은 범위](docs/education/SCOUT_CLASSROOM_VERIFICATION.md)를 기준으로 발행 검토를 진행합니다.
 
 ## 이어서 할 일: v1.8.0 정보보안 교육 과정 (2026-12-31에 멈춤, 아직 발행 전)
 
